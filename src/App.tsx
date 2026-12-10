@@ -38,7 +38,7 @@ import {
   useAppCloudSync,
   useAppNavigation,
   useAppStudentsDirectory,
-} from './app';
+} from './app/index';
 import {
   WelcomeReturnCelebrationModal,
   isWelcomeReturnCelebrationEnabled,
