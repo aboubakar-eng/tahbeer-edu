@@ -25,7 +25,7 @@ fi
 # 3. Install dependencies
 echo ""
 echo "[2/3] Checking and installing dependencies (npm install)..."
-npm install
+npm install --include=dev
 
 # إعطاء صلاحيات التشغيل لأي حزم جديدة نزلت
 chmod -R +x node_modules/.bin 2>/dev/null

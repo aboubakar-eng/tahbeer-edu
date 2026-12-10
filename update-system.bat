@@ -29,7 +29,7 @@ if %ERRORLEVEL% NEQ 0 (
 :: 3. Install new dependencies if any
 echo.
 echo [2/3] Checking and installing dependencies (npm install)...
-call npm install
+call npm install --include=dev
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] Failed to install packages.
     pause

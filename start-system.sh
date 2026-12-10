@@ -39,9 +39,9 @@ if command -v sudo >/dev/null 2>&1; then
 fi
 
 # 3. Check dependencies and production build
-if [ ! -d "node_modules" ]; then
+if [ ! -d "node_modules" ] || [ ! -d "node_modules/vite-plugin-pwa" ]; then
     echo "[2/4] Installing required Node packages..."
-    npm install
+    npm install --include=dev
 else
     echo "[2/4] Node packages verified."
 fi
