@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <script>
+      (function() {
+        try {
+          var originalFetch = window.fetch;
+          Object.defineProperty(window, 'fetch', {
+            get: function() { return originalFetch; },
+            set: function(val) { 
+              // تجاهل محاولات المكتبات الخارجية لإعادة كتابة fetch
+              console.warn('Blocked attempt to override window.fetch');
+            },
+            configurable: true
+          });
+        } catch (e) {}
+      })();
+    </script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="تحبير" />
+    <meta name="application-name" content="تحبير" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <link rel="icon" type="image/png" href="/logo.png" />
+    <link rel="apple-touch-icon" href="/logo.png" />
+    <title>Remix المستقر حاليا — نظام تحبير القرآني</title>
+    <meta name="description" content="نظام احترافي لإدارة حلقات الطلاب، يسهل متابعة البيانات الشخصية، التواصل، وحالة الطلاب مع قابلية للتوسع." />
+    <meta property="og:title" content="Remix المستقر حاليا — نظام تحبير القرآني" />
+    <meta property="og:description" content="نظام احترافي لإدارة حلقات الطلاب، يسهل متابعة البيانات الشخصية، التواصل، وحالة الطلاب مع قابلية للتوسع." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Readex+Pro:wght@500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/fonts/fonts.css" />
+    <script>
+      // iOS Standalone full-screen link stay-in-app handler
+      if (("standalone" in window.navigator) && window.navigator.standalone) {
+        document.addEventListener('click', function(event) {
+          var el = event.target;
+          while (el && el.nodeName !== "A" && el.nodeName !== "HTML") {
+            el = el.parentNode;
+          }
+          if (el && el.nodeName === "A" && el.getAttribute("href") && !el.getAttribute("target") && el.href.indexOf(window.location.host) !== -1) {
+            event.preventDefault();
+            window.location.href = el.href;
+          }
+        }, false);
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  
+  </body>
+</html>
+

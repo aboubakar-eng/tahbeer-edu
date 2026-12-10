@@ -1,0 +1,154 @@
+/**
+ * Tahbeer Emerald Design System — Semantic CSS Tokens (Light & Dark Themes)
+ * Scoped under :root / .dark / .tahbeer-theme without overriding legacy Tahbeer 1.0 classes.
+ */
+
+:root,
+.tahbeer-theme-light {
+  /* Core Brand Palette — Tahbeer Emerald */
+  --tb-brand-emerald: #064E3B;
+  --tb-brand-emerald-hover: #04392A;
+  --tb-brand-emerald-subtle: #ECFDF5;
+  --tb-brand-navy: #0F172A;
+  --tb-brand-ivory: #FAF9F6;
+  --tb-brand-white: #FFFFFF;
+  --tb-brand-gold: #C5A46D;
+  --tb-brand-gold-subtle: #FBF7F0;
+  --tb-brand-slate: #64748B;
+
+  /* Semantic Surfaces (60-30-10 Distribution) */
+  --tb-bg-canvas: #FAF9F6;
+  --tb-bg-surface: #FFFFFF;
+  --tb-bg-muted: #F1F0EC;
+  --tb-bg-subtle: #F8F7F4;
+
+  /* Semantic Typography Colors (WCAG AA Verified) */
+  --tb-text-primary: #0F172A;
+  --tb-text-secondary: #334155;
+  --tb-text-muted: #64748B;
+  --tb-text-on-primary: #FFFFFF;
+
+  /* Semantic Borders & Focus Rings */
+  --tb-border-default: #E2E8F0;
+  --tb-border-subtle: #EAE8E1;
+  --tb-border-strong: #CBD5E1;
+  --tb-ring-focus: #064E3B;
+
+  /* Semantic Status Colors */
+  --tb-status-success-bg: #ECFDF5;
+  --tb-status-success-text: #065F46;
+  --tb-status-success-border: #A7F3D0;
+
+  --tb-status-warning-bg: #FFFBEB;
+  --tb-status-warning-text: #92400E;
+  --tb-status-warning-border: #FDE68A;
+
+  --tb-status-danger-bg: #FEF2F2;
+  --tb-status-danger-text: #991B1B;
+  --tb-status-danger-border: #FECACA;
+
+  --tb-status-info-bg: #F0F9FF;
+  --tb-status-info-text: #075985;
+  --tb-status-info-border: #BAE6FD;
+
+  /* Typography Families */
+  --tb-font-heading: "Readex Pro", "Cairo", system-ui, -apple-system, sans-serif;
+  --tb-font-body: "IBM Plex Sans Arabic", "Cairo", system-ui, -apple-system, sans-serif;
+  --tb-font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Border Radii Scale */
+  --tb-radius-sm: 0.375rem; /* 6px */
+  --tb-radius-md: 0.5rem;   /* 8px */
+  --tb-radius-lg: 0.75rem;  /* 12px */
+  --tb-radius-xl: 1rem;     /* 16px */
+
+  /* Control Heights */
+  --tb-control-sm: 2.25rem; /* 36px */
+  --tb-control-md: 2.5rem;  /* 40px */
+  --tb-control-lg: 2.75rem; /* 44px */
+
+  /* Single-Elevation Shadows */
+  --tb-shadow-sm: 0 1px 2px 0 rgba(15, 23, 42, 0.04);
+  --tb-shadow-md: 0 4px 12px -2px rgba(15, 23, 42, 0.08);
+  --tb-shadow-overlay: 0 16px 32px -4px rgba(15, 23, 42, 0.16);
+
+  /* Motion Tokens */
+  --tb-duration-fast: 150ms;
+  --tb-duration-normal: 200ms;
+  --tb-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dark,
+.tahbeer-theme-dark {
+  --tb-brand-emerald: #10B981;
+  --tb-brand-emerald-hover: #059669;
+  --tb-brand-emerald-subtle: rgba(6, 78, 59, 0.35);
+  --tb-brand-navy: #0F172A;
+  --tb-brand-ivory: #FAF9F6;
+  --tb-brand-white: #FFFFFF;
+  --tb-brand-gold: #D4B47E;
+  --tb-brand-gold-subtle: rgba(197, 164, 109, 0.14);
+  --tb-brand-slate: #94A3B8;
+
+  /* Dark Semantic Surfaces */
+  --tb-bg-canvas: #0B1120;
+  --tb-bg-surface: #0F172A;
+  --tb-bg-muted: #1E293B;
+  --tb-bg-subtle: #131C31;
+
+  /* Dark Semantic Typography Colors */
+  --tb-text-primary: #F8FAFC;
+  --tb-text-secondary: #CBD5E1;
+  --tb-text-muted: #94A3B8;
+  --tb-text-on-primary: #062E22;
+
+  /* Dark Semantic Borders & Focus Rings */
+  --tb-border-default: #1E293B;
+  --tb-border-subtle: #172033;
+  --tb-border-strong: #334155;
+  --tb-ring-focus: #10B981;
+
+  /* Dark Semantic Status Colors */
+  --tb-status-success-bg: rgba(6, 95, 70, 0.25);
+  --tb-status-success-text: #6EE7B7;
+  --tb-status-success-border: rgba(16, 185, 129, 0.35);
+
+  --tb-status-warning-bg: rgba(146, 64, 14, 0.25);
+  --tb-status-warning-text: #FCD34D;
+  --tb-status-warning-border: rgba(245, 158, 11, 0.35);
+
+  --tb-status-danger-bg: rgba(153, 27, 27, 0.25);
+  --tb-status-danger-text: #FCA5A5;
+  --tb-status-danger-border: rgba(239, 68, 68, 0.35);
+
+  --tb-status-info-bg: rgba(7, 89, 133, 0.25);
+  --tb-status-info-text: #7DD3FC;
+  --tb-status-info-border: rgba(14, 165, 233, 0.35);
+
+  --tb-shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.25);
+  --tb-shadow-md: 0 4px 12px -2px rgba(0, 0, 0, 0.4);
+  --tb-shadow-overlay: 0 16px 32px -4px rgba(0, 0, 0, 0.6);
+}
+
+/* Scope helper classes for Tahbeer Emerald Design System */
+.tb-font-heading {
+  font-family: var(--tb-font-heading);
+  text-wrap: balance;
+}
+
+.tb-font-body {
+  font-family: var(--tb-font-body);
+}
+
+.tb-font-mono {
+  font-family: var(--tb-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tb-motion,
+  .tb-motion * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

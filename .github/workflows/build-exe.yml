@@ -1,0 +1,112 @@
+name: Build Tahbeer Desktop EXE
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'رقم الإصدار الجديد (مثال: 1.0.2)'
+        required: false
+        default: '1.0.2'
+      publish_release:
+        description: 'نشر الإصدار تلقائياً إلى المستودع العام (tahbeer-app)'
+        type: boolean
+        required: false
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Resolve Version
+        id: get_version
+        shell: pwsh
+        run: |
+          $ver = "${{ github.event.inputs.version }}"
+          if (-not $ver -and "${{ github.ref_name }}" -match "^v?(\d+\.\d+\.\d+.*)$") {
+            $ver = $Matches[1]
+          }
+          if (-not $ver) {
+            $pkg = Get-Content package.json | ConvertFrom-Json
+            $ver = $pkg.version
+          }
+          if (-not $ver) { $ver = "1.0.2" }
+          Write-Host "Target build version: $ver"
+          "version=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+          # Update package.json dynamically with target version
+          $pkg = Get-Content package.json | ConvertFrom-Json
+          $pkg.version = $ver
+          $pkg | ConvertTo-Json -Depth 10 | Set-Content package.json
+
+      - name: Install Dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Build Web Application (Client Mode - Excluding Master Portal)
+        env:
+          VITE_EXCLUDE_MASTER: "true"
+        run: npm run build
+
+      - name: Verify Client Distribution Security
+        shell: pwsh
+        run: |
+          $leaks = Select-String -Path "dist/assets/*.js" -Pattern "tahbeer_master_2026" -ErrorAction SilentlyContinue
+          if ($leaks) {
+            Write-Error "CRITICAL SECURITY ERROR: Master portal secret code was detected in public client build!"
+            exit 1
+          }
+          Write-Host "âœ… Security check passed: Master portal successfully excluded from client distribution."
+
+      - name: Compile Windows Installer & Generate Update Metadata
+        run: npx electron-builder --win --x64 --publish never
+
+      - name: Verify Generated Distributables
+        shell: pwsh
+        run: |
+          Get-ChildItem -Path dist-electron -Recurse
+
+      - name: Upload Build Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tahbeer-Windows-Installer-v${{ steps.get_version.outputs.version }}
+          path: |
+            dist-electron/*.exe
+            dist-electron/latest.yml
+            dist-electron/*.blockmap
+          retention-days: 30
+
+      - name: Release Installer and Metadata to Public Repository (tahbeer-app)
+        if: startsWith(github.ref, 'refs/tags/v') || github.event.inputs.publish_release != 'false'
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: aloosh1s/tahbeer-app
+          token: ${{ secrets.GH_PUBLIC_TOKEN || secrets.GH_RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          tag_name: v${{ steps.get_version.outputs.version }}
+          name: الإصدار v${{ steps.get_version.outputs.version }} - منظومة تحبير
+          body: |
+            ## 🌟 إصدار جديد لمنظومة تحبير (v${{ steps.get_version.outputs.version }})
+            
+            - تحديثات وتحسينات شاملة على الأداء والمزامنة.
+            - دعم التحديث التلقائي المباشر عبر اللانشر.
+            - تم البناء والنشر التلقائي عبر GitHub Actions.
+          files: |
+            dist-electron/*.exe
+            dist-electron/latest.yml
+            dist-electron/*.blockmap
+          draft: false
+          prerelease: false
+          generate_release_notes: false

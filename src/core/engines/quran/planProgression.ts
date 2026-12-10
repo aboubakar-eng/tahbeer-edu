@@ -1,0 +1,445 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Smart Plan Progression & Review Block Rotation Engine
+ * Advances student memorization pointers, handles cumulative gap-bridging/block consolidation,
+ * and rotates mastered review blocks.
+ */
+
+import { getSurahByNumber } from '../../../data/quranMetadata';
+import {
+  getQuranBlocksByTrack,
+  getBlocksCoveredByRange,
+  resolveCumulativeReviewStatus,
+} from '../../../data/quranBlocks';
+import {
+  StudentSmartPlan,
+  CircleTrackingSettings,
+  QuranBlock,
+  ReviewTrackType,
+  CurriculumSegment,
+} from '../../../types';
+import { calculateSegmentLines, getNextAyah, linesToPages } from './mushafLines';
+import { calculateTargetSegment, getQuranBlockEnd } from './curriculumSegments';
+
+/**
+ * Returns the next review block in sequence (circular loop),
+ * respecting the specified direction ('forward' = ascending 1->30, 'backward' = descending 30->1),
+ * and strictly rotating ONLY within the allowed/mastered blocks list.
+ */
+export function getNextReviewBlock(
+  currentBlockId: string,
+  trackType: ReviewTrackType = 'half_juz',
+  direction: 'forward' | 'backward' = 'forward',
+  allowedBlockIds?: string[]
+): QuranBlock | undefined {
+  let blocks = getQuranBlocksByTrack(trackType, direction);
+  if (!blocks || blocks.length === 0) return undefined;
+
+  if (allowedBlockIds && allowedBlockIds.length > 0) {
+    const filtered = blocks.filter((b) => allowedBlockIds.includes(b.id));
+    if (filtered.length > 0) {
+      blocks = filtered;
+    }
+  }
+
+  const currentIndex = blocks.findIndex((b) => b.id === currentBlockId);
+  if (currentIndex === -1) {
+    return blocks[0];
+  }
+
+  // Advancing to the next block moves to the next index in the allowed blocks list
+  const nextIndex = (currentIndex + 1) % blocks.length;
+  return blocks[nextIndex];
+}
+
+/**
+ * Default plan factory for a student if none exists.
+ */
+export function createDefaultSmartPlan(
+  circleSettings?: CircleTrackingSettings,
+  startSurah: number = 78, // Default to An-Naba (Juz Amma)
+  startAyah: number = 1,
+  direction: 'forward' | 'backward' = 'backward' // Default to descending in Quran circles
+): StudentSmartPlan {
+  const defaultReviewTrack = circleSettings?.defaultReviewTrack || 'half_juz';
+  const defaultBlocks = getQuranBlocksByTrack(defaultReviewTrack, direction);
+  const initialReviewBlock = defaultBlocks[0]?.id || (direction === 'backward' ? 'half-30-2' : 'half-1-1');
+  void initialReviewBlock;
+
+  const cumStartS = direction === 'backward' ? (startSurah > 1 ? 114 : startSurah) : 1;
+  const cumStartA = 1;
+
+  const planBase: StudentSmartPlan = {
+    currentSurah: startSurah,
+    currentAyah: startAyah,
+    memorizationDirection: direction,
+    targetLinesPerDay: circleSettings?.defaultLinesPerDay || 15,
+    cumulativeMode: 'accumulative', // Defaults cleanly to continuous accumulative mode (تراكمي مستمر حتى 10 أوجه)
+    cumulativeDirection: direction,
+    cumulativeStartSurah: cumStartS,
+    cumulativeStartAyah: cumStartA,
+    cumulativePagesAccumulated: 0,
+    cumulativeCapPages: circleSettings?.cumulativeCapPages || 10,
+    pendingBufferPages: 0,
+    reviewTrack: defaultReviewTrack,
+    reviewDirection: direction,
+    updatedAt: new Date().toISOString(),
+  };
+
+  const status = resolveCumulativeReviewStatus(planBase);
+
+  return {
+    ...planBase,
+    currentCumulativeBlockId: status.currentCumulativeBlockId,
+    currentCumulativeBlockName: status.currentCumulativeBlockName,
+    masteredReviewBlocks: status.masteredReviewBlocks,
+    currentReviewBlockId: status.masteredReviewBlocks[0] || undefined,
+  };
+}
+
+/**
+ * Advances the student's curriculum plan upon teacher approval:
+ * 1. Moves new memorization pointer to the next verse for tomorrow.
+ * 2. Updates `yesterdayMemorizedSegment` with today's completed segment.
+ * 3. Handles Accumulative & Gap-Bridging cycles:
+ *    - In closed milestone mode: stops at target endpoint and celebrates without jumping to Al-Fatihah.
+ *    - In open continuous mode: seamlessly consolidates completed 10-page blocks into review.
+ */
+export function advanceStudentPlan(
+  currentPlan: StudentSmartPlan,
+  completedSegment: CurriculumSegment,
+  options?: {
+    completedCumulativeSegment?: CurriculumSegment;
+    isManualOverride?: boolean;
+    customNextSurah?: number;
+    customNextAyah?: number;
+    memorizationApproved?: boolean;
+    cumulativeApproved?: boolean;
+    reviewApproved?: boolean;
+    closeGapNow?: boolean; // Teacher explicitly closed weak gap
+    continueNextCumulativeBlock?: boolean; // Move forward from finished milestone
+  }
+): {
+  updatedPlan: StudentSmartPlan;
+  gapClosed: boolean;
+  closedPagesCount: number;
+  promotedToReview: boolean;
+  consolidationMessage?: string;
+} {
+  const capPages = currentPlan.cumulativeCapPages || 10;
+  void capPages;
+  
+  const isMemEnabled = currentPlan.enableMemorization !== false;
+  const isCumEnabled = currentPlan.enableCumulative !== false;
+  const isRevEnabled = currentPlan.enableReview !== false;
+  void isRevEnabled;
+
+  const isMemorizationApproved = isMemEnabled && (options?.memorizationApproved !== false);
+  const isCumulativeApproved = isCumEnabled && (options?.cumulativeApproved !== false);
+
+  // Calculate next pointer for new memorization based on memorization direction
+  const memDirection = currentPlan.memorizationDirection || 'forward';
+  let nextPointer = !isMemEnabled
+    ? {
+        surah: currentPlan.currentSurah || completedSegment.fromSurah,
+        ayah: currentPlan.currentAyah || completedSegment.fromAyah,
+      }
+    : isMemorizationApproved
+    ? getNextAyah(completedSegment.toSurah, completedSegment.toAyah, memDirection)
+    : {
+        surah: currentPlan.currentSurah || completedSegment.fromSurah,
+        ayah: currentPlan.currentAyah || completedSegment.fromAyah,
+      };
+  if (isMemorizationApproved && options?.customNextSurah && options?.customNextAyah) {
+    nextPointer = {
+      surah: options.customNextSurah,
+      ayah: options.customNextAyah,
+    };
+  }
+
+  let gapClosed = false;
+  let closedPagesCount = 0;
+  let promotedToReview = false;
+  let consolidationMessage: string | undefined = undefined;
+
+  let currentCumulativeMode = currentPlan.cumulativeMode || 'gap_bridging';
+  let pendingBuffer = currentPlan.pendingBufferPages || 0;
+  const mastered = new Set<string>(currentPlan.masteredReviewBlocks || []);
+
+  const cycleStartSurah = currentPlan.cumulativeStartSurah || completedSegment.fromSurah;
+  const cycleStartAyah = currentPlan.cumulativeStartAyah || completedSegment.fromAyah;
+
+  let nextCumulativeStartSurah = cycleStartSurah;
+  let nextCumulativeStartAyah = cycleStartAyah;
+  let nextCumulativeEndSurah = currentPlan.cumulativeEndSurah;
+  let nextCumulativeEndAyah = currentPlan.cumulativeEndAyah;
+  let nextCumulativeCurrentEndSurah = currentPlan.cumulativeCurrentEndSurah;
+  let nextCumulativeCurrentEndAyah = currentPlan.cumulativeCurrentEndAyah;
+  let accumulatedPages = currentPlan.cumulativePagesAccumulated || 0;
+  let cumulativeFinished = currentPlan.cumulativeFinished || false;
+
+  // The actual recited cumulative segment
+  const cumRecited = options?.completedCumulativeSegment || completedSegment;
+
+  const hasTargetEnd = Boolean(currentPlan.cumulativeHasTargetEnd && currentPlan.cumulativeTargetEndSurah);
+  const finalGapEndSurah = currentPlan.cumulativeTargetEndSurah || currentPlan.cumulativeEndSurah || (memDirection === 'backward' ? 1 : 114);
+  const finalGapEndAyah = currentPlan.cumulativeTargetEndAyah || currentPlan.cumulativeEndAyah || (memDirection === 'backward' ? 7 : 6);
+
+  const isNaturalBackward = hasTargetEnd
+    ? (cycleStartSurah > finalGapEndSurah || (cycleStartSurah === finalGapEndSurah && cycleStartAyah > finalGapEndAyah))
+    : (memDirection === 'backward');
+  const gapDir: 'forward' | 'backward' = currentPlan.cumulativeDirection || (isNaturalBackward ? 'backward' : memDirection);
+  const dailyLines = currentPlan.cumulativeGapDailyLines || currentPlan.cumulativeDailyLines || currentPlan.targetLinesPerDay || 15;
+
+  const todayRecitedEndS = cumRecited.toSurah;
+  const todayRecitedEndA = cumRecited.toAyah;
+
+  // 1. Discover historical memorization blocks from journey start up to today's progress
+  const originSurah = (memDirection === 'backward' || gapDir === 'backward') ? 114 : 1;
+  const originAyah = (memDirection === 'backward' || gapDir === 'backward') ? 6 : 1;
+  const reachedSurah = (memDirection === 'backward' || gapDir === 'backward')
+    ? Math.min(
+        currentPlan.cumulativeCurrentEndSurah || currentPlan.currentSurah || 114,
+        currentPlan.currentSurah || 114,
+        todayRecitedEndS,
+        nextPointer.surah
+      )
+    : Math.max(
+        currentPlan.cumulativeCurrentEndSurah || currentPlan.currentSurah || 1,
+        currentPlan.currentSurah || 1,
+        todayRecitedEndS,
+        nextPointer.surah
+      );
+  const reachedAyah = todayRecitedEndA || currentPlan.currentAyah || 1;
+
+  const overallCovered = getBlocksCoveredByRange(
+    originSurah,
+    originAyah,
+    reachedSurah,
+    reachedAyah,
+    gapDir,
+    currentPlan.reviewTrack || 'half_juz'
+  );
+  overallCovered.forEach((b) => mastered.add(b.id));
+
+  // 2. Also discover from current cumulative window
+  if (cycleStartSurah && todayRecitedEndS) {
+    const windowCovered = getBlocksCoveredByRange(
+      cycleStartSurah,
+      cycleStartAyah,
+      todayRecitedEndS,
+      todayRecitedEndA,
+      gapDir,
+      currentPlan.reviewTrack || 'half_juz'
+    );
+    windowCovered.forEach((b) => mastered.add(b.id));
+  }
+
+  // Determine current Block boundary (e.g. Al-A'la 19 for Hizb 60)
+  const blockBoundary = getQuranBlockEnd(cycleStartSurah, cycleStartAyah, gapDir);
+
+  // Check if block boundary was reached today
+  const isBlockFinished = gapDir === 'backward'
+    ? (todayRecitedEndS < blockBoundary.endSurah || (todayRecitedEndS === blockBoundary.endSurah && todayRecitedEndA >= blockBoundary.endAyah))
+    : (todayRecitedEndS > blockBoundary.endSurah || (todayRecitedEndS === blockBoundary.endSurah && todayRecitedEndA >= blockBoundary.endAyah));
+
+  // Check if closed target was reached today (if target is active)
+  const isFinalGapReached = hasTargetEnd && (options?.closeGapNow || (gapDir === 'backward'
+    ? (todayRecitedEndS < finalGapEndSurah || (todayRecitedEndS === finalGapEndSurah && todayRecitedEndA >= finalGapEndAyah))
+    : (todayRecitedEndS > finalGapEndSurah || (todayRecitedEndS === finalGapEndSurah && todayRecitedEndA >= finalGapEndAyah))));
+
+  // Check if end of Quran was reached in open mode
+  const isQuranKhatmahReached = !hasTargetEnd && (gapDir === 'backward'
+    ? (todayRecitedEndS === 1 && todayRecitedEndA >= 7)
+    : (todayRecitedEndS === 114 && todayRecitedEndA >= 6));
+
+  if (!isCumulativeApproved) {
+    // Student did not recite cumulative: freeze endpoint so tomorrow recites the same portion
+    nextCumulativeCurrentEndSurah = currentPlan.cumulativeCurrentEndSurah;
+    nextCumulativeCurrentEndAyah = currentPlan.cumulativeCurrentEndAyah;
+    nextCumulativeStartSurah = currentPlan.cumulativeStartSurah || cycleStartSurah;
+    nextCumulativeStartAyah = currentPlan.cumulativeStartAyah || cycleStartAyah;
+    accumulatedPages = currentPlan.cumulativePagesAccumulated || 0;
+    cumulativeFinished = currentPlan.cumulativeFinished || false;
+  } else if (isFinalGapReached) {
+    // 🏆 Closed milestone reached! Stop and celebrate without jumping anywhere!
+    gapClosed = true;
+    const totalCycleLines = calculateSegmentLines(cycleStartSurah, cycleStartAyah, todayRecitedEndS, todayRecitedEndA, gapDir);
+    closedPagesCount = linesToPages(totalCycleLines);
+    pendingBuffer += closedPagesCount;
+    promotedToReview = true;
+    
+    // Automatically discover and unlock all blocks covered by this cumulative range
+    const coveredBlocks = getBlocksCoveredByRange(
+      cycleStartSurah,
+      cycleStartAyah,
+      todayRecitedEndS,
+      todayRecitedEndA,
+      gapDir,
+      currentPlan.reviewTrack || 'half_juz'
+    );
+    coveredBlocks.forEach((b) => mastered.add(b.id));
+    if (blockBoundary.blockId) {
+      mastered.add(blockBoundary.blockId);
+    }
+
+    cumulativeFinished = true;
+    nextCumulativeCurrentEndSurah = finalGapEndSurah;
+    nextCumulativeCurrentEndAyah = finalGapEndAyah;
+    accumulatedPages = closedPagesCount;
+    consolidationMessage = `🎉 مبارك! تم إغلاق الفجوة وتثبيتها بالكامل (${closedPagesCount} أوجه)! تم ضم المقدار لوعاء المراجعة القديمة.`;
+  } else if (isQuranKhatmahReached) {
+    // 🏆 Entire Quran completed in open cumulative!
+    gapClosed = true;
+    const totalCycleLines = calculateSegmentLines(cycleStartSurah, cycleStartAyah, todayRecitedEndS, todayRecitedEndA, gapDir);
+    closedPagesCount = linesToPages(totalCycleLines);
+    pendingBuffer += closedPagesCount;
+    promotedToReview = true;
+    
+    // Automatically discover and unlock all blocks
+    const coveredBlocks = getBlocksCoveredByRange(
+      cycleStartSurah,
+      cycleStartAyah,
+      todayRecitedEndS,
+      todayRecitedEndA,
+      gapDir,
+      currentPlan.reviewTrack || 'half_juz'
+    );
+    coveredBlocks.forEach((b) => mastered.add(b.id));
+    if (blockBoundary.blockId) {
+      mastered.add(blockBoundary.blockId);
+    }
+    cumulativeFinished = true;
+    consolidationMessage = `🏆 ما شاء الله تبارك الله! تم إتمام ختم كامل القرآن الكريم بالتراكمي بنجاح!`;
+  } else if (isBlockFinished) {
+    // 🔄 Standard 10-page block finished (e.g. Hizb 60: An-Nas to Al-A'la)!
+    gapClosed = true;
+    const totalCycleLines = calculateSegmentLines(cycleStartSurah, cycleStartAyah, todayRecitedEndS, todayRecitedEndA, gapDir);
+    closedPagesCount = linesToPages(totalCycleLines);
+    pendingBuffer += closedPagesCount;
+    promotedToReview = true;
+    
+    // Automatically discover and unlock all blocks covered by this cumulative range
+    const coveredBlocks = getBlocksCoveredByRange(
+      cycleStartSurah,
+      cycleStartAyah,
+      todayRecitedEndS,
+      todayRecitedEndA,
+      gapDir,
+      currentPlan.reviewTrack || 'half_juz'
+    );
+    coveredBlocks.forEach((b) => mastered.add(b.id));
+    if (blockBoundary.blockId) {
+      mastered.add(blockBoundary.blockId);
+    }
+
+    // Start next block cycle seamlessly (e.g. At-Tariq 1)
+    const nextCycleStart = getNextAyah(blockBoundary.endSurah, blockBoundary.endAyah, gapDir);
+    nextCumulativeStartSurah = nextCycleStart.surah;
+    nextCumulativeStartAyah = nextCycleStart.ayah;
+    nextCumulativeCurrentEndSurah = undefined;
+    nextCumulativeCurrentEndAyah = undefined;
+    accumulatedPages = 0;
+    cumulativeFinished = false;
+
+    const nextSurahName = getSurahByNumber(nextCycleStart.surah)?.name || '';
+    consolidationMessage = `🎉 اكتملت كتلة ${blockBoundary.blockName} بنجاح (${closedPagesCount} أوجه)! تم ضمها للمراجعة وبدء الدورة التراكمية التالية من سورة ${nextSurahName}.`;
+  } else {
+    // Block is NOT yet finished -> advance the cumulative endpoint by 1 daily quota for tomorrow!
+    const nextEndChunk = calculateTargetSegment(todayRecitedEndS, todayRecitedEndA, dailyLines, gapDir);
+    
+    // Ensure tomorrow's endpoint does not overshoot block boundary
+    let tomorrowEndS = nextEndChunk.toSurah;
+    let tomorrowEndA = nextEndChunk.toAyah;
+    
+    const limitS = hasTargetEnd ? finalGapEndSurah : blockBoundary.endSurah;
+    const limitA = hasTargetEnd ? finalGapEndAyah : blockBoundary.endAyah;
+
+    if (gapDir === 'backward' && (tomorrowEndS < limitS || (tomorrowEndS === limitS && tomorrowEndA > limitA))) {
+      tomorrowEndS = limitS;
+      tomorrowEndA = limitA;
+    } else if (gapDir === 'forward' && (tomorrowEndS > limitS || (tomorrowEndS === limitS && tomorrowEndA > limitA))) {
+      tomorrowEndS = limitS;
+      tomorrowEndA = limitA;
+    }
+
+    nextCumulativeCurrentEndSurah = tomorrowEndS;
+    nextCumulativeCurrentEndAyah = tomorrowEndA;
+    nextCumulativeStartSurah = cycleStartSurah; // Stays fixed at cycle start (e.g. An-Nas 1)
+    nextCumulativeStartAyah = cycleStartAyah;
+    
+    const totalAccumLines = calculateSegmentLines(cycleStartSurah, cycleStartAyah, tomorrowEndS, tomorrowEndA, gapDir);
+    accumulatedPages = linesToPages(totalAccumLines);
+  }
+
+  const masteredList = Array.from(mastered);
+
+  // Review track advancement if review was completed and student actually has mastered blocks
+  let nextReviewBlockId = currentPlan.currentReviewBlockId;
+  if (masteredList.length === 0) {
+    nextReviewBlockId = undefined;
+  } else if (options?.reviewApproved && currentPlan.currentReviewBlockId && masteredList.includes(currentPlan.currentReviewBlockId)) {
+    const nextBlock = getNextReviewBlock(
+      currentPlan.currentReviewBlockId,
+      currentPlan.reviewTrack,
+      currentPlan.reviewDirection || 'backward',
+      masteredList
+    );
+    if (nextBlock) {
+      nextReviewBlockId = nextBlock.id;
+    }
+  } else if (!nextReviewBlockId || !masteredList.includes(nextReviewBlockId)) {
+    nextReviewBlockId = masteredList[0];
+  }
+
+  const cumStatus = resolveCumulativeReviewStatus({
+    cumulativeStartSurah: nextCumulativeStartSurah,
+    cumulativeStartAyah: nextCumulativeStartAyah,
+    cumulativeDirection: gapDir,
+    memorizationDirection: memDirection,
+    reviewTrack: currentPlan.reviewTrack,
+    reviewDirection: currentPlan.reviewDirection,
+    masteredReviewBlocks: masteredList,
+    cumulativeFinished: cumulativeFinished,
+  });
+
+  const finalMasteredList = cumStatus.masteredReviewBlocks;
+  if (!nextReviewBlockId || !finalMasteredList.includes(nextReviewBlockId)) {
+    nextReviewBlockId = finalMasteredList[0];
+  }
+
+  const updatedPlan: StudentSmartPlan = {
+    ...currentPlan,
+    currentCumulativeBlockId: cumStatus.currentCumulativeBlockId,
+    currentCumulativeBlockName: cumStatus.currentCumulativeBlockName,
+    masteredReviewBlocks: finalMasteredList,
+    currentReviewBlockId: nextReviewBlockId,
+    currentSurah: nextPointer.surah,
+    currentAyah: nextPointer.ayah,
+    customMemorizationSegment: isMemorizationApproved ? undefined : currentPlan.customMemorizationSegment,
+    customCumulativeSegment: isCumulativeApproved ? undefined : currentPlan.customCumulativeSegment,
+    cumulativeMode: currentCumulativeMode,
+    cumulativeStartSurah: nextCumulativeStartSurah,
+    cumulativeStartAyah: nextCumulativeStartAyah,
+    cumulativeEndSurah: nextCumulativeEndSurah,
+    cumulativeEndAyah: nextCumulativeEndAyah,
+    cumulativeCurrentEndSurah: nextCumulativeCurrentEndSurah,
+    cumulativeCurrentEndAyah: nextCumulativeCurrentEndAyah,
+    cumulativePagesAccumulated: Number(accumulatedPages.toFixed(2)),
+    pendingBufferPages: Number(pendingBuffer.toFixed(2)),
+    yesterdayMemorizedSegment: isMemorizationApproved ? completedSegment : currentPlan.yesterdayMemorizedSegment,
+    cumulativeFinished: cumulativeFinished,
+    lastCompletedGapMessage: consolidationMessage,
+    updatedAt: new Date().toISOString(),
+  };
+
+  return {
+    updatedPlan,
+    gapClosed,
+    closedPagesCount,
+    promotedToReview,
+    consolidationMessage,
+  };
+}

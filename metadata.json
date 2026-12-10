@@ -1,0 +1,8 @@
+{
+  "name": "Remix المستقر حاليا",
+  "description": "نظام احترافي لإدارة حلقات الطلاب، يسهل متابعة البيانات الشخصية، التواصل، وحالة الطلاب مع قابلية للتوسع.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

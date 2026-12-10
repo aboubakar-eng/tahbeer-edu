@@ -1,0 +1,14 @@
+{
+  "name": "whatsapp-local-worker",
+  "version": "1.0.0",
+  "description": "Firebase queue processor for Evolution API",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "axios": "^1.6.8",
+    "dotenv": "^16.4.5",
+    "firebase-admin": "^12.7.0"
+  }
+}

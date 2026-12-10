@@ -1,0 +1,11 @@
+export { default } from "./SettingsView";
+export { default as SettingsView } from "./SettingsView";
+export * from "./types";
+export * from "./utils/backupStorageUtils";
+export { GeneralIdentityTab } from "./tabs/GeneralIdentityTab";
+export { ComplexSecurityTab } from "./tabs/ComplexSecurityTab";
+export { BackupRestoreTab } from "./tabs/BackupRestoreTab";
+export { CloudSyncTab } from "./tabs/CloudSyncTab";
+export { DangerZoneTab } from "./tabs/DangerZoneTab";
+export { BackupRestoreModals } from "./modals/BackupRestoreModals";
+export { MaintenanceModals } from "./modals/MaintenanceModals";

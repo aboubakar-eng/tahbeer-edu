@@ -1,0 +1,46 @@
+<svg viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F3E5AB" />
+      <stop offset="40%" stop-color="#D4AF37" />
+      <stop offset="80%" stop-color="#AA7C11" />
+      <stop offset="100%" stop-color="#805B00" />
+    </linearGradient>
+    <linearGradient id="goldLightGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#AA7C11" />
+      <stop offset="50%" stop-color="#D4AF37" />
+      <stop offset="100%" stop-color="#FFF3C4" />
+    </linearGradient>
+    <linearGradient id="navyGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2D4356" />
+      <stop offset="50%" stop-color="#1E3E62" />
+      <stop offset="100%" stop-color="#0B192C" />
+    </linearGradient>
+    <filter id="subtleShadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#000" flood-opacity="0.35" />
+    </filter>
+  </defs>
+
+  <!-- Background Ribbon Loop 1 (Gold Arch) -->
+  <path d="M160 160 C90 160 40 210 40 280 C40 350 100 400 175 400 C240 400 280 340 330 280 C370 230 420 180 470 220 C500 245 490 310 440 360 C380 420 310 420 250 370"
+        stroke="url(#goldGrad)" stroke-width="36" stroke-linecap="round" stroke-linejoin="round" fill="none" filter="url(#subtleShadow)" />
+
+  <!-- Foreground Ribbon Loop 2 (Navy Ribbon) -->
+  <path d="M352 160 C422 160 472 210 472 280 C472 350 412 400 337 400 C272 400 232 340 182 280 C142 230 92 180 42 220 C12 245 22 310 72 360 C132 420 202 420 262 370"
+        stroke="url(#navyGrad)" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" fill="none" filter="url(#subtleShadow)" />
+
+  <!-- Dots on Top -->
+  <rect x="238" y="112" width="22" height="22" rx="4" transform="rotate(45 238 112)" fill="url(#goldLightGrad)" filter="url(#subtleShadow)" />
+  <rect x="272" y="112" width="22" height="22" rx="4" transform="rotate(45 272 112)" fill="url(#goldLightGrad)" filter="url(#subtleShadow)" />
+
+  <!-- Dots on Bottom -->
+  <rect x="175" y="325" width="18" height="18" rx="3" transform="rotate(45 175 325)" fill="url(#goldLightGrad)" />
+  <rect x="198" y="325" width="18" height="18" rx="3" transform="rotate(45 198 325)" fill="url(#goldLightGrad)" />
+  <rect x="221" y="325" width="18" height="18" rx="3" transform="rotate(45 221 325)" fill="url(#goldLightGrad)" />
+
+  <!-- Calligraphic Swash -->
+  <path d="M230 190 Q270 170 330 205 Q350 218 365 240 Q310 230 270 240 Q235 250 200 275 Q245 240 290 240 Q340 240 370 265 Q330 290 280 290 Q230 290 195 260"
+        fill="url(#goldLightGrad)" />
+  <path d="M140 275 Q155 250 175 250 Q190 250 200 275 Q215 250 235 250 Q250 250 260 275 Q280 250 310 260 C260 290 210 325 150 330 C120 332 95 315 110 295 C120 282 132 280 140 275 Z"
+        fill="url(#navyGrad)" />
+</svg>

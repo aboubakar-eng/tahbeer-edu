@@ -1,0 +1,29 @@
+{
+  "id": "/",
+  "name": "نظام تحبير القرآني",
+  "short_name": "تحبير",
+  "description": "نظام احترافي لإدارة حلقات الطلاب، يسهل متابعة البيانات الشخصية، التواصل، وحالة الطلاب مع قابلية للتوسع.",
+  "theme_color": "#064E3B",
+  "background_color": "#FAF9F6",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "start_url": "/",
+  "scope": "/",
+  "dir": "rtl",
+  "lang": "ar",
+  "icons": [
+    {
+      "src": "/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
