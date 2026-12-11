@@ -19,6 +19,7 @@ import { getActiveCycleWeekNumber } from '../../core/engines/calendar';
 import { NetworkStatusWidget } from '../../components/NetworkStatusWidget';
 import { BellNotificationsSystem } from '../../components/BellNotificationsSystem';
 import { PeriodSelect } from '../../components/PeriodSelect';
+import { VIEWS_INFO } from '../../config/navigation';
 import { ActiveUser, AppViewId } from '../types';
 
 export interface AppHeaderProps {
@@ -114,12 +115,20 @@ export function AppHeader({
                 </div>
               ) : currentView === 'dashboard' ? (
                 'لوحة التحكم'
+              ) : currentView === 'communications' ? (
+                'مركز الاتصالات'
               ) : currentView === 'attendance' ? (
                 'سجل حضور الطلاب'
               ) : currentView === 'absences' ? (
                 'الغياب العام'
-              ) : currentView === 'studentTracking' ? (
+              ) : currentView === 'studentTracking' || currentView === 'studentTrackingDetail' ? (
                 'متابعة الطلبة'
+              ) : currentView === 'studentSheets' ? (
+                'كشوف الطلاب'
+              ) : currentView === 'curriculumSetup' ? (
+                'إعداد المقررات'
+              ) : currentView === 'circleTracks' ? (
+                'مسارات الأهداف'
               ) : currentView === 'manualTracking' ? (
                 'المتابعة المتقدمة'
               ) : currentView === 'teacherAttendance' ? (
@@ -131,13 +140,27 @@ export function AppHeader({
               ) : currentView === 'cycles' ? (
                 'إدارة الدورات والإجازات'
               ) : currentView === 'statistics' ? (
-                'قائمة الاحصاءات'
+                'قائمة الإحصاءات'
               ) : currentView === 'settings' ? (
                 'إعدادات النظام والنسخ الاحتياطي'
+              ) : currentView === 'profile' ? (
+                'إعدادات الحساب الشخصي'
+              ) : currentView === 'programs' ? (
+                'البرامج والنقاط'
+              ) : currentView === 'challenges' ? (
+                'تحديات المجموعات'
+              ) : currentView === 'fees' ? (
+                'الرسوم الشهرية'
+              ) : currentView === 'expenses' ? (
+                'المصروفات'
+              ) : currentView === 'dataCorrection' ? (
+                'التصحيح اليدوي'
+              ) : currentView === 'penalties' ? (
+                'إعدادات الخصومات'
               ) : currentView === 'recycleBin' ? (
                 'سلة المحذوفات'
               ) : (
-                'قائمة الطلاب'
+                VIEWS_INFO[currentView]?.label || 'قائمة الطلاب'
               )}
             </h1>
           </div>

@@ -11,7 +11,7 @@
  */
 
 import { getSurahByNumber } from '../../../data/quranMetadata';
-import { getBlockById } from '../../../data/quranBlocks';
+import { getBlockById, getDirectionalBlockBounds } from '../../../data/quranBlocks';
 import type {
   AcademicCycle,
   AttendanceRecord,
@@ -39,6 +39,7 @@ import {
   getCircleRecitationSettings,
   getNextAyah,
   isMemorizationOffDay,
+  resolveWeeklyConsolidatedOldReviewBlock,
 } from '../../../core/engines/quran';
 import {
   evaluateStudentUnifiedPeriod,
@@ -265,7 +266,10 @@ function extractCumulativeCells(rec: DailyProgressRecord): {
   return { fromCell: '', toCell: '' };
 }
 
-function extractReviewCells(rec: DailyProgressRecord): {
+function extractReviewCells(
+  rec: DailyProgressRecord,
+  revDirection: 'forward' | 'backward' = 'backward',
+): {
   fromCell: string;
   toCell: string;
 } {
@@ -278,23 +282,37 @@ function extractReviewCells(rec: DailyProgressRecord): {
     return { fromCell: '', toCell: '' };
   }
 
+  const blockId = details?.blockId || rec.reviewBlockId || trackRange?.blockId;
+  const rawBlock = blockId ? getBlockById(blockId) : undefined;
+  if (rawBlock) {
+    const dirBounds = getDirectionalBlockBounds(rawBlock, revDirection);
+    return {
+      fromCell: formatSurahAndAyah(dirBounds.startSurah, dirBounds.startAyah),
+      toCell: formatSurahAndAyah(dirBounds.endSurah, dirBounds.endAyah),
+    };
+  }
+
   let fromSurah = trackRange?.fromSurah ?? details?.fromSurah;
   let fromAyah = trackRange?.fromAyah ?? details?.fromAyah;
   let toSurah = trackRange?.toSurah ?? details?.toSurah;
   let toAyah = trackRange?.toAyah ?? details?.toAyah;
 
-  if ((!fromSurah || !toSurah) && (details?.blockId || rec.reviewBlockId || trackRange?.blockId)) {
-    const blockId = details?.blockId || rec.reviewBlockId || trackRange?.blockId;
-    const block = blockId ? getBlockById(blockId) : undefined;
-    if (block) {
-      fromSurah = block.startSurah;
-      fromAyah = block.startAyah;
-      toSurah = block.endSurah;
-      toAyah = block.endAyah;
-    }
-  }
-
   if (fromSurah && toSurah) {
+    if (revDirection === 'backward' && fromSurah < toSurah) {
+      const minS = Math.min(fromSurah, toSurah);
+      const maxS = Math.max(fromSurah, toSurah);
+      fromSurah = maxS;
+      fromAyah = 1;
+      toSurah = minS;
+      toAyah = getSurahByNumber(minS)?.numberOfAyahs || toAyah || 1;
+    } else if (revDirection === 'forward' && fromSurah > toSurah) {
+      const minS = Math.min(fromSurah, toSurah);
+      const maxS = Math.max(fromSurah, toSurah);
+      fromSurah = minS;
+      fromAyah = 1;
+      toSurah = maxS;
+      toAyah = getSurahByNumber(maxS)?.numberOfAyahs || toAyah || 1;
+    }
     return {
       fromCell: formatSurahAndAyah(fromSurah, fromAyah),
       toCell: formatSurahAndAyah(toSurah, toAyah),
@@ -401,6 +419,9 @@ export function buildStudentFollowupSheetData(
   // 2. Resolve circle recitation settings (workingDaysPerWeek & enableWeeklyConsolidation) and student weekly target
   const recConfig = getCircleRecitationSettings(student.circleId, circleSettings);
   const workingDaysPerWeek = Math.max(1, Math.min(5, recConfig.workingDaysPerWeek || 5));
+  const effectiveMemDaysPerWeek = recConfig.enableWeeklyConsolidation
+    ? Math.min(4, workingDaysPerWeek)
+    : workingDaysPerWeek;
 
   const weeklyTarget = calculateStudentWeeklyTarget(
     student,
@@ -411,6 +432,11 @@ export function buildStudentFollowupSheetData(
   const memDirection: 'forward' | 'backward' =
     student.smartPlan?.memorizationDirection ||
     student.smartPlan?.reviewDirection ||
+    'backward';
+  const revDirection: 'forward' | 'backward' =
+    student.smartPlan?.reviewDirection ||
+    student.smartPlan?.memorizationDirection ||
+    student.smartPlan?.cumulativeDirection ||
     'backward';
   const isMemTrackEnabled = student.smartPlan?.enableMemorization !== false;
 
@@ -433,6 +459,18 @@ export function buildStudentFollowupSheetData(
       recordsByDate.set(dateOnly, rec);
     }
   }
+
+  // Merge cycle holidays with global holidays
+  const mergedHolidaysMap = new Map<string, HolidayEntry>();
+  for (const h of resolvedHolidays || []) {
+    const key = h.id || `${h.startDate}_${h.endDate}_${h.name}`;
+    mergedHolidaysMap.set(key, h);
+  }
+  for (const h of resolvedCycle?.holidays || []) {
+    const key = h.id || `${h.startDate}_${h.endDate}_${h.name}`;
+    mergedHolidaysMap.set(key, h);
+  }
+  const allEffectiveHolidays = Array.from(mergedHolidaysMap.values());
 
   // Determine the initial starting Surah/Ayah at the beginning of Week 1
   // If there are recorded memorization sessions in the cycle, the first one anchors the start;
@@ -469,12 +507,16 @@ export function buildStudentFollowupSheetData(
     let weekToAyah = runningAyah;
     let activeMemorizationDaysCount = 0;
 
+    // Track actual recorded review cells across Sunday..Wednesday of this week for Thursday consolidation
+    let firstWeekRevFromCell = '';
+    let lastWeekRevToCell = '';
+
     const days: FollowupDayRow[] = WEEKDAY_LABELS.map((wd) => {
       const dateIso = addDaysToIsoDate(sundayIso, wd.index);
       const rec = recordsByDate.get(dateIso);
 
       // Check circle workingDaysPerWeek, consolidation off-day, student weeklySchedule, and holidays
-      const isWithinCircleRecitationDays = wd.index < workingDaysPerWeek;
+      const isWithinCircleRecitationDays = wd.index < effectiveMemDaysPerWeek;
       const isConsolidationDay = isMemorizationOffDay(
         wd.index,
         student.circleId,
@@ -489,7 +531,7 @@ export function buildStudentFollowupSheetData(
       const isHoliday = Boolean(
         getHolidayForDate(
           dateIso,
-          resolvedHolidays,
+          allEffectiveHolidays,
           student.circleId,
         ),
       );
@@ -506,12 +548,56 @@ export function buildStudentFollowupSheetData(
           rec?.attendanceStatus === 'excused',
       );
 
-      const mem = rec && !isAbsent ? extractMemorizationCells(rec) : { surahCell: '', fromCell: '', toCell: '' };
-      const cum = rec && !isAbsent ? extractCumulativeCells(rec) : { fromCell: '', toCell: '' };
-      const rev = rec && !isAbsent ? extractReviewCells(rec) : { fromCell: '', toCell: '' };
+      const mem =
+        rec && !isAbsent && !isConsolidationDay
+          ? extractMemorizationCells(rec)
+          : { surahCell: '', fromCell: '', toCell: '' };
+      const cum =
+        rec && !isAbsent && !isConsolidationDay
+          ? extractCumulativeCells(rec)
+          : { fromCell: '', toCell: '' };
+      let rev =
+        rec && !isAbsent
+          ? extractReviewCells(rec, revDirection)
+          : { fromCell: '', toCell: '' };
 
-      const memPages = rec && !isAbsent ? Number(rec.memorizationPages || 0) : 0;
-      const cumPages = rec && !isAbsent ? Number(rec.cumulativePages || 0) : 0;
+      if (!isConsolidationDay && rev.fromCell && rev.toCell) {
+        if (!firstWeekRevFromCell) firstWeekRevFromCell = rev.fromCell;
+        lastWeekRevToCell = rev.toCell;
+      }
+
+      if (isConsolidationDay && rec && !isAbsent) {
+        // On Thursday consolidation day, if a review session was recorded, ensure it displays
+        // the consolidated week range (from Sunday's first review surah to Wednesday's last review surah)
+        const isAlreadyConsolidatedId = Boolean(
+          rec.reviewBlockId?.startsWith('weekly-consolidated-') ||
+            rec.reviewDetails?.blockId?.startsWith('weekly-consolidated-') ||
+            rec.tracks?.review?.completedRange?.blockId?.startsWith('weekly-consolidated-'),
+        );
+        if (!isAlreadyConsolidatedId && firstWeekRevFromCell && lastWeekRevToCell) {
+          rev = {
+            fromCell: firstWeekRevFromCell,
+            toCell: lastWeekRevToCell,
+          };
+        } else if (!rev.fromCell && !rev.toCell && student.smartPlan) {
+          const consolidatedBlock = resolveWeeklyConsolidatedOldReviewBlock({
+            studentPlan: student.smartPlan,
+            records: allDailyRecords,
+            selectedDateIso: dateIso,
+            workingDaysPerWeek,
+            enableWeeklyConsolidation: recConfig.enableWeeklyConsolidation,
+          });
+          if (consolidatedBlock) {
+            rev = {
+              fromCell: formatSurahAndAyah(consolidatedBlock.startSurah, consolidatedBlock.startAyah),
+              toCell: formatSurahAndAyah(consolidatedBlock.endSurah, consolidatedBlock.endAyah),
+            };
+          }
+        }
+      }
+
+      const memPages = rec && !isAbsent && !isConsolidationDay ? Number(rec.memorizationPages || 0) : 0;
+      const cumPages = rec && !isAbsent && !isConsolidationDay ? Number(rec.cumulativePages || 0) : 0;
       const revPages = rec && !isAbsent ? Number(rec.reviewPages || 0) : 0;
 
       totalMemorizationPages += memPages;
@@ -519,7 +605,7 @@ export function buildStudentFollowupSheetData(
       totalOldReviewPages += revPages;
 
       // Advance the weekly "المطلوب إنجازه (من / إلى)" projection cursor
-      if (isMemTrackEnabled) {
+      if (isMemTrackEnabled && !isConsolidationDay) {
         if (mem.startSurah && mem.startAyah && mem.endSurah && mem.endAyah) {
           // Actual recorded memorization on this day
           if (!weekStartAnchored) {
@@ -568,11 +654,11 @@ export function buildStudentFollowupSheetData(
         isHoliday,
         hasRecord: Boolean(rec),
         isAbsent,
-        surahCell: isAbsent ? 'غائب' : mem.surahCell,
-        memFromCell: mem.fromCell,
-        memToCell: mem.toCell,
-        cumFromCell: cum.fromCell,
-        cumToCell: cum.toCell,
+        surahCell: isAbsent ? 'غائب' : isConsolidationDay ? 'تثبيت' : mem.surahCell,
+        memFromCell: isConsolidationDay ? '' : mem.fromCell,
+        memToCell: isConsolidationDay ? '' : mem.toCell,
+        cumFromCell: isConsolidationDay ? '' : cum.fromCell,
+        cumToCell: isConsolidationDay ? '' : cum.toCell,
         revFromCell: rev.fromCell,
         revToCell: rev.toCell,
         memorizationPages: Number(memPages.toFixed(2)),

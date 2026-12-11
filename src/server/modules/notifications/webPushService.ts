@@ -17,6 +17,7 @@ export interface StoredPushSubscription {
   };
   userId: string;
   username?: string;
+  deviceId?: string;
   role: 'teacher' | 'supervisor' | 'admin';
   complexId?: string;
   muted: boolean;
@@ -149,6 +150,7 @@ export function upsertPushSubscription(params: {
   subscription: { endpoint: string; keys: { p256dh: string; auth: string } };
   userId: string;
   username?: string;
+  deviceId?: string;
   role: 'teacher' | 'supervisor' | 'admin';
   complexId?: string;
   muted?: boolean;
@@ -166,6 +168,7 @@ export function upsertPushSubscription(params: {
     },
     userId: String(params.userId).trim(),
     username: params.username ? String(params.username).trim() : existing?.username,
+    deviceId: params.deviceId ? String(params.deviceId).trim().slice(0, 100) : existing?.deviceId,
     role: params.role,
     complexId: params.complexId ? String(params.complexId).trim() : existing?.complexId,
     muted: typeof params.muted === 'boolean' ? params.muted : (existing?.muted ?? false),
@@ -218,7 +221,7 @@ export function removePushSubscription(endpoint: string): boolean {
   return false;
 }
 
-function shouldReceivePush(
+function isNotificationRelevantForSubscription(
   sub: StoredPushSubscription,
   notif: {
     senderId: string;
@@ -227,30 +230,18 @@ function shouldReceivePush(
     complexId?: string;
   }
 ): boolean {
-  if (sub.muted) return false;
-
-  // Never send a push notification back to the sender on their own account
-  if (sub.userId && notif.senderId && String(sub.userId) === String(notif.senderId)) {
-    return false;
-  }
-
-  // Enforce complex isolation when both specify complexId
   if (notif.complexId && sub.complexId && notif.complexId !== sub.complexId) {
     return false;
   }
-
   if (notif.targetType === 'general_chat' || notif.targetType === 'all') {
     return true;
   }
-
   if (notif.targetType === 'teachers') {
     return sub.role === 'teacher';
   }
-
   if (notif.targetType === 'supervisors') {
     return sub.role === 'supervisor' || sub.role === 'admin';
   }
-
   if (notif.targetType === 'specific') {
     const recIds = Array.isArray(notif.recipientIds) ? notif.recipientIds.map(String) : [];
     const subUserLower = String(sub.username || '').toLowerCase();
@@ -259,24 +250,65 @@ function shouldReceivePush(
       (subUserLower !== '' && recIds.some((r) => r.toLowerCase() === subUserLower))
     );
   }
-
   return false;
+}
+
+function shouldReceivePush(
+  sub: StoredPushSubscription,
+  notif: {
+    senderId: string;
+    senderDeviceId?: string;
+    targetType: string;
+    recipientIds?: string[];
+    complexId?: string;
+  }
+): boolean {
+  if (sub.muted) return false;
+
+  // Skip the exact browser/device that sent the message, while allowing other devices (e.g. phone) on the same account to receive the push!
+  if (notif.senderDeviceId && sub.deviceId) {
+    if (notif.senderDeviceId === sub.deviceId) {
+      return false;
+    }
+  } else if (sub.userId && notif.senderId && String(sub.userId) === String(notif.senderId) && !notif.senderDeviceId) {
+    return false;
+  }
+
+  return isNotificationRelevantForSubscription(sub, notif);
+}
+
+function computeUnreadBadgeCountForSub(sub: StoredPushSubscription, allNotifs: any[]): number {
+  const uid = String(sub.userId || '');
+  let count = 0;
+  for (const n of allNotifs) {
+    if (!n) continue;
+    if (!isNotificationRelevantForSubscription(sub, n)) continue;
+    const readList = Array.isArray(n.readBy) ? n.readBy.map(String) : [];
+    if (!readList.includes(uid)) {
+      count += 1;
+    }
+  }
+  return Math.max(1, count);
 }
 
 /**
  * يرسل إشعارات Web Push في الخلفية لجميع الأجهزة المشتركة وغير المكتومة فور وصول رسالة جديدة.
  */
-export async function dispatchWebPushForNotification(notif: {
-  id: string;
-  senderId: string;
-  senderName: string;
-  targetType: string;
-  recipientIds?: string[];
-  title?: string;
-  content: string;
-  priority?: string;
-  complexId?: string;
-}): Promise<void> {
+export async function dispatchWebPushForNotification(
+  notif: {
+    id: string;
+    senderId: string;
+    senderName: string;
+    senderDeviceId?: string;
+    targetType: string;
+    recipientIds?: string[];
+    title?: string;
+    content: string;
+    priority?: string;
+    complexId?: string;
+  },
+  allNotifs: any[] = []
+): Promise<void> {
   const subs = loadPushSubscriptions();
   if (subs.length === 0) return;
 
@@ -293,23 +325,25 @@ export async function dispatchWebPushForNotification(notif: {
   const bodyText =
     notif.content.length > 180 ? `${notif.content.slice(0, 177)}...` : notif.content;
 
-  const payload = JSON.stringify({
-    title: titleText,
-    body: bodyText,
-    tag: isGeneralChat ? 'tahbeer-general-chat' : `tahbeer-notif-${notif.id}`,
-    channel: isGeneralChat ? 'general_chat' : 'announcements',
-    notificationId: notif.id,
-    priority: notif.priority || 'normal',
-    icon: '/logo.png',
-    badge: '/logo.png',
-    url: `/?openBell=${isGeneralChat ? 'general_chat' : 'announcements'}`,
-  });
-
   const expiredEndpoints: string[] = [];
 
   await Promise.allSettled(
     targets.map(async (sub) => {
       try {
+        const unreadCount = computeUnreadBadgeCountForSub(sub, allNotifs);
+        const payload = JSON.stringify({
+          title: titleText,
+          body: bodyText,
+          tag: isGeneralChat ? 'tahbeer-general-chat' : `tahbeer-notif-${notif.id}`,
+          channel: isGeneralChat ? 'general_chat' : 'announcements',
+          notificationId: notif.id,
+          priority: notif.priority || 'normal',
+          unreadCount,
+          icon: '/logo.png',
+          badge: '/logo.png',
+          url: `/?openBell=${isGeneralChat ? 'general_chat' : 'announcements'}`,
+        });
+
         await webpush.sendNotification(
           {
             endpoint: sub.endpoint,

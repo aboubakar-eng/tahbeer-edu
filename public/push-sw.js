@@ -2,7 +2,22 @@
 /**
  * Tahbeer 2.0 Web Push Service Worker Handler
  * يعمل بشكل مستقل في بيئة التطوير، ويُدمج تلقائياً داخل Workbox SW عبر importScripts في الإنتاج.
+ * يدعم إشعارات الخلفية والعداد الأحمر على أيقونة التطبيق الخارجية (App Icon Badge) في iOS / Android.
  */
+
+async function updateSwAppBadge(count) {
+  try {
+    const nav = self.navigator;
+    if (!nav) return;
+    if (typeof count === 'number' && count > 0 && typeof nav.setAppBadge === 'function') {
+      await nav.setAppBadge(count);
+    } else if ((!count || count <= 0) && typeof nav.clearAppBadge === 'function') {
+      await nav.clearAppBadge();
+    }
+  } catch {
+    // Ignore if platform does not support Badging API
+  }
+}
 
 self.addEventListener('push', (event) => {
   event.waitUntil(
@@ -16,6 +31,7 @@ self.addEventListener('push', (event) => {
         channel: 'announcements',
         notificationId: null,
         priority: 'normal',
+        unreadCount: 1,
         url: '/?openBell=announcements',
       };
 
@@ -34,6 +50,13 @@ self.addEventListener('push', (event) => {
           }
         }
       }
+
+      // Update the red app icon badge on iOS / Android home screen
+      const badgeCount =
+        typeof payload.unreadCount === 'number' && payload.unreadCount > 0
+          ? payload.unreadCount
+          : 1;
+      await updateSwAppBadge(badgeCount);
 
       // Skip OS push banner if user is actively focused inside the app tab (in-app toast handles it)
       try {

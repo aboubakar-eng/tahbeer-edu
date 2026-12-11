@@ -573,86 +573,138 @@ export const ALL_AHZAB_BLOCKS: QuranBlock[] = ALL_HALF_JUZ_BLOCKS.map((half, idx
 }));
 
 /**
- * Helper to format block titles in backward/descending mode (from An-Nas upwards to Al-Fatihah)
+ * Resolves the directional start and end (Surah, Ayah) for a QuranBlock
+ * based on whether the student reviews in ascending ('forward': Al-Fatihah -> An-Nas)
+ * or descending ('backward': An-Nas -> Al-Fatihah) order.
+ */
+export function getDirectionalBlockBounds(
+  block: Pick<QuranBlock, 'startSurah' | 'startAyah' | 'endSurah' | 'endAyah'>,
+  direction: 'forward' | 'backward' = 'forward',
+): { startSurah: number; startAyah: number; endSurah: number; endAyah: number } {
+  const minS = Math.min(block.startSurah, block.endSurah);
+  const maxS = Math.max(block.startSurah, block.endSurah);
+
+  if (minS === maxS) {
+    const minA = Math.min(block.startAyah || 1, block.endAyah || 1);
+    const maxA = Math.max(block.startAyah || 1, block.endAyah || 1);
+    return {
+      startSurah: minS,
+      startAyah: minA,
+      endSurah: maxS,
+      endAyah: maxA,
+    };
+  }
+
+  if (direction === 'backward') {
+    const minSurahMeta = getSurahByNumber(minS);
+    return {
+      startSurah: maxS,
+      startAyah: 1,
+      endSurah: minS,
+      endAyah: minSurahMeta?.numberOfAyahs || block.endAyah || 1,
+    };
+  }
+
+  const maxSurahMeta = getSurahByNumber(maxS);
+  return {
+    startSurah: minS,
+    startAyah: block.startSurah === minS ? block.startAyah || 1 : 1,
+    endSurah: maxS,
+    endAyah:
+      block.endSurah === maxS
+        ? block.endAyah || maxSurahMeta?.numberOfAyahs || 1
+        : maxSurahMeta?.numberOfAyahs || 1,
+  };
+}
+
+/**
+ * Helper to format block titles and verse bounds in backward/descending mode (from An-Nas upwards to Al-Fatihah)
  */
 export function formatBackwardBlock(block: QuranBlock): QuranBlock {
-  const startSurahMeta = getSurahByNumber(block.startSurah);
-  const endSurahMeta = getSurahByNumber(block.endSurah);
+  const minS = Math.min(block.startSurah, block.endSurah);
+  const maxS = Math.max(block.startSurah, block.endSurah);
+  const startSurahMeta = getSurahByNumber(minS);
+  const endSurahMeta = getSurahByNumber(maxS);
+  const dirBounds = getDirectionalBlockBounds(block, 'backward');
+  const backwardBase: QuranBlock = {
+    ...block,
+    ...dirBounds,
+  };
 
   // Well-known half-juz names in descending direction (from An-Nas upwards):
   if (block.id === 'half-30-2') {
-    return { ...block, name: 'نصف عمّ الثاني (الناس إلى الأعلى)' };
+    return { ...backwardBase, name: 'نصف عمّ الثاني (الناس إلى الأعلى)' };
   }
   if (block.id === 'half-30-1') {
-    return { ...block, name: 'نصف عمّ الأول (الطارق إلى النبأ)' };
+    return { ...backwardBase, name: 'نصف عمّ الأول (الطارق إلى النبأ)' };
   }
   if (block.id === 'half-29-2') {
-    return { ...block, name: 'نصف تبارك الثاني (المرسلات إلى الجن)' };
+    return { ...backwardBase, name: 'نصف تبارك الثاني (المرسلات إلى الجن)' };
   }
   if (block.id === 'half-29-1') {
-    return { ...block, name: 'نصف تبارك الأول (نوح إلى الملك)' };
+    return { ...backwardBase, name: 'نصف تبارك الأول (نوح إلى الملك)' };
   }
   if (block.id === 'half-28-2') {
-    return { ...block, name: 'نصف قد سمع الثاني (التحريم إلى الجمعة)' };
+    return { ...backwardBase, name: 'نصف قد سمع الثاني (التحريم إلى الجمعة)' };
   }
   if (block.id === 'half-28-1') {
-    return { ...block, name: 'نصف قد سمع الأول (الصف إلى المجادلة)' };
+    return { ...backwardBase, name: 'نصف قد سمع الأول (الصف إلى المجادلة)' };
   }
 
   // Well-known Ahzab in descending direction:
   if (block.id === 'hizb-60') {
-    return { ...block, name: 'الحزب 60 (الناس إلى الأعلى)' };
+    return { ...backwardBase, name: 'الحزب 60 (الناس إلى الأعلى)' };
   }
   if (block.id === 'hizb-59') {
-    return { ...block, name: 'الحزب 59 (الطارق إلى النبأ)' };
+    return { ...backwardBase, name: 'الحزب 59 (الطارق إلى النبأ)' };
   }
   if (block.id === 'hizb-58') {
-    return { ...block, name: 'الحزب 58 (المرسلات إلى الجن)' };
+    return { ...backwardBase, name: 'الحزب 58 (المرسلات إلى الجن)' };
   }
   if (block.id === 'hizb-57') {
-    return { ...block, name: 'الحزب 57 (نوح إلى الملك)' };
+    return { ...backwardBase, name: 'الحزب 57 (نوح إلى الملك)' };
   }
   if (block.id === 'hizb-56') {
-    return { ...block, name: 'الحزب 56 (التحريم إلى الجمعة)' };
+    return { ...backwardBase, name: 'الحزب 56 (التحريم إلى الجمعة)' };
   }
   if (block.id === 'hizb-55') {
-    return { ...block, name: 'الحزب 55 (الصف إلى المجادلة)' };
+    return { ...backwardBase, name: 'الحزب 55 (الصف إلى المجادلة)' };
   }
 
   // For full Ajzaa in descending mode:
   if (block.type === 'juz') {
-    if (startSurahMeta && endSurahMeta && block.startSurah !== block.endSurah) {
+    if (startSurahMeta && endSurahMeta && minS !== maxS) {
       const cleanName = block.name.replace(/\s*\([^)]*\)/g, '').trim();
       return {
-        ...block,
+        ...backwardBase,
         name: `${cleanName} (${endSurahMeta.name} إلى ${startSurahMeta.name})`,
       };
     }
-    return block;
+    return backwardBase;
   }
 
   // For any other half-juz or hizb with multi-surahs:
-  if (startSurahMeta && endSurahMeta && block.startSurah !== block.endSurah) {
+  if (startSurahMeta && endSurahMeta && minS !== maxS) {
     const halfSuffix = block.id.endsWith('-2') ? 'الثاني' : block.id.endsWith('-1') ? 'الأول' : '';
     const cleanTitle = block.name.replace(/\s*\([^)]*\)/g, '').trim();
     const formattedTitle = halfSuffix && !cleanTitle.includes(halfSuffix) ? `${cleanTitle} ${halfSuffix}` : cleanTitle;
     return {
-      ...block,
+      ...backwardBase,
       name: `${formattedTitle} (${endSurahMeta.name} إلى ${startSurahMeta.name})`,
     };
   }
 
-  if (startSurahMeta && block.startSurah === block.endSurah) {
+  if (startSurahMeta && minS === maxS) {
     const halfSuffix = block.id.endsWith('-2') ? 'الثاني' : block.id.endsWith('-1') ? 'الأول' : '';
     const cleanTitle = block.name.replace(/\s*\([^)]*\)/g, '').trim();
     const formattedTitle = halfSuffix && !cleanTitle.includes(halfSuffix) ? `${cleanTitle} ${halfSuffix}` : cleanTitle;
     return {
-      ...block,
+      ...backwardBase,
       name: `${formattedTitle} (سورة ${startSurahMeta.name})`,
     };
   }
 
-  return block;
+  return backwardBase;
 }
 
 /**

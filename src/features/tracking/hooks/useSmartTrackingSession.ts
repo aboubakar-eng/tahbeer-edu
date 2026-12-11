@@ -21,16 +21,19 @@ import {
   formatQuranSegmentText,
   getAyahCoordinate,
   getNextAyah,
+  isMemorizationOffDay,
   linesToPages,
+  resolveWeeklyConsolidatedOldReviewBlock,
 } from '../../../core/engines/quran';
 import {
   extractUnifiedTracks,
   normalizeProgressDate,
 } from '../../../core/engines/tracking';
 import {
-  getQuranBlocksByTrack,
+   getQuranBlocksByTrack,
   resolveCumulativeReviewStatus,
 } from '../../../data/quranBlocks';
+import { getSurahByNumber } from '../../../data/quranMetadata';
 import {
   generateCycleWeeks,
   getActiveCycleWeekNumber,
@@ -54,7 +57,9 @@ import {
   formatLocalDateIso,
   getDisplayDateInfo,
   resolveEffectiveLinesTarget,
+  resolveNearestWorkingDateIso,
   resolveTrackBadgeInfo,
+  stepWorkingDateIso,
 } from '../services/smartTrackingService';
 
 export function useSmartTrackingSession({
@@ -121,13 +126,33 @@ export function useSmartTrackingSession({
     [studentPlan, student.circleId, getCircleTracks, circleSettings],
   );
 
-  const initialTodayIso = formatLocalDateIso(new Date());
-  const [selectedDateIso, setSelectedDateIso] = useState<string>(initialTodayIso);
+  const mergedHolidays = useMemo(() => {
+    const map = new Map<string, (typeof holidays)[number]>();
+    for (const h of holidays || []) {
+      const key = h.id || `${h.startDate}_${h.endDate}_${h.name}`;
+      map.set(key, h);
+    }
+    for (const h of activeCycle?.holidays || []) {
+      const key = h.id || `${h.startDate}_${h.endDate}_${h.name}`;
+      map.set(key, h);
+    }
+    return Array.from(map.values());
+  }, [holidays, activeCycle?.holidays]);
+
+  const initialTodayIso = useMemo(
+    () => resolveNearestWorkingDateIso(formatLocalDateIso(new Date()), mergedHolidays, student.circleId),
+    [mergedHolidays, student.circleId],
+  );
+  const [selectedDateIso, setSelectedDateIsoState] = useState<string>(initialTodayIso);
+  const setSelectedDateIso = (nextIso: string) => {
+    setSelectedDateIsoState(resolveNearestWorkingDateIso(nextIso, mergedHolidays, student.circleId));
+  };
   const [isEditingSession, setIsEditingSession] = useState<boolean>(false);
   const [showDeleteConfirmModal, setShowDeleteConfirmModal] = useState<boolean>(false);
 
   const [targetLines, setTargetLines] = useState<number>(effectiveLinesTarget);
   const [memEditMode, setMemEditMode] = useState<boolean>(false);
+  const [quickMemEndAyah, setQuickMemEndAyah] = useState<number | null>(null);
   const [manualStartSurah, setManualStartSurah] = useState<number>(studentPlan.currentSurah || 78);
   const [manualStartAyah, setManualStartAyah] = useState<number>(studentPlan.currentAyah || 1);
   const [manualEndSurah, setManualEndSurah] = useState<number>(studentPlan.currentSurah || 78);
@@ -151,8 +176,9 @@ export function useSmartTrackingSession({
   const enableWeeklyConsolidation = Boolean(circleGeneral?.enableWeeklyConsolidation);
 
   useEffect(() => {
-    setSelectedDateIso(initialTodayIso);
+    setSelectedDateIsoState(initialTodayIso);
     setIsEditingSession(false);
+    setQuickMemEndAyah(null);
   }, [student.id, initialTodayIso]);
 
   const selectedDateObj = useMemo(() => {
@@ -162,10 +188,14 @@ export function useSmartTrackingSession({
 
   const rawDayOfWeek = selectedDateObj.getDay();
 
-  const isOffDay = useMemo(() => {
-    if (!enableWeeklyConsolidation || workingDays >= 5) return false;
-    return rawDayOfWeek >= workingDays && rawDayOfWeek <= 4;
-  }, [enableWeeklyConsolidation, workingDays, rawDayOfWeek]);
+  const isOffDay = useMemo(
+    () =>
+      isMemorizationOffDay(rawDayOfWeek, student.circleId, {
+        workingDaysPerWeek: workingDays,
+        enableWeeklyConsolidation,
+      }),
+    [enableWeeklyConsolidation, workingDays, rawDayOfWeek, student.circleId],
+  );
 
   const weeklyConsolidatedReview = useMemo(
     () =>
@@ -202,6 +232,7 @@ export function useSmartTrackingSession({
     }
 
     setMemEditMode(false);
+    setQuickMemEndAyah(null);
     setMemMistakes(0);
     setMemRating('excellent');
     setMemApproved(!isOffDay);
@@ -225,8 +256,8 @@ export function useSmartTrackingSession({
         toAyah: studentPlan.currentAyah || 1,
         linesCount: 0,
         pagesCount: 0,
-        displayText: 'لا يوجد مقرر حفظ جديد اليوم (يوم مراجعة أسبوعية وتثبيت)',
-        note: 'مخصص للمراجعة التراكمية وتثبيت حصاد الأسبوع',
+        displayText: 'لا يوجد مقرر حفظ جديد اليوم (المطلوب: 0 — يوم المراجعة التجميعية الأسبوعية)',
+        note: 'المقدار المطلوب في الحفظ: 0 — لا يحسب ولا ينقص أي درجة من الطالب',
       };
     }
 
@@ -278,10 +309,33 @@ export function useSmartTrackingSession({
       };
     }
 
+    if (quickMemEndAyah !== null && quickMemEndAyah !== plannedMemorizationSegment.toAyah) {
+      const fromS = plannedMemorizationSegment.fromSurah;
+      const fromA = plannedMemorizationSegment.fromAyah;
+      const toS = plannedMemorizationSegment.toSurah;
+      const toA = quickMemEndAyah;
+      const memDir =
+        studentPlan.memorizationDirection ||
+        (fromS > toS ? 'backward' : 'forward');
+      const lines = calculateSegmentLines(fromS, fromA, toS, toA, memDir);
+      const pages = linesToPages(lines);
+      return {
+        fromSurah: fromS,
+        fromAyah: fromA,
+        toSurah: toS,
+        toAyah: toA,
+        linesCount: lines,
+        pagesCount: pages,
+        displayText: formatQuranSegmentText(fromS, fromA, toS, toA),
+        note: 'تعديل سريع لآية التوقف من المعلم',
+      };
+    }
+
     return plannedMemorizationSegment;
   }, [
     isOffDay,
     memEditMode,
+    quickMemEndAyah,
     plannedMemorizationSegment,
     studentPlan.memorizationDirection,
     manualStartSurah,
@@ -292,6 +346,7 @@ export function useSmartTrackingSession({
 
   // 2. Cumulative State
   const [cumEditMode, setCumEditMode] = useState<boolean>(false);
+  const [quickCumEndAyah, setQuickCumEndAyah] = useState<number | null>(null);
   const [cumMistakes, setCumMistakes] = useState<number>(0);
   const [cumApproved, setCumApproved] = useState<boolean>(true);
   const [manualCumStartSurah, setManualCumStartSurah] = useState<number>(
@@ -309,31 +364,55 @@ export function useSmartTrackingSession({
   useEffect(() => {
     if (isEditingSession) return;
     setCumEditMode(false);
+    setQuickCumEndAyah(null);
     setCumMistakes(0);
-    setCumApproved(true);
+    setCumApproved(!isOffDay);
     setForceCloseGap(false);
+  }, [student.id, selectedDateIso, isEditingSession, isOffDay]);
+
+  useEffect(() => {
+    if (isEditingSession || cumEditMode) return;
     if (studentPlan.customCumulativeSegment) {
       setManualCumStartSurah(studentPlan.customCumulativeSegment.fromSurah);
       setManualCumStartAyah(studentPlan.customCumulativeSegment.fromAyah);
       setManualCumEndSurah(studentPlan.customCumulativeSegment.toSurah);
-      setManualCumEndAyah(studentPlan.customCumulativeSegment.toAyah);
+      setManualCumEndAyah(
+        quickCumEndAyah !== null ? quickCumEndAyah : studentPlan.customCumulativeSegment.toAyah,
+      );
     } else {
       const autoCum = calculateCumulativeSegment(studentPlan, currentMemorizationSegment);
       setManualCumStartSurah(autoCum.fromSurah);
       setManualCumStartAyah(autoCum.fromAyah);
       setManualCumEndSurah(autoCum.toSurah);
-      setManualCumEndAyah(autoCum.toAyah);
+      setManualCumEndAyah(quickCumEndAyah !== null ? quickCumEndAyah : autoCum.toAyah);
     }
-  }, [student.id, studentPlan, currentMemorizationSegment, isEditingSession]);
+  }, [student.id, studentPlan, currentMemorizationSegment, isEditingSession, cumEditMode, quickCumEndAyah]);
 
   const plannedCumulativeSegment: CurriculumSegment = useMemo(() => {
+    if (isOffDay) {
+      const startS = studentPlan.cumulativeStartSurah || studentPlan.currentSurah || 78;
+      const startA = studentPlan.cumulativeStartAyah || 1;
+      return {
+        fromSurah: startS,
+        fromAyah: startA,
+        toSurah: startS,
+        toAyah: startA,
+        linesCount: 0,
+        pagesCount: 0,
+        displayText: 'لا يوجد مقرر تراكمي اليوم (المطلوب: 0 — يوم المراجعة التجميعية الأسبوعية)',
+        note: 'المقدار المطلوب في التراكمي: 0 — لا يحسب ولا ينقص أي درجة من الطالب',
+      };
+    }
     if (studentPlan.customCumulativeSegment) {
       return studentPlan.customCumulativeSegment;
     }
     return calculateCumulativeSegment(studentPlan, plannedMemorizationSegment);
-  }, [studentPlan, plannedMemorizationSegment]);
+  }, [isOffDay, studentPlan, plannedMemorizationSegment]);
 
   const currentCumulativeSegment: CurriculumSegment = useMemo(() => {
+    if (isOffDay) {
+      return plannedCumulativeSegment;
+    }
     if (cumEditMode) {
       const cumDir =
         studentPlan.cumulativeDirection ||
@@ -357,12 +436,34 @@ export function useSmartTrackingSession({
         note: 'مقرر تراكمي بتعديل يدوي من المعلم',
       };
     }
-    if (studentPlan.customCumulativeSegment) {
-      return studentPlan.customCumulativeSegment;
+    const baseCumSeg = studentPlan.customCumulativeSegment || calculateCumulativeSegment(studentPlan, currentMemorizationSegment);
+    if (quickCumEndAyah !== null && quickCumEndAyah !== baseCumSeg.toAyah) {
+      const fromS = baseCumSeg.fromSurah;
+      const fromA = baseCumSeg.fromAyah;
+      const toS = baseCumSeg.toSurah;
+      const toA = quickCumEndAyah;
+      const cumDir =
+        studentPlan.cumulativeDirection ||
+        studentPlan.memorizationDirection ||
+        (fromS > toS ? 'backward' : 'forward');
+      const lines = calculateSegmentLines(fromS, fromA, toS, toA, cumDir);
+      return {
+        fromSurah: fromS,
+        fromAyah: fromA,
+        toSurah: toS,
+        toAyah: toA,
+        linesCount: lines,
+        pagesCount: linesToPages(lines),
+        displayText: formatQuranSegmentText(fromS, fromA, toS, toA),
+        note: 'تعديل سريع لآية التوقف في التراكمي من المعلم',
+      };
     }
-    return calculateCumulativeSegment(studentPlan, currentMemorizationSegment);
+    return baseCumSeg;
   }, [
+    isOffDay,
+    plannedCumulativeSegment,
     cumEditMode,
+    quickCumEndAyah,
     studentPlan,
     currentMemorizationSegment,
     manualCumStartSurah,
@@ -391,6 +492,27 @@ export function useSmartTrackingSession({
     ],
   );
 
+  const weeklyConsolidatedOldReviewBlock = useMemo(
+    () =>
+      isOffDay
+        ? resolveWeeklyConsolidatedOldReviewBlock({
+            studentPlan,
+            records: student.dailyProgressRecords || [],
+            selectedDateIso,
+            workingDaysPerWeek: workingDays,
+            enableWeeklyConsolidation,
+          })
+        : undefined,
+    [
+      isOffDay,
+      studentPlan,
+      student.dailyProgressRecords,
+      selectedDateIso,
+      workingDays,
+      enableWeeklyConsolidation,
+    ],
+  );
+
   const availableReviewBlocks = useMemo(() => {
     const track = studentPlan.reviewTrack || 'half_juz';
     const dir = cumulativeReviewStatus.direction;
@@ -399,19 +521,29 @@ export function useSmartTrackingSession({
       ...(studentPlan.masteredReviewBlocks || []),
       ...(cumulativeReviewStatus.masteredReviewBlocks || []),
     ]);
-    if (masteredSet.size === 0) return [];
-    return allBlocks.filter((b) => masteredSet.has(b.id));
+    const baseList = masteredSet.size === 0 ? [] : allBlocks.filter((b) => masteredSet.has(b.id));
+    if (isOffDay && weeklyConsolidatedOldReviewBlock) {
+      return [
+        weeklyConsolidatedOldReviewBlock,
+        ...baseList.filter((b) => b.id !== weeklyConsolidatedOldReviewBlock.id),
+      ];
+    }
+    return baseList;
   }, [
     studentPlan.reviewTrack,
     studentPlan.masteredReviewBlocks,
     cumulativeReviewStatus.direction,
     cumulativeReviewStatus.masteredReviewBlocks,
+    isOffDay,
+    weeklyConsolidatedOldReviewBlock,
   ]);
 
   const hasMasteredBlocks = availableReviewBlocks.length > 0;
 
   const [selectedReviewBlockId, setSelectedReviewBlockId] = useState<string>(
-    studentPlan.currentReviewBlockId && availableReviewBlocks.some((b) => b.id === studentPlan.currentReviewBlockId)
+    isOffDay && weeklyConsolidatedOldReviewBlock
+      ? weeklyConsolidatedOldReviewBlock.id
+      : studentPlan.currentReviewBlockId && availableReviewBlocks.some((b) => b.id === studentPlan.currentReviewBlockId)
       ? studentPlan.currentReviewBlockId
       : availableReviewBlocks[0]?.id || '',
   );
@@ -427,7 +559,9 @@ export function useSmartTrackingSession({
   useEffect(() => {
     if (isEditingSession) return;
     const validBlockId =
-      studentPlan.currentReviewBlockId && availableReviewBlocks.some((b) => b.id === studentPlan.currentReviewBlockId)
+      isOffDay && weeklyConsolidatedOldReviewBlock
+        ? weeklyConsolidatedOldReviewBlock.id
+        : studentPlan.currentReviewBlockId && availableReviewBlocks.some((b) => b.id === studentPlan.currentReviewBlockId)
         ? studentPlan.currentReviewBlockId
         : availableReviewBlocks[0]?.id || '';
 
@@ -435,21 +569,27 @@ export function useSmartTrackingSession({
     setRevEditMode(false);
     setRevMistakes(0);
     setReviewApproved(availableReviewBlocks.length > 0);
-  }, [student.id, studentPlan.currentReviewBlockId, availableReviewBlocks]);
+  }, [student.id, studentPlan.currentReviewBlockId, availableReviewBlocks, isOffDay, weeklyConsolidatedOldReviewBlock]);
 
   const plannedReviewBlock: QuranBlock | undefined = useMemo(() => {
+    if (isOffDay && weeklyConsolidatedOldReviewBlock) {
+      return weeklyConsolidatedOldReviewBlock;
+    }
     if (availableReviewBlocks.length === 0) return undefined;
     return (
       (studentPlan.currentReviewBlockId
         ? availableReviewBlocks.find((b) => b.id === studentPlan.currentReviewBlockId)
         : undefined) || availableReviewBlocks[0]
     );
-  }, [studentPlan.currentReviewBlockId, availableReviewBlocks]);
+  }, [isOffDay, weeklyConsolidatedOldReviewBlock, studentPlan.currentReviewBlockId, availableReviewBlocks]);
 
   const currentReviewBlock: QuranBlock | undefined = useMemo(() => {
     if (availableReviewBlocks.length === 0) return undefined;
-    return availableReviewBlocks.find((b) => b.id === selectedReviewBlockId) || availableReviewBlocks[0];
-  }, [selectedReviewBlockId, availableReviewBlocks]);
+    return (
+      availableReviewBlocks.find((b) => b.id === selectedReviewBlockId) ||
+      (isOffDay && weeklyConsolidatedOldReviewBlock ? weeklyConsolidatedOldReviewBlock : availableReviewBlocks[0])
+    );
+  }, [selectedReviewBlockId, availableReviewBlocks, isOffDay, weeklyConsolidatedOldReviewBlock]);
 
   // Toast, submission, calendar & week state
   const [toastMessage, setToastMessage] = useState<SessionToastMessage | null>(null);
@@ -458,22 +598,22 @@ export function useSmartTrackingSession({
 
   const cycleWeeks = useMemo(() => {
     if (!activeCycle) return [];
-    return generateCycleWeeks(activeCycle.startDate, activeCycle.endDate, holidays, student.circleId);
-  }, [activeCycle, holidays, student.circleId]);
+    return generateCycleWeeks(activeCycle.startDate, activeCycle.endDate, mergedHolidays, student.circleId);
+  }, [activeCycle, mergedHolidays, student.circleId]);
 
   const dateCycleContext = useMemo(
-    () => resolveCycleWeekForDate(selectedDateIso, activeCycle, holidays, student.circleId),
-    [selectedDateIso, activeCycle, holidays, student.circleId],
+    () => resolveCycleWeekForDate(selectedDateIso, activeCycle, mergedHolidays, student.circleId),
+    [selectedDateIso, activeCycle, mergedHolidays, student.circleId],
   );
 
   const maxWeeks = cycleWeeks.length > 0 ? cycleWeeks.length : 4;
 
   const currentActualWeek = useMemo(() => {
     if (activeCycle) {
-      return getActiveCycleWeekNumber(initialTodayIso, activeCycle, holidays) || 1;
+      return getActiveCycleWeekNumber(initialTodayIso, activeCycle, mergedHolidays) || 1;
     }
     return getCurrentAcademicWeek(year, month);
-  }, [activeCycle, holidays, initialTodayIso, year, month]);
+  }, [activeCycle, mergedHolidays, initialTodayIso, year, month]);
 
   const [selectedWeekNum, setSelectedWeekNum] = useState<number>(() => {
     if (targetWeek && targetWeek >= 1 && targetWeek <= maxWeeks) return targetWeek;
@@ -552,13 +692,13 @@ export function useSmartTrackingSession({
   }, [toastMessage]);
 
   const isSelectedToday = useMemo(
-    () => selectedDateIso === formatLocalDateIso(new Date()),
-    [selectedDateIso],
+    () => selectedDateIso === initialTodayIso,
+    [selectedDateIso, initialTodayIso],
   );
 
   const isSelectedFuture = useMemo(
-    () => selectedDateIso > formatLocalDateIso(new Date()),
-    [selectedDateIso],
+    () => selectedDateIso > initialTodayIso,
+    [selectedDateIso, initialTodayIso],
   );
 
   const currentDateInfo = useMemo(() => getDisplayDateInfo(selectedDateIso), [selectedDateIso]);
@@ -705,11 +845,43 @@ export function useSmartTrackingSession({
       updatedAt: new Date().toISOString(),
     });
     setMemEditMode(false);
+    setQuickMemEndAyah(null);
     setToastMessage({
       text: 'تم استعادة المقترح التلقائي بنجاح',
       subtext: 'تم احتساب المقرر تلقائياً بناءً على عدد أسطر المسار',
       type: 'info',
     });
+  };
+
+  const handleStepMemorizationEndAyah = (delta: number) => {
+    if (isReadOnlyArchive || isOffDay) return;
+    const toSurah = currentMemorizationSegment.toSurah;
+    const fromSurah = currentMemorizationSegment.fromSurah;
+    const fromAyah = currentMemorizationSegment.fromAyah;
+    const maxAyah = getSurahByNumber(toSurah)?.numberOfAyahs || 1;
+    const minAyah =
+      fromSurah === toSurah
+        ? Math.max(1, Math.min(fromAyah, currentMemorizationSegment.toAyah))
+        : 1;
+    const nextAyah = Math.max(
+      minAyah,
+      Math.min(maxAyah, currentMemorizationSegment.toAyah + delta),
+    );
+    if (nextAyah === plannedMemorizationSegment.toAyah) {
+      setQuickMemEndAyah(null);
+    } else {
+      setQuickMemEndAyah(nextAyah);
+    }
+    setManualStartSurah(fromSurah);
+    setManualStartAyah(fromAyah);
+    setManualEndSurah(toSurah);
+    setManualEndAyah(nextAyah);
+  };
+
+  const handleResetQuickMemorizationEndAyah = () => {
+    if (isReadOnlyArchive) return;
+    setQuickMemEndAyah(null);
+    setManualEndAyah(plannedMemorizationSegment.toAyah);
   };
 
   const handleSaveCumulativeEdit = () => {
@@ -760,6 +932,7 @@ export function useSmartTrackingSession({
     };
     onUpdateStudent({ ...student, smartPlan: finalizedPlan, updatedAt: new Date().toISOString() });
     setCumEditMode(false);
+    setQuickCumEndAyah(null);
     setToastMessage({
       text: 'تم حفظ تعديل مقرر التراكمي بنجاح ✓',
       subtext: `المقرر المحفوظ: ${customSeg.displayText} (${pages} وجه).`,
@@ -790,7 +963,45 @@ export function useSmartTrackingSession({
       updatedAt: new Date().toISOString(),
     });
     setCumEditMode(false);
+    setQuickCumEndAyah(null);
     setToastMessage({ text: 'تم استعادة مقرر التراكمي التلقائي', type: 'info' });
+  };
+
+  const handleStepCumulativeEndAyah = (delta: number) => {
+    if (isReadOnlyArchive || isOffDay) return;
+    const toSurah = currentCumulativeSegment.toSurah;
+    const fromSurah = currentCumulativeSegment.fromSurah;
+    const fromAyah = currentCumulativeSegment.fromAyah;
+    const maxAyah = getSurahByNumber(toSurah)?.numberOfAyahs || 1;
+    const minAyah =
+      fromSurah === toSurah
+        ? Math.max(1, Math.min(fromAyah, currentCumulativeSegment.toAyah))
+        : 1;
+    const nextAyah = Math.max(
+      minAyah,
+      Math.min(maxAyah, currentCumulativeSegment.toAyah + delta),
+    );
+    const baseCum =
+      studentPlan.customCumulativeSegment ||
+      calculateCumulativeSegment(studentPlan, currentMemorizationSegment);
+    if (nextAyah === baseCum.toAyah) {
+      setQuickCumEndAyah(null);
+    } else {
+      setQuickCumEndAyah(nextAyah);
+    }
+    setManualCumStartSurah(fromSurah);
+    setManualCumStartAyah(fromAyah);
+    setManualCumEndSurah(toSurah);
+    setManualCumEndAyah(nextAyah);
+  };
+
+  const handleResetQuickCumulativeEndAyah = () => {
+    if (isReadOnlyArchive) return;
+    const baseCum =
+      studentPlan.customCumulativeSegment ||
+      calculateCumulativeSegment(studentPlan, currentMemorizationSegment);
+    setQuickCumEndAyah(null);
+    setManualCumEndAyah(baseCum.toAyah);
   };
 
   const handleStartNextCumulativeHizb = () => {
@@ -838,8 +1049,8 @@ export function useSmartTrackingSession({
         type: 'info',
       });
     } else {
-      setMemApproved(true);
-      setCumApproved(true);
+      setMemApproved(!isOffDay);
+      setCumApproved(!isOffDay);
       setReviewApproved(true);
       setToastMessage({
         text: `تم تحديد الطالب كـ (${status === 'present' ? 'حاضر' : 'متأخر'}) 🟢`,
@@ -849,33 +1060,37 @@ export function useSmartTrackingSession({
   };
 
   const goToOlderDate = () => {
-    const parts = selectedDateIso.split('-').map(Number);
-    const d = new Date(parts[0], parts[1] - 1, parts[2]);
-    d.setDate(d.getDate() - 1);
-    setSelectedDateIso(formatLocalDateIso(d));
+    const prevIso = stepWorkingDateIso(selectedDateIso, -1, mergedHolidays, student.circleId);
+    const parts = prevIso.split('-').map(Number);
+    setSelectedDateIsoState(prevIso);
     setIsEditingSession(false);
-    setCalNavYear(d.getFullYear());
-    setCalNavMonth(d.getMonth());
+    if (parts.length === 3) {
+      setCalNavYear(parts[0]);
+      setCalNavMonth(parts[1] - 1);
+    }
     setShowCalendarPicker(false);
   };
 
   const goToNewerDate = () => {
-    const parts = selectedDateIso.split('-').map(Number);
-    const d = new Date(parts[0], parts[1] - 1, parts[2]);
-    d.setDate(d.getDate() + 1);
-    setSelectedDateIso(formatLocalDateIso(d));
+    const nextIso = stepWorkingDateIso(selectedDateIso, 1, mergedHolidays, student.circleId);
+    const parts = nextIso.split('-').map(Number);
+    setSelectedDateIsoState(nextIso);
     setIsEditingSession(false);
-    setCalNavYear(d.getFullYear());
-    setCalNavMonth(d.getMonth());
+    if (parts.length === 3) {
+      setCalNavYear(parts[0]);
+      setCalNavMonth(parts[1] - 1);
+    }
     setShowCalendarPicker(false);
   };
 
   const goToTodayDate = () => {
-    const now = new Date();
-    setSelectedDateIso(formatLocalDateIso(now));
+    const parts = initialTodayIso.split('-').map(Number);
+    setSelectedDateIsoState(initialTodayIso);
     setIsEditingSession(false);
-    setCalNavYear(now.getFullYear());
-    setCalNavMonth(now.getMonth());
+    if (parts.length === 3) {
+      setCalNavYear(parts[0]);
+      setCalNavMonth(parts[1] - 1);
+    }
     setShowCalendarPicker(false);
   };
 
@@ -1125,9 +1340,9 @@ export function useSmartTrackingSession({
       const reviewInfoText = nextRevBlock ? ` • المراجعة القادمة: ${nextRevBlock.name}` : '';
 
       const unrecitedList: string[] = [];
-      if (!memApproved) unrecitedList.push('الحفظ');
-      if (!cumApproved) unrecitedList.push('التراكمي');
-      if (!reviewApproved && availableReviewBlocks.length > 0) unrecitedList.push('المراجعة');
+      if (!memApproved && !isOffDay && isMemEnabled) unrecitedList.push('الحفظ');
+      if (!cumApproved && !isOffDay && isCumEnabled) unrecitedList.push('التراكمي');
+      if (!reviewApproved && availableReviewBlocks.length > 0 && isRevEnabled) unrecitedList.push('المراجعة');
 
       let alertTitle = `تم رصد إنجاز الطالب (${student.fullName}) بنجاح!`;
       let alertSubtext =
@@ -1215,7 +1430,9 @@ export function useSmartTrackingSession({
     mushafModalState,
     setMushafModalState,
     weeklyConsolidatedReview,
+    plannedMemorizationSegment,
     currentMemorizationSegment,
+    quickMemEndAyah,
     cumEditMode,
     setCumEditMode,
     cumMistakes,
@@ -1230,7 +1447,9 @@ export function useSmartTrackingSession({
     setManualCumEndSurah,
     manualCumEndAyah,
     setManualCumEndAyah,
+    plannedCumulativeSegment,
     currentCumulativeSegment,
+    quickCumEndAyah,
     compactCumulativeText,
     cumulativeReviewStatus,
     availableReviewBlocks,
@@ -1267,9 +1486,13 @@ export function useSmartTrackingSession({
     handleSaveMemorizationEdit,
     handleCancelMemorizationEdit,
     handleRestoreAutoMemorization,
+    handleStepMemorizationEndAyah,
+    handleResetQuickMemorizationEndAyah,
     handleSaveCumulativeEdit,
     handleCancelCumulativeEdit,
     handleRestoreAutoCumulative,
+    handleStepCumulativeEndAyah,
+    handleResetQuickCumulativeEndAyah,
     handleStartNextCumulativeHizb,
     handleSelectWeek,
     handleMarkAttendanceStatus,
@@ -1287,5 +1510,7 @@ export function useSmartTrackingSession({
     cycleWeeks,
     dateCycleContext,
     isReadOnlyArchive,
+    isOffDay,
+    mergedHolidays,
   };
 }

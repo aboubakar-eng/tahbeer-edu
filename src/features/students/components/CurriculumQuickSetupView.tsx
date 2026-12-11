@@ -132,15 +132,23 @@ export const CurriculumQuickSetupView: React.FC<CurriculumQuickSetupViewProps> =
   const hasPrev = currentIndex > 0;
   const hasNext = currentIndex < totalStudents - 1;
 
+  const notifyTourStudentSwitched = () => {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('sms-tour-curriculum-student-switched'));
+    }
+  };
+
   const handleGoPrev = () => {
     if (hasPrev) {
       setCurrentStudentId(activeStudentsPool[currentIndex - 1].id);
+      notifyTourStudentSwitched();
     }
   };
 
   const handleGoNext = () => {
     if (hasNext) {
       setCurrentStudentId(activeStudentsPool[currentIndex + 1].id);
+      notifyTourStudentSwitched();
     }
   };
 
@@ -155,7 +163,10 @@ export const CurriculumQuickSetupView: React.FC<CurriculumQuickSetupViewProps> =
   return (
     <div className="space-y-4 pb-24 lg:pb-8 animate-in fade-in duration-200" dir="rtl">
       {/* شريط التنقل السريع بين الطلاب بالأسهم يمين ويسار */}
-      <div className="sticky top-2 z-30 bg-white/95 backdrop-blur-md rounded-2xl sm:rounded-3xl p-3 sm:p-4 border border-slate-200/90 shadow-md space-y-3">
+      <div
+        data-tour="curriculum-quick-setup-card"
+        className="sticky top-2 z-30 bg-white/95 backdrop-blur-md rounded-2xl sm:rounded-3xl p-3 sm:p-4 border border-slate-200/90 shadow-md space-y-3"
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <div className="p-2 rounded-xl bg-emerald-50 text-[#064E3B] border border-emerald-200/60 shrink-0">
@@ -194,10 +205,15 @@ export const CurriculumQuickSetupView: React.FC<CurriculumQuickSetupViewProps> =
 
         {/* شريط الأسهم (يمين = السابق / يسار = التالي) مع اسم الطالب وقائمة القفز السريع */}
         {currentStudent ? (
-          <div className="flex items-center justify-between gap-2 bg-slate-50/90 border border-slate-200/80 rounded-2xl p-2 sm:p-2.5">
+          <div
+            data-tour="curriculum-first-student-selector"
+            data-can-switch={totalStudents > 1 ? 'true' : 'false'}
+            className="flex items-center justify-between gap-2 bg-slate-50/90 border border-slate-200/80 rounded-2xl p-2 sm:p-2.5"
+          >
             {/* زر السهم الأيمن: الطالب السابق */}
             <button
               type="button"
+              data-tour="curriculum-student-prev-btn"
               onClick={handleGoPrev}
               disabled={!hasPrev}
               title="الطالب السابق"
@@ -215,7 +231,12 @@ export const CurriculumQuickSetupView: React.FC<CurriculumQuickSetupViewProps> =
                 </div>
                 <select
                   value={currentStudent.id}
-                  onChange={(e) => setCurrentStudentId(e.target.value)}
+                  onChange={(e) => {
+                    if (e.target.value !== currentStudent.id) {
+                      setCurrentStudentId(e.target.value);
+                      notifyTourStudentSwitched();
+                    }
+                  }}
                   aria-label="اختيار الطالب"
                   className="bg-transparent text-xs sm:text-sm font-black text-slate-900 outline-none cursor-pointer truncate max-w-[170px] sm:max-w-[300px] text-center"
                 >
@@ -240,6 +261,7 @@ export const CurriculumQuickSetupView: React.FC<CurriculumQuickSetupViewProps> =
             {/* زر السهم الأيسر: الطالب التالي */}
             <button
               type="button"
+              data-tour="curriculum-student-next-btn"
               onClick={handleGoNext}
               disabled={!hasNext}
               title="الطالب التالي"

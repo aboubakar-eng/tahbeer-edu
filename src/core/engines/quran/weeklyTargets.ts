@@ -131,7 +131,7 @@ export function isMemorizationOffDay(
     passedSettings
   );
 
-  if (!enableWeeklyConsolidation || workingDaysPerWeek >= 5) {
+  if (!enableWeeklyConsolidation) {
     return false;
   }
 
@@ -150,7 +150,9 @@ export function isMemorizationOffDay(
   }
 
   // Sunday = 0, Monday = 1, Tuesday = 2, Wednesday = 3, Thursday = 4
-  return dayOfWeek >= workingDaysPerWeek && dayOfWeek <= 4;
+  // When enableWeeklyConsolidation is active, Thursday (4) is always a consolidation day (max 4 mem/cum days)
+  const effectiveMemWorkingDays = Math.min(4, workingDaysPerWeek);
+  return dayOfWeek >= effectiveMemWorkingDays && dayOfWeek <= 4;
 }
 
 /**
@@ -167,8 +169,9 @@ export function calculateStudentWeeklyTarget(
 ): StudentWeeklyTargetResult {
   const recConfig = getCircleRecitationSettings(student.circleId, circleSettings);
   const workingDays = recConfig.workingDaysPerWeek;
-  const memWorkingDays = workingDays;
-  const otherTracksWorkingDays =
+  const memWorkingDays = recConfig.enableWeeklyConsolidation ? Math.min(4, workingDays) : workingDays;
+  const cumWorkingDays = recConfig.enableWeeklyConsolidation ? Math.min(4, workingDays) : workingDays;
+  const revWorkingDays =
     recConfig.enableWeeklyConsolidation && workingDays < 5 ? 5 : workingDays;
 
   let resolvedCustomTracks = customCircleTracks;
@@ -207,15 +210,15 @@ export function calculateStudentWeeklyTarget(
     const dailyCumPages = cumEnabled ? (smartPlan?.cumulativeDailyPages ?? 
       (smartPlan?.cumulativeGapDailyLines ? linesToPages(smartPlan.cumulativeGapDailyLines) : 
       (smartPlan?.cumulativeDailyLines ? linesToPages(smartPlan.cumulativeDailyLines) : dailyMemPages))) : 0;
-    const weeklyCumPages = cumEnabled ? Number((dailyCumPages * otherTracksWorkingDays).toFixed(2)) : 0;
+    const weeklyCumPages = cumEnabled ? Number((dailyCumPages * cumWorkingDays).toFixed(2)) : 0;
 
     const assignedRevBlockPages = smartPlan?.currentReviewBlockId
       ? getBlockById(smartPlan.currentReviewBlockId)?.totalPages
       : undefined;
     const dailyRevPages = revEnabled
-      ? (custom?.dailyReviewPages ?? (custom?.weeklyReviewPages ? custom.weeklyReviewPages / otherTracksWorkingDays : (assignedRevBlockPages || 10)))
+      ? (custom?.dailyReviewPages ?? (custom?.weeklyReviewPages ? custom.weeklyReviewPages / revWorkingDays : (assignedRevBlockPages || 10)))
       : 0;
-    const weeklyRevPages = revEnabled ? (custom?.weeklyReviewPages ?? Number((dailyRevPages * otherTracksWorkingDays).toFixed(2))) : 0;
+    const weeklyRevPages = revEnabled ? (custom?.weeklyReviewPages ?? Number((dailyRevPages * revWorkingDays).toFixed(2))) : 0;
 
     return {
       isCustom: true,
@@ -277,8 +280,8 @@ export function calculateStudentWeeklyTarget(
     : 0;
 
   const weeklyMemPages = Number((dailyMemPages * memWorkingDays).toFixed(2));
-  const weeklyCumPages = Number((dailyCumPages * otherTracksWorkingDays).toFixed(2));
-  const weeklyRevPages = Number((dailyRevPages * otherTracksWorkingDays).toFixed(2));
+  const weeklyCumPages = Number((dailyCumPages * cumWorkingDays).toFixed(2));
+  const weeklyRevPages = Number((dailyRevPages * revWorkingDays).toFixed(2));
 
   return {
     isCustom: false,

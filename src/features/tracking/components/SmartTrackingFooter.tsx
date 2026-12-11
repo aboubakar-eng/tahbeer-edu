@@ -189,7 +189,9 @@ export function SmartTrackingFooter({
                 <strong className="text-emerald-700 font-semibold sm:font-black text-xs sm:text-sm">
                   {totalPages} أوجه
                 </strong>
-                {(!memApproved || !cumApproved || (!reviewApproved && availableReviewBlocksCount > 0)) && (
+                {((!memApproved && currentMemorizationSegment.linesCount > 0) ||
+                  (!cumApproved && currentCumulativeSegment.linesCount > 0) ||
+                  (!reviewApproved && availableReviewBlocksCount > 0)) && (
                   <span className="text-[10px] bg-amber-100 text-amber-900 border border-amber-300 px-1.5 py-0.5 rounded-md font-semibold sm:font-extrabold">
                     تثبيت ما لم يُسمّع
                   </span>
@@ -223,6 +225,7 @@ export function SmartTrackingFooter({
 
               <button
                 type="button"
+                data-tour="smart-approve-btn"
                 disabled={isSubmitting}
                 onClick={() => onApproveSession(false)}
                 className="h-10 sm:h-12 flex-1 min-w-0 px-2 sm:px-6 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-medium sm:font-black text-xs sm:text-sm rounded-xl shadow-xs hover:shadow-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"

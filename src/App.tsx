@@ -660,6 +660,8 @@ export default function App() {
     );
   }, [auth.activeUser, teachers]);
 
+  const isWelcomePreviewRef = React.useRef(false);
+
   useEffect(() => {
     if (
       !activeUserKey ||
@@ -672,7 +674,8 @@ export default function App() {
     }
     const isFreshLogin = consumeFreshLoginForWelcomeCelebration();
     const alreadySeen = hasUserSeenWelcomeReturn(activeUserKey);
-    if (isWelcomeReturnCelebrationEnabled() && (!alreadySeen || (isFreshLogin && !alreadySeen))) {
+    if (isWelcomeReturnCelebrationEnabled() && isFreshLogin && !alreadySeen) {
+      isWelcomePreviewRef.current = false;
       setIsWelcomeCelebrationOpen(true);
     }
   }, [
@@ -683,15 +686,27 @@ export default function App() {
     auth.showMasterDashboard,
   ]);
 
+  const handleReplayReleaseTour = React.useCallback(() => {
+    window.dispatchEvent(new CustomEvent('sms-tour-close-a4-preview'));
+    nav.setIsMobileMenuOpen(false);
+    nav.setIsMobileMoreOpen(false);
+    setSelectedCircle(null);
+    setSelectedStudent(null);
+    setSelectedStudentForDetails(null);
+    nav.setCurrentView('dashboard');
+    isWelcomePreviewRef.current = true;
+    setIsWelcomeCelebrationOpen(true);
+  }, [nav]);
+
   useEffect(() => {
     const handlePreviewCelebration = () => {
-      setIsWelcomeCelebrationOpen(true);
+      handleReplayReleaseTour();
     };
     window.addEventListener('sms-preview-welcome-celebration', handlePreviewCelebration);
     return () => {
       window.removeEventListener('sms-preview-welcome-celebration', handlePreviewCelebration);
     };
-  }, []);
+  }, [handleReplayReleaseTour]);
 
   // Early-return access gates (after all hooks are unconditionally declared)
   const accessGate = renderAppAccessGate({
@@ -765,6 +780,7 @@ export default function App() {
         isSidebarCollapsed={nav.isSidebarCollapsed}
         toggleSidebar={nav.toggleSidebar}
         isViewAllowed={nav.isViewAllowed}
+        onReplayReleaseTour={handleReplayReleaseTour}
         onLogout={auth.handleLogout}
       />
 
@@ -976,6 +992,7 @@ export default function App() {
               setIsCloseMonthModalOpen(true);
             }}
             onOpenCyclesManagement={() => nav.setCurrentView('cycles')}
+            liteMode={nav.liteMode}
             directoryProps={{
               activeUser: auth.activeUser,
               students,
@@ -1231,10 +1248,24 @@ export default function App() {
         isOpen={isWelcomeCelebrationOpen}
         userFullName={resolvedActiveUserFullName}
         siteName={auth.siteName}
+        tourBridge={{
+          currentView: nav.currentView,
+          setCurrentView: nav.setCurrentView,
+          setSelectedCircle: (circle) => setSelectedCircle(circle),
+          setSelectedStudent: (student) => setSelectedStudent(student),
+          isMobileMoreOpen: nav.isMobileMoreOpen,
+          setIsMobileMoreOpen: nav.setIsMobileMoreOpen,
+          setActiveSidebarCategory: nav.setActiveSidebarCategory,
+          isViewAllowed: nav.isViewAllowed,
+          hasStudents: studentsToDisplay.length > 0,
+          isTeacherRole: auth.activeUser?.role === 'teacher',
+          liteMode: nav.liteMode,
+        }}
         onClose={() => {
-          if (activeUserKey) {
+          if (activeUserKey && !isWelcomePreviewRef.current) {
             markWelcomeReturnSeenForUser(activeUserKey);
           }
+          isWelcomePreviewRef.current = false;
           setIsWelcomeCelebrationOpen(false);
         }}
       />

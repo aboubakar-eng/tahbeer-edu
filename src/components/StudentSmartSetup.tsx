@@ -42,7 +42,12 @@ import {
   getBlocksCoveredByRange,
   resolveCumulativeReviewStatus,
 } from '../data/quranBlocks';
-import { calculateLinesBetween, linesToPages } from "../core/engines/quran";
+import {
+  calculateLinesBetween,
+  linesToPages,
+  resolveNextMemorizationStart,
+  deriveLastReachedFromPlan,
+} from "../core/engines/quran";
 import { useCircleSettings } from '../context/CircleSettingsContext';
 
 interface StudentSmartSetupProps {
@@ -176,21 +181,35 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
     return lines % 15 === 0 || lines === 8 ? 'pages' : 'lines';
   });
 
-  // Accordion open/collapse state for the 4 core sections
+  // Accordion open/collapse state for the 4 core sections (collapsed by default; opening one closes others)
   const [openSections, setOpenSections] = useState<{
     track: boolean;
     memorization: boolean;
     cumulative: boolean;
     review: boolean;
   }>({
-    track: true,
-    memorization: true,
-    cumulative: true,
-    review: true,
+    track: false,
+    memorization: false,
+    cumulative: false,
+    review: false,
   });
 
+  const [showAdvancedReviewBlocks, setShowAdvancedReviewBlocks] = useState<boolean>(false);
+
   const toggleSection = (key: 'track' | 'memorization' | 'cumulative' | 'review') => {
-    setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
+    setOpenSections((prev) => {
+      const willOpen = !prev[key];
+      if (key !== 'review' || !willOpen) {
+        setShowAdvancedReviewBlocks(false);
+      }
+      return {
+        track: false,
+        memorization: false,
+        cumulative: false,
+        review: false,
+        [key]: willOpen,
+      };
+    });
   };
 
   const expandAll = () => {
@@ -198,6 +217,7 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
   };
 
   const collapseAll = () => {
+    setShowAdvancedReviewBlocks(false);
     setOpenSections({ track: false, memorization: false, cumulative: false, review: false });
   };
 
@@ -230,9 +250,13 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
     return Number((lines / 15).toFixed(2));
   });
 
-  // Draft string states so mobile users can delete digits freely without the field snapping back to 1 while typing
+  // Last reached surah & ayah state (entering ayah N means student finished up to N -> tracking starts at N+1)
+  const initialLastReached = deriveLastReachedFromPlan(plan.currentSurah || 78, plan.currentAyah || 1);
+  const [reachedSurah, setReachedSurah] = useState<number>(() => initialLastReached.reachedSurah);
+
+  // Draft string states so mobile users can delete digits freely without snapping while typing
   const [currentAyahDraft, setCurrentAyahDraft] = useState<string>(() =>
-    String(plan.currentAyah || 1)
+    String(initialLastReached.reachedAyah)
   );
   const [pagesDraft, setPagesDraft] = useState<string>(() =>
     String(
@@ -261,10 +285,15 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
     String(plan.cumulativeGapDailyLines || 15)
   );
 
-  // Selected current surah meta
+  // Selected current surah meta (next starting point in tracking)
   const currentSurahMeta = useMemo(() => {
     return getSurahByNumber(plan.currentSurah || 78) || QURAN_SURAHS[77];
   }, [plan.currentSurah]);
+
+  // Surah meta for the surah currently selected in the "last reached" picker
+  const reachedSurahMeta = useMemo(() => {
+    return getSurahByNumber(reachedSurah || 78) || QURAN_SURAHS[77];
+  }, [reachedSurah]);
 
   // Cumulative weak gap surahs meta
   const gapStartSurahMeta = useMemo(() => {
@@ -328,6 +357,7 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
 
     const finalPlan: StudentSmartPlan = {
       ...merged,
+      cumulativeHasTargetEnd: false,
       reviewDirection: status.direction,
       currentCumulativeBlockId: status.currentCumulativeBlockId,
       currentCumulativeBlockName: status.currentCumulativeBlockName,
@@ -593,14 +623,15 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
     });
   };
 
-  // Normalize all numeric draft fields on Save (any value < 1 or empty is automatically adjusted to 1)
+  // Normalize all numeric draft fields on Save
   const handleCommitSave = () => {
-    const rawCurAyah = parseInt(currentAyahDraft, 10);
-    const safeCurAyah = Math.min(
-      currentSurahMeta.numberOfAyahs,
-      Math.max(1, Number.isFinite(rawCurAyah) && rawCurAyah >= 1 ? rawCurAyah : 1)
+    const rawReachedAyah = parseInt(currentAyahDraft, 10);
+    const resolvedNextStart = resolveNextMemorizationStart(
+      reachedSurah,
+      Number.isFinite(rawReachedAyah) ? rawReachedAyah : 0,
+      plan.memorizationDirection || 'forward'
     );
-    setCurrentAyahDraft(String(safeCurAyah));
+    setCurrentAyahDraft(String(resolvedNextStart.clampedReachedAyah));
 
     let safeMemLines = plan.targetLinesPerDay || 15;
     let safeMemPages = pagesInput;
@@ -654,17 +685,14 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
 
     const normalizedPlan: StudentSmartPlan = {
       ...plan,
-      currentAyah: safeCurAyah,
+      currentSurah: resolvedNextStart.currentSurah,
+      currentAyah: resolvedNextStart.currentAyah,
       targetLinesPerDay: safeMemLines,
       targetUnit: unit,
       targetPagesDisplay: safeMemPages,
+      cumulativeHasTargetEnd: false,
+      cumulativeFinished: false,
       cumulativeStartAyah: safeCumStartAyah,
-      ...(plan.cumulativeHasTargetEnd
-        ? {
-            cumulativeEndAyah: safeCumEndAyah,
-            cumulativeTargetEndAyah: safeCumEndAyah,
-          }
-        : {}),
       cumulativeGapDailyLines: safeGapLines,
       cumulativeGapDailyUnit: gapUnit,
       cumulativeGapDailyPagesDisplay: safeGapPages,
@@ -832,6 +860,10 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
       </div>
 
       {/* ========================================================================= */}
+      {/* SECTIONS 2-4: أقسام المقررات الثلاثة (الحفظ، التراكمي، المراجعة القديمة) */}
+      {/* ========================================================================= */}
+      <div data-tour="curriculum-tracks-sections" className="space-y-5 rounded-2xl">
+      {/* ========================================================================= */}
       {/* SECTION 2: إعداد مقرر الحفظ                                              */}
       {/* ========================================================================= */}
       <div className={`bg-white rounded-2xl border shadow-2xs overflow-hidden transition-all ${
@@ -892,17 +924,19 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
 
           <div className="flex items-center gap-2 shrink-0">
             {/* Toggle Enable/Disable Switch Component */}
-            <TrackToggleSwitch
-              enabled={plan.enableMemorization !== false}
-              trackName="مقرر الحفظ الجديد"
-              activeColor="emerald"
-              onToggle={() => {
-                const currentVal = plan.enableMemorization !== false;
-                updatePlanAndSync({
-                  enableMemorization: !currentVal,
-                });
-              }}
-            />
+            <div data-tour="curriculum-track-toggle" className="inline-flex rounded-xl">
+              <TrackToggleSwitch
+                enabled={plan.enableMemorization !== false}
+                trackName="مقرر الحفظ الجديد"
+                activeColor="emerald"
+                onToggle={() => {
+                  const currentVal = plan.enableMemorization !== false;
+                  updatePlanAndSync({
+                    enableMemorization: !currentVal,
+                  });
+                }}
+              />
+            </div>
 
             <button
               type="button"
@@ -952,13 +986,21 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
             <div className="flex items-center bg-white p-0.5 rounded-lg border border-emerald-200 text-xs font-black">
               <button
                 type="button"
-                onClick={() =>
+                onClick={() => {
+                  const rawReached = parseInt(currentAyahDraft, 10);
+                  const nextStart = resolveNextMemorizationStart(
+                    reachedSurah,
+                    Number.isFinite(rawReached) ? rawReached : 0,
+                    'forward'
+                  );
                   updatePlanAndSync({
                     memorizationDirection: 'forward',
                     cumulativeDirection: 'forward',
                     reviewDirection: 'forward',
-                  })
-                }
+                    currentSurah: nextStart.currentSurah,
+                    currentAyah: nextStart.currentAyah,
+                  });
+                }}
                 className={`px-3 py-1 rounded-md transition-all cursor-pointer flex items-center gap-1 text-[11px] ${
                   (plan.memorizationDirection || 'forward') === 'forward'
                     ? 'bg-emerald-600 text-white shadow-2xs font-black'
@@ -971,12 +1013,25 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  const nextSurah = plan.currentSurah === 1 ? 78 : (plan.currentSurah || 78);
+                  const targetReachedSurah = reachedSurah === 1 ? 78 : (reachedSurah || 78);
+                  const rawReached = parseInt(currentAyahDraft, 10);
+                  const safeReachedForSwitch =
+                    reachedSurah === 1 ? 0 : (Number.isFinite(rawReached) ? rawReached : 0);
+                  if (reachedSurah === 1) {
+                    setReachedSurah(78);
+                    setCurrentAyahDraft('0');
+                  }
+                  const nextStart = resolveNextMemorizationStart(
+                    targetReachedSurah,
+                    safeReachedForSwitch,
+                    'backward'
+                  );
                   updatePlanAndSync({
                     memorizationDirection: 'backward',
                     cumulativeDirection: 'backward',
                     reviewDirection: 'backward',
-                    currentSurah: nextSurah,
+                    currentSurah: nextStart.currentSurah,
+                    currentAyah: nextStart.currentAyah,
                   });
                 }}
                 className={`px-3 py-1 rounded-md transition-all cursor-pointer flex items-center gap-1 text-[11px] ${
@@ -1002,58 +1057,74 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
           </p>
         </div>
 
-        {/* Starting Seed Surah & Ayah */}
-        <div className="flex items-center gap-2.5">
-          <div className="flex-1 min-w-0">
-            <label className="block text-xs font-black text-slate-700 mb-1.5">
-              السورة الحالية (التي يقف عليها الطالب) <span className="text-rose-500">*</span>
-            </label>
-            <div className="relative">
-              <select
-                className="w-full px-3 py-2 text-xs font-black bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-emerald-500 text-slate-800"
-                value={plan.currentSurah || 78}
+        {/* Last Reached Surah & Ayah -> Next Tracking Start */}
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-2.5">
+            <div className="flex-1 min-w-0">
+              <label className="block text-xs font-black text-slate-700 mb-1.5">
+                السورة الحالية (آخر ما وصل له الطالب) <span className="text-rose-500">*</span>
+              </label>
+              <div className="relative">
+                <select
+                  className="w-full px-3 py-2 text-xs font-black bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-emerald-500 text-slate-800"
+                  value={reachedSurah || 78}
+                  onChange={(e) => {
+                    const sNum = parseInt(e.target.value, 10) || 1;
+                    setReachedSurah(sNum);
+                    setCurrentAyahDraft('0');
+                    const nextStart = resolveNextMemorizationStart(
+                      sNum,
+                      0,
+                      plan.memorizationDirection || 'forward'
+                    );
+                    updatePlanAndSync({
+                      currentSurah: nextStart.currentSurah,
+                      currentAyah: nextStart.currentAyah,
+                    });
+                  }}
+                >
+                  {QURAN_SURAHS.map((s) => (
+                    <option key={`surah-${s.number}`} value={s.number}>
+                      {s.number}. سورة {s.name} ({s.numberOfAyahs} آية)
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="w-24 shrink-0">
+              <label className="block text-xs font-black text-slate-700 mb-1.5 text-center">
+                الآية <span className="text-rose-500">*</span>
+              </label>
+              <input
+                type="number"
+                inputMode="numeric"
+                min={0}
+                max={reachedSurahMeta.numberOfAyahs}
+                className="w-full px-2 py-2 text-xs font-black bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-emerald-500 text-slate-800 text-center"
+                value={currentAyahDraft}
                 onChange={(e) => {
-                  const sNum = parseInt(e.target.value) || 1;
-                  setCurrentAyahDraft('1');
+                  const raw = e.target.value;
+                  setCurrentAyahDraft(raw);
+                  setHasUserModified(true);
+                  const parsed = parseInt(raw, 10);
+                  const nextStart = resolveNextMemorizationStart(
+                    reachedSurah,
+                    Number.isFinite(parsed) ? parsed : 0,
+                    plan.memorizationDirection || 'forward'
+                  );
                   updatePlanAndSync({
-                    currentSurah: sNum,
-                    currentAyah: 1, // Reset to 1 when changing surah
+                    currentSurah: nextStart.currentSurah,
+                    currentAyah: nextStart.currentAyah,
                   });
                 }}
-              >
-                {QURAN_SURAHS.map((s) => (
-                  <option key={`surah-${s.number}`} value={s.number}>
-                    {s.number}. سورة {s.name} ({s.numberOfAyahs} آية)
-                  </option>
-                ))}
-              </select>
+              />
             </div>
           </div>
 
-          <div className="w-24 shrink-0">
-            <label className="block text-xs font-black text-slate-700 mb-1.5 text-center">
-              الآية <span className="text-rose-500">*</span>
-            </label>
-            <input
-              type="number"
-              inputMode="numeric"
-              className="w-full px-2 py-2 text-xs font-black bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-emerald-500 text-slate-800 text-center"
-              value={currentAyahDraft}
-              onChange={(e) => {
-                const raw = e.target.value;
-                setCurrentAyahDraft(raw);
-                setHasUserModified(true);
-                const parsed = parseInt(raw, 10);
-                const aNum = Math.min(
-                  currentSurahMeta.numberOfAyahs,
-                  Math.max(1, Number.isFinite(parsed) && parsed >= 1 ? parsed : 1)
-                );
-                updatePlanAndSync({
-                  currentAyah: aNum,
-                });
-              }}
-            />
-          </div>
+          <p className="text-[11px] font-bold text-emerald-700 px-1">
+            آخر ما وصل له الطالب · تبدأ المتابعة من: سورة {currentSurahMeta.name} — آية {plan.currentAyah || 1}
+          </p>
         </div>
 
         {/* Daily Memorization Target Input (Unit Toggle: [ أسطر | أوجه ]) */}
@@ -1177,7 +1248,7 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
                 {plan.enableCumulative !== false ? (
                   <>
                     <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-amber-50 text-amber-900 border border-amber-200">
-                      {plan.cumulativeHasTargetEnd ? 'سد فجوة ضعف' : 'تراكمي مستمر'}
+                      تراكمي مستمر
                     </span>
                     <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-amber-100/70 text-amber-950 border border-amber-200">
                       {gapUnit === 'lines' ? `${plan.cumulativeGapDailyLines || 15} سطر/يومياً` : `${gapPagesInput} وجه/يومياً`}
@@ -1305,75 +1376,14 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
           </p>
         </div>
 
-        {/* Mode Selector: Open Continuous vs Target Milestone */}
-        <div className="p-3 bg-amber-50/50 rounded-xl border border-amber-200/90 space-y-2">
-          <label className="block text-xs font-black text-slate-800">
-            طبيعة مسار التراكمي
-          </label>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() =>
-                onChange({
-                  ...plan,
-                  cumulativeHasTargetEnd: false,
-                  cumulativeFinished: false,
-                  customCumulativeSegment: undefined,
-                })
-              }
-              className={`p-2.5 rounded-xl border text-right transition-all cursor-pointer ${
-                !plan.cumulativeHasTargetEnd
-                  ? 'bg-amber-600 text-white border-amber-600 shadow-xs'
-                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-              }`}
-            >
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-xs font-black">تراكمي مستمر وتلقائي (مفتوح)</span>
-                <span className="text-xs">🔄</span>
-              </div>
-              <p className={`text-[10px] leading-tight ${!plan.cumulativeHasTargetEnd ? 'text-amber-100' : 'text-slate-500'}`}>
-                يتراكم كل 10 أوجه (حزب) ويرحلها للمراجعة تلقائياً ويواصل للحزب التالي.
-              </p>
-            </button>
-
-            <button
-              type="button"
-              onClick={() =>
-                onChange({
-                  ...plan,
-                  cumulativeHasTargetEnd: true,
-                  cumulativeTargetEndSurah: plan.cumulativeTargetEndSurah || plan.cumulativeEndSurah || (plan.cumulativeDirection === 'forward' ? 114 : 78),
-                  cumulativeTargetEndAyah: plan.cumulativeTargetEndAyah || plan.cumulativeEndAyah || (plan.cumulativeDirection === 'forward' ? 6 : 40),
-                  cumulativeFinished: false,
-                  customCumulativeSegment: undefined,
-                })
-              }
-              className={`p-2.5 rounded-xl border text-right transition-all cursor-pointer ${
-                plan.cumulativeHasTargetEnd
-                  ? 'bg-amber-600 text-white border-amber-600 shadow-xs'
-                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-              }`}
-            >
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-xs font-black">سد فجوة ضعف محددة (محطة توقف)</span>
-                <span className="text-xs">🎯</span>
-              </div>
-              <p className={`text-[10px] leading-tight ${plan.cumulativeHasTargetEnd ? 'text-amber-100' : 'text-slate-500'}`}>
-                يتوقف المسار فور الوصول للهدف المحدد ويعلن إنجاز الفجوة ويرحلها للمراجعة.
-              </p>
-            </button>
-          </div>
-        </div>
-
-        {/* Range Inputs: From (Start of cycle) To (Target/End of gap) */}
+        {/* Range Input: From (Start of open continuous cumulative cycle) */}
         <div className="p-4 bg-amber-50/60 rounded-xl border border-amber-200 space-y-3">
           <div className="flex items-center gap-1.5 text-xs font-black text-amber-900">
             <ArrowRightLeft size={15} />
-            <span>{plan.cumulativeHasTargetEnd ? 'نطاق الفجوة المحددة:' : 'نقطة انطلاق التراكمي:'}</span>
+            <span>نقطة انطلاق التراكمي:</span>
           </div>
 
-          <div className={`grid grid-cols-1 ${plan.cumulativeHasTargetEnd ? 'sm:grid-cols-2' : ''} gap-3`}>
+          <div className="grid grid-cols-1 gap-3">
             {/* From Surah & Ayah */}
             <div className="space-y-2 p-2.5 bg-white rounded-xl border border-amber-200">
               <span className="text-[11px] font-black text-amber-800 block">من (نقطة بدء التراكمي):</span>
@@ -1385,10 +1395,10 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
                     value={plan.cumulativeStartSurah || (plan.cumulativeDirection === 'forward' ? 1 : 114)}
                     onChange={(e) => {
                       const newS = parseInt(e.target.value) || 1;
-                      const endS = plan.cumulativeEndSurah || 78;
-                      const cumDir = plan.cumulativeHasTargetEnd ? (newS > endS ? 'backward' : 'forward') : (plan.cumulativeDirection || plan.memorizationDirection || 'forward');
+                      const cumDir = plan.cumulativeDirection || plan.memorizationDirection || 'forward';
                       updatePlanAndSync({
-                        cumulativeMode: 'gap_bridging',
+                        cumulativeMode: 'accumulative',
+                        cumulativeHasTargetEnd: false,
                         cumulativeStartSurah: newS,
                         cumulativeDirection: cumDir,
                         cumulativeCurrentEndSurah: undefined,
@@ -1422,7 +1432,8 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
                         Math.max(1, Number.isFinite(parsed) && parsed >= 1 ? parsed : 1)
                       );
                       updatePlanAndSync({
-                        cumulativeMode: 'gap_bridging',
+                        cumulativeMode: 'accumulative',
+                        cumulativeHasTargetEnd: false,
                         cumulativeStartAyah: newA,
                         cumulativeCurrentEndSurah: undefined,
                         cumulativeCurrentEndAyah: undefined,
@@ -1434,66 +1445,6 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
                 </div>
               </div>
             </div>
-
-            {/* To Surah & Ayah (only if target milestone mode is enabled) */}
-            {plan.cumulativeHasTargetEnd && (
-              <div className="space-y-2 p-2.5 bg-white rounded-xl border border-amber-200">
-                <span className="text-[11px] font-black text-amber-800 block">إلى (نهاية الفجوة/محطة التوقف):</span>
-                <div className="flex items-center gap-2">
-                  <div className="flex-1 min-w-0">
-                    <label className="block text-[10px] text-slate-500 font-bold mb-1">السورة</label>
-                    <select
-                      className="w-full px-2.5 py-1.5 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-amber-500 text-slate-800"
-                      value={plan.cumulativeTargetEndSurah || plan.cumulativeEndSurah || 78}
-                      onChange={(e) => {
-                        const newEndS = parseInt(e.target.value) || 1;
-                        const startS = plan.cumulativeStartSurah || 114;
-                        updatePlanAndSync({
-                          cumulativeMode: 'gap_bridging',
-                          cumulativeEndSurah: newEndS,
-                          cumulativeTargetEndSurah: newEndS,
-                          cumulativeDirection: startS > newEndS ? 'backward' : 'forward',
-                          customCumulativeSegment: undefined,
-                          cumulativeFinished: false,
-                        });
-                      }}
-                    >
-                      {QURAN_SURAHS.map((s) => (
-                        <option key={`gap-to-${s.number}`} value={s.number}>
-                          {s.number}. {s.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="w-20 shrink-0">
-                    <label className="block text-[10px] text-slate-500 font-bold mb-1 text-center">الآية</label>
-                    <input
-                      type="number"
-                      inputMode="numeric"
-                      className="w-full px-2 py-1.5 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-amber-500 text-slate-800 text-center"
-                      value={cumEndAyahDraft}
-                      onChange={(e) => {
-                        const raw = e.target.value;
-                        setCumEndAyahDraft(raw);
-                        setHasUserModified(true);
-                        const parsed = parseInt(raw, 10);
-                        const newEndA = Math.min(
-                          gapEndSurahMeta.numberOfAyahs,
-                          Math.max(1, Number.isFinite(parsed) && parsed >= 1 ? parsed : 1)
-                        );
-                        updatePlanAndSync({
-                          cumulativeMode: 'gap_bridging',
-                          cumulativeEndAyah: newEndA,
-                          cumulativeTargetEndAyah: newEndA,
-                          customCumulativeSegment: undefined,
-                          cumulativeFinished: false,
-                        });
-                      }}
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
           </div>
 
           {/* Daily Gap Recitation Quota (مقدار التراكمي اليومي) */}
@@ -1571,29 +1522,6 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
               </div>
             )}
           </div>
-
-          {gapCalculated && (
-            <div className="text-[11px] font-bold text-amber-950 bg-white/95 p-3 rounded-xl border border-amber-300 space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span>إجمالي نطاق التراكمي:</span>
-                <span className="font-black text-amber-900">
-                  {gapUnit === 'pages' ? `${gapCalculated.pages} وجه` : `${gapCalculated.lines} سطر`}
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-amber-900">
-                <span>المقدار:</span>
-                <span className="font-black text-emerald-800">
-                  {gapUnit === 'pages' ? `${gapPagesInput} وجه يومياً` : `${plan.cumulativeGapDailyLines || 15} سطر يومياً`}
-                </span>
-              </div>
-              <div className="flex items-center justify-between text-indigo-950 pt-1 border-t border-amber-100">
-                <span>مدة الانتهاء المتوقعة:</span>
-                <span className="font-black bg-amber-100 text-amber-900 px-2 py-0.5 rounded-md">
-                  📅 قرابة {gapCalculated.estDays} يوماً
-                </span>
-              </div>
-            </div>
-          )}
         </div>
             </div>
           </div>
@@ -1756,175 +1684,11 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
           </div>
         </div>
 
-        {/* Mastered / Unlocked Ahzab Manager for Old Review */}
-        <div className="p-3.5 sm:p-4 bg-indigo-50/60 rounded-2xl border border-indigo-200 space-y-3">
-          <div className="space-y-2 border-b border-indigo-100 pb-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 min-w-0">
-                <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
-                <span className="text-xs font-black text-indigo-950 truncate">
-                  الأحزاب المعتمدة للمراجعة القديمة
-                </span>
-              </div>
-
-              <span className="text-[10px] bg-emerald-100 text-emerald-800 border border-emerald-300 px-2 py-0.5 rounded-md font-black shrink-0">
-                {(plan.masteredReviewBlocks || []).length} من أصل {reviewBlocks.length} حزباً
-              </span>
-            </div>
-
-            {/* Action Buttons arranged cleanly for mobile */}
-            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-              <button
-                type="button"
-                onClick={handleAutoSyncCumulativeBlocks}
-                className="flex-1 min-w-[140px] py-1.5 px-2.5 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-lg text-[11px] font-black flex items-center justify-center gap-1.5 cursor-pointer transition-all shadow-2xs"
-                title="تحديد وتفعيل الأحزاب تلقائياً بناءً على مسار التراكمي"
-              >
-                <RotateCw size={12} className="text-amber-700 shrink-0" />
-                <span>تحديد المراجعة تلقائياً</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleActivateAllBlocks}
-                className="flex-1 min-w-[90px] py-1.5 px-2 bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-300 rounded-lg text-[11px] font-black flex items-center justify-center gap-1.5 cursor-pointer transition-all shadow-2xs"
-                title="تفعيل جميع الأحزاب (كامل القرآن)"
-              >
-                <Zap size={12} className="text-amber-500 shrink-0" />
-                <span>تفعيل الكل</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleClearAllBlocks}
-                className="py-1.5 px-2.5 bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 rounded-lg text-[11px] font-black flex items-center justify-center gap-1 cursor-pointer transition-all shadow-2xs shrink-0"
-                title="مسح وتفريغ كل الأحزاب"
-              >
-                <Trash2 size={12} className="text-rose-600 shrink-0" />
-                <span>مسح الكل</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Search / Filter input */}
-          <div className="flex items-center gap-2">
-            <div className="relative flex-1">
-              <Search size={13} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                value={searchReviewQuery}
-                onChange={(e) => setSearchReviewQuery(e.target.value)}
-                placeholder="ابحث عن حزب أو سورة لتفعيلها..."
-                className="w-full pl-3 pr-8 py-1.5 bg-white border border-indigo-200 rounded-xl text-xs font-bold text-slate-800 placeholder-slate-400 outline-none focus:ring-1 focus:ring-indigo-500"
-              />
-            </div>
-            {searchReviewQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchReviewQuery('')}
-                className="px-2.5 py-1.5 bg-white border border-slate-200 rounded-xl text-[10px] font-bold text-slate-600 hover:bg-slate-50 cursor-pointer"
-              >
-                مسح البحث
-              </button>
-            )}
-          </div>
-
-          {/* Block Grid List */}
-          <div className="max-h-72 overflow-y-auto space-y-2 p-1 bg-white/70 rounded-xl border border-indigo-100">
-            {filteredReviewBlocks.length === 0 ? (
-              <div className="p-4 text-center text-xs text-slate-500 font-bold">
-                لا توجد أحزاب مطابقة لبحثك.
-              </div>
-            ) : (
-              filteredReviewBlocks.map((block) => {
-                const isMastered = (plan.masteredReviewBlocks || []).includes(block.id);
-                const isCurrent = plan.currentReviewBlockId === block.id;
-
-                return (
-                  <div
-                    key={`review-block-${block.id}`}
-                    className={`p-2.5 sm:p-3 rounded-xl border text-xs transition-all relative ${
-                      isMastered
-                        ? isCurrent
-                          ? 'bg-emerald-50/90 border-emerald-400 shadow-2xs'
-                          : 'bg-emerald-50/40 border-emerald-200'
-                        : 'bg-white border-slate-200 opacity-75 hover:opacity-100 hover:border-slate-300'
-                    }`}
-                  >
-                    {/* Top Row: Checkbox + Full Block Name + Top Corner Star Badge */}
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-2 min-w-0 flex-1">
-                        <button
-                          type="button"
-                          onClick={() => handleToggleBlock(block.id)}
-                          className={`w-5 h-5 rounded-md flex items-center justify-center cursor-pointer transition-all shrink-0 ${
-                            isMastered
-                              ? 'bg-emerald-600 text-white shadow-2xs'
-                              : 'bg-slate-100 border border-slate-300 text-transparent hover:border-emerald-500'
-                          }`}
-                          title={isMastered ? 'حذف هذا الحزب من المراجعة' : 'إضافة هذا الحزب للمراجعة'}
-                        >
-                          <Check size={12} strokeWidth={3} />
-                        </button>
-
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-baseline gap-1.5 flex-wrap">
-                            <span className={`text-[11px] sm:text-xs font-black leading-snug ${isMastered ? 'text-emerald-950' : 'text-slate-800'}`}>
-                              {block.name}
-                            </span>
-                            <span className="text-[10px] text-slate-500 font-bold">
-                              ({block.totalPages} أوجه)
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Today's Turn Star Badge (Top Corner) */}
-                      {isCurrent && (
-                        <span className="shrink-0 text-[9px] bg-indigo-600 text-white font-black px-2 py-0.5 rounded-full flex items-center gap-1 shadow-2xs">
-                          <span>⭐</span>
-                          <span>دور اليوم</span>
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Bottom Row: Status + Quick Action (Activate up to here) on the left */}
-                    <div className="flex items-center justify-between pt-1.5 mt-1.5 border-t border-slate-100/90">
-                      <span className={`text-[10px] font-bold ${isMastered ? 'text-emerald-700' : 'text-slate-400'}`}>
-                        {isMastered ? '✓ مفعل بالمراجعة' : 'غير مفعل'}
-                      </span>
-
-                      <button
-                        type="button"
-                        onClick={() => handleActivateUpToBlock(block.id)}
-                        className="px-2 py-0.5 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-all"
-                        title="تفعيل هذا الحزب وجميع الأحزاب السابقة له في اتجاه السير تلقائياً"
-                      >
-                        <Zap size={10} className="text-amber-500" />
-                        <span>تفعيل حتى هنا</span>
-                      </button>
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
-
-          <p className="text-[10px] text-indigo-900/80 font-bold leading-relaxed">
-            💡 <strong>ميزة التفعيل الذكي:</strong> عند الضغط على <code>تفعيل حتى هنا ⚡</code> لأي حزب (مثل: المرسلات إلى الجن)، سيقوم النظام تلقائياً بتفعيل كافة الأحزاب السابقة له في مسار السير (مثل: الناس للأعلى، والطارق للنبأ).
-          </p>
-        </div>
-
-        {/* Current Review Block (Where the student begins rotation) */}
+        {/* Current Review Block (Rotation Start — directly below Track & Direction, clean & concise) */}
         <div>
-          <div className="flex items-center justify-between mb-1.5">
-            <label className="text-xs font-black text-slate-700">
-              نقطة بداية دوران المراجعة (الحزب الذي عليه الدور اليوم) <span className="text-rose-500">*</span>
-            </label>
-            <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-100">
-              {cumulativeReviewStatus.direction === 'backward' ? 'الكتل مرتبة تنازلياً بدءاً من جزء عمّ 🔽' : 'الكتل مرتبة تصاعدياً بدءاً من جزء الم 🔼'}
-            </span>
-          </div>
+          <label className="block text-xs font-black text-slate-700 mb-1.5">
+            نقطة بداية الدوران <span className="text-rose-500">*</span>
+          </label>
           <div className="relative">
             <select
               className="w-full px-3.5 py-2.5 text-xs font-black bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-indigo-500 text-slate-800"
@@ -1954,26 +1718,212 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
             >
               {cumulativeReviewStatus.masteredReviewBlocks.length === 0 && (
                 <option value="">
-                  🔒 مقفلة تلقائياً (ما في مراجعة - الطالب لا يزال بالحزب الأول للتراكمي)
+                  مقفلة تلقائياً (لا توجد أحزاب مفعلة بعد)
                 </option>
               )}
               {reviewBlocks.map((b) => {
                 const isMastered = cumulativeReviewStatus.masteredReviewBlocks.includes(b.id);
                 return (
                   <option key={b.id} value={b.id}>
-                    {isMastered ? '✓ ' : ''}{b.name} ({b.totalPages} أوجه){!isMastered ? ' (مغلق - سيُفتح تلقائياً فور وصول التراكمي)' : ''}
+                    {isMastered ? '✓ ' : ''}{b.name} ({b.totalPages} أوجه)
                   </option>
                 );
               })}
             </select>
           </div>
-          <p className="text-[10px] text-slate-500 font-bold mt-1.5">
-            ✨ يطبق نظام الدوران التلقائي: عند اختيارك لحزب معين (مثلاً: المرسلات إلى الجن)، سيتم تفعيله تلقائياً مع كافة الأحزاب السابقة له، وستدور المراجعة يومياً بين هذه الأحزاب المعتمدة فقط.
-          </p>
+        </div>
+
+        {/* Advanced Options Checkbox Gate for Mastered Ahzab */}
+        <div className="pt-1 space-y-3">
+          <button
+            type="button"
+            role="checkbox"
+            aria-checked={showAdvancedReviewBlocks}
+            data-testid="review-advanced-options-toggle"
+            onClick={() => setShowAdvancedReviewBlocks((prev) => !prev)}
+            className={`w-full px-3.5 py-2.5 rounded-xl border text-xs font-black flex items-center justify-between gap-2 transition-all cursor-pointer ${
+              showAdvancedReviewBlocks
+                ? 'bg-indigo-50/80 border-indigo-300 text-indigo-950'
+                : 'bg-slate-50/80 border-slate-200 text-slate-700 hover:bg-slate-100/80'
+            }`}
+          >
+            <span className="flex items-center gap-2.5">
+              <span
+                className={`w-5 h-5 rounded-md flex items-center justify-center border transition-all shrink-0 ${
+                  showAdvancedReviewBlocks
+                    ? 'bg-indigo-600 border-indigo-600 text-white'
+                    : 'bg-white border-slate-300 text-transparent'
+                }`}
+              >
+                <Check size={12} strokeWidth={3} />
+              </span>
+              <span>تفعيل الخيارات المتقدمة</span>
+            </span>
+            <span className="text-[10px] font-bold text-slate-500">
+              الأحزاب المعتمدة ({(plan.masteredReviewBlocks || []).length}/{reviewBlocks.length})
+            </span>
+          </button>
+
+          {showAdvancedReviewBlocks && (
+            <div className="p-3.5 sm:p-4 bg-indigo-50/60 rounded-2xl border border-indigo-200 space-y-3">
+              <div className="space-y-2 border-b border-indigo-100 pb-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
+                    <span className="text-xs font-black text-indigo-950 truncate">
+                      الأحزاب المعتمدة للمراجعة القديمة
+                    </span>
+                  </div>
+
+                  <span className="text-[10px] bg-emerald-100 text-emerald-800 border border-emerald-300 px-2 py-0.5 rounded-md font-black shrink-0">
+                    {(plan.masteredReviewBlocks || []).length} من أصل {reviewBlocks.length} حزباً
+                  </span>
+                </div>
+
+                {/* Action Buttons arranged cleanly for mobile */}
+                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                  <button
+                    type="button"
+                    onClick={handleAutoSyncCumulativeBlocks}
+                    className="flex-1 min-w-[140px] py-1.5 px-2.5 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-lg text-[11px] font-black flex items-center justify-center gap-1.5 cursor-pointer transition-all shadow-2xs"
+                    title="تحديد وتفعيل الأحزاب تلقائياً بناءً على مسار التراكمي"
+                  >
+                    <RotateCw size={12} className="text-amber-700 shrink-0" />
+                    <span>تحديد المراجعة تلقائياً</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleActivateAllBlocks}
+                    className="flex-1 min-w-[90px] py-1.5 px-2 bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-300 rounded-lg text-[11px] font-black flex items-center justify-center gap-1.5 cursor-pointer transition-all shadow-2xs"
+                    title="تفعيل جميع الأحزاب (كامل القرآن)"
+                  >
+                    <Zap size={12} className="text-amber-500 shrink-0" />
+                    <span>تفعيل الكل</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleClearAllBlocks}
+                    className="py-1.5 px-2.5 bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 rounded-lg text-[11px] font-black flex items-center justify-center gap-1 cursor-pointer transition-all shadow-2xs shrink-0"
+                    title="مسح وتفريغ كل الأحزاب"
+                  >
+                    <Trash2 size={12} className="text-rose-600 shrink-0" />
+                    <span>مسح الكل</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Search / Filter input */}
+              <div className="flex items-center gap-2">
+                <div className="relative flex-1">
+                  <Search size={13} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    value={searchReviewQuery}
+                    onChange={(e) => setSearchReviewQuery(e.target.value)}
+                    placeholder="ابحث عن حزب أو سورة لتفعيلها..."
+                    className="w-full pl-3 pr-8 py-1.5 bg-white border border-indigo-200 rounded-xl text-xs font-bold text-slate-800 placeholder-slate-400 outline-none focus:ring-1 focus:ring-indigo-500"
+                  />
+                </div>
+                {searchReviewQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchReviewQuery('')}
+                    className="px-2.5 py-1.5 bg-white border border-slate-200 rounded-xl text-[10px] font-bold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                  >
+                    مسح البحث
+                  </button>
+                )}
+              </div>
+
+              {/* Block Grid List */}
+              <div className="max-h-72 overflow-y-auto space-y-2 p-1 bg-white/70 rounded-xl border border-indigo-100">
+                {filteredReviewBlocks.length === 0 ? (
+                  <div className="p-4 text-center text-xs text-slate-500 font-bold">
+                    لا توجد أحزاب مطابقة لبحثك.
+                  </div>
+                ) : (
+                  filteredReviewBlocks.map((block) => {
+                    const isMastered = (plan.masteredReviewBlocks || []).includes(block.id);
+                    const isCurrent = plan.currentReviewBlockId === block.id;
+
+                    return (
+                      <div
+                        key={`review-block-${block.id}`}
+                        className={`p-2.5 sm:p-3 rounded-xl border text-xs transition-all relative ${
+                          isMastered
+                            ? isCurrent
+                              ? 'bg-emerald-50/90 border-emerald-400 shadow-2xs'
+                              : 'bg-emerald-50/40 border-emerald-200'
+                            : 'bg-white border-slate-200 opacity-75 hover:opacity-100 hover:border-slate-300'
+                        }`}
+                      >
+                        {/* Top Row: Checkbox + Full Block Name + Top Corner Star Badge */}
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0 flex-1">
+                            <button
+                              type="button"
+                              onClick={() => handleToggleBlock(block.id)}
+                              className={`w-5 h-5 rounded-md flex items-center justify-center cursor-pointer transition-all shrink-0 ${
+                                isMastered
+                                  ? 'bg-emerald-600 text-white shadow-2xs'
+                                  : 'bg-slate-100 border border-slate-300 text-transparent hover:border-emerald-500'
+                              }`}
+                              title={isMastered ? 'حذف هذا الحزب من المراجعة' : 'إضافة هذا الحزب للمراجعة'}
+                            >
+                              <Check size={12} strokeWidth={3} />
+                            </button>
+
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-baseline gap-1.5 flex-wrap">
+                                <span className={`text-[11px] sm:text-xs font-black leading-snug ${isMastered ? 'text-emerald-950' : 'text-slate-800'}`}>
+                                  {block.name}
+                                </span>
+                                <span className="text-[10px] text-slate-500 font-bold">
+                                  ({block.totalPages} أوجه)
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Today's Turn Star Badge (Top Corner) */}
+                          {isCurrent && (
+                            <span className="shrink-0 text-[9px] bg-indigo-600 text-white font-black px-2 py-0.5 rounded-full flex items-center gap-1 shadow-2xs">
+                              <span>⭐</span>
+                              <span>دور اليوم</span>
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Bottom Row: Status + Quick Action (Activate up to here) on the left */}
+                        <div className="flex items-center justify-between pt-1.5 mt-1.5 border-t border-slate-100/90">
+                          <span className={`text-[10px] font-bold ${isMastered ? 'text-emerald-700' : 'text-slate-400'}`}>
+                            {isMastered ? '✓ مفعل بالمراجعة' : 'غير مفعل'}
+                          </span>
+
+                          <button
+                            type="button"
+                            onClick={() => handleActivateUpToBlock(block.id)}
+                            className="px-2 py-0.5 rounded-md bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[10px] font-bold flex items-center gap-1 cursor-pointer transition-all"
+                            title="تفعيل هذا الحزب وجميع الأحزاب السابقة له في اتجاه السير تلقائياً"
+                          >
+                            <Zap size={10} className="text-amber-500" />
+                            <span>تفعيل حتى هنا</span>
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          )}
         </div>
             </div>
           </div>
         )}
+      </div>
       </div>
 
       {/* Main Bottom Save Action Bar (In Page Flow) */}

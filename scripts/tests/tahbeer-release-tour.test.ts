@@ -1,0 +1,447 @@
+import assert from 'node:assert/strict';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+
+// Polyfill browser storage & window for Node SSR verification
+const localStore = new Map<string, string>();
+const sessionStore = new Map<string, string>();
+
+const makeStorage = (map: Map<string, string>) => ({
+  getItem: (key: string) => (map.has(key) ? map.get(key)! : null),
+  setItem: (key: string, val: string) => {
+    map.set(key, String(val));
+  },
+  removeItem: (key: string) => {
+    map.delete(key);
+  },
+  clear: () => map.clear(),
+  key: (i: number) => Array.from(map.keys())[i] ?? null,
+  get length() {
+    return map.size;
+  },
+});
+
+if (typeof globalThis.localStorage === 'undefined') {
+  (globalThis as any).localStorage = makeStorage(localStore);
+}
+if (typeof globalThis.sessionStorage === 'undefined') {
+  (globalThis as any).sessionStorage = makeStorage(sessionStore);
+}
+if (typeof globalThis.window === 'undefined') {
+  (globalThis as any).window = {
+    localStorage: (globalThis as any).localStorage,
+    sessionStorage: (globalThis as any).sessionStorage,
+    innerWidth: 390,
+    innerHeight: 844,
+    dispatchEvent: () => true,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    matchMedia: () => ({
+      matches: false,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }),
+  };
+}
+if (typeof globalThis.CustomEvent === 'undefined') {
+  (globalThis as any).CustomEvent = class CustomEvent {
+    type: string;
+    detail: any;
+    constructor(type: string, opts?: { detail?: any }) {
+      this.type = type;
+      this.detail = opts?.detail;
+    }
+  };
+}
+
+import {
+  TOUR_RELEASE_VERSION,
+  TOUR_UPDATE_MESSAGES,
+  TOUR_STAGE_TRANSITIONS,
+  TOUR_AUTO_NAV_NARRATION,
+  getTourUpdateMessages,
+  hasUserSeenWelcomeReturn,
+  markWelcomeReturnSeenForUser,
+  resetWelcomeReturnCelebrationForAllUsers,
+  markFreshLoginForWelcomeCelebration,
+  consumeFreshLoginForWelcomeCelebration,
+  isWelcomeReturnCelebrationEnabled,
+  setWelcomeReturnCelebrationEnabled,
+  TourOpeningStage,
+  TourStageTransitionBanner,
+  TourStarOutro,
+  TourTypewriterText,
+  TahbeerReleaseTour,
+  SpotlightCoachmarkLayer,
+  computeCoachmarkLayout,
+} from '../../src/features/tour';
+import { DashboardCirclesView } from '../../src/app/views/DashboardCirclesView';
+import { AppMobileNav } from '../../src/app/layout/AppMobileNav';
+import { AppSidebar } from '../../src/app/layout/AppSidebar';
+import { SmartTrackingSession } from '../../src/features/tracking';
+import { CircleSettingsProvider } from '../../src/context/CircleSettingsContext';
+import { StudentFollowupSheetsBrowserView } from '../../src/features/reports';
+import { CurriculumQuickSetupView } from '../../src/features/students/components/CurriculumQuickSetupView';
+import { DEFAULT_CATEGORIES, VIEWS_INFO } from '../../src/config/navigation';
+import { Circle, Student, Teacher } from '../../src/types';
+
+let passed = 0;
+function runTest(name: string, fn: () => void) {
+  try {
+    fn();
+    passed++;
+    console.log(`  ✅ [PASS] ${name}`);
+  } catch (err) {
+    console.error(`  ❌ [FAIL] ${name}`);
+    console.error(err);
+    process.exit(1);
+  }
+}
+
+console.log('🚀 بدء اختبارات جولة «جديد تحبير» التفاعلية (الجوال والكمبيوتر)...');
+
+const sampleTeacher: Teacher = {
+  id: 'TCH-TOUR-1',
+  fullName: 'الشيخ صالح العتيبي',
+  name: 'الشيخ صالح العتيبي',
+  idNumber: '1022334499',
+  username: 'saleh_t',
+  phone: '0550001111',
+  receiveMessages: true,
+  specialization: 'إقراء',
+  status: 'active',
+  registrationDate: '2026-01-01T00:00:00.000Z',
+  role: 'teacher',
+};
+
+const sampleCircle: Circle = {
+  id: 'CIR-TOUR-1',
+  name: 'حلقة النور',
+  type: 'تحفيظ',
+  ageGroup: 'متوسط',
+  teacherId: sampleTeacher.id,
+  period: 'العصر',
+  createdAt: '2026-01-01T00:00:00.000Z',
+};
+
+const sampleStudent: Student = {
+  id: 'STU-TOUR-1',
+  fullName: 'خالد محمد العلي',
+  age: 14,
+  language: 'العربية',
+  idNumber: '1099887700',
+  phone: '0551112222',
+  guardianName: 'محمد العلي',
+  guardianPhone: '0551112223',
+  guardianRelation: 'أب',
+  emergencyPhone: '0551112224',
+  emergencyRelation: 'أب',
+  receiveMessages: true,
+  guardianReceiveMessages: true,
+  status: 'active',
+  circleId: sampleCircle.id,
+  period: 'العصر',
+  gradeLevel: 'الثالث المتوسط',
+  nationality: 'سعودي',
+  enrollmentStatus: 'regular',
+  registrationDate: '2026-01-01T00:00:00.000Z',
+  dailyProgressRecords: [],
+};
+
+runTest('آلية حفظ المشاهدة لكل حساب وإصدار وإعادة الدخول والتخطي', () => {
+  localStorage.clear();
+  sessionStorage.clear();
+
+  assert.equal(isWelcomeReturnCelebrationEnabled(), true);
+  assert.equal(hasUserSeenWelcomeReturn('teacher_1'), false);
+
+  // Fresh login flag is consumed once
+  markFreshLoginForWelcomeCelebration();
+  assert.equal(consumeFreshLoginForWelcomeCelebration(), true);
+  assert.equal(consumeFreshLoginForWelcomeCelebration(), false);
+
+  // Mark seen for teacher_1 (e.g., on finish or skip)
+  markWelcomeReturnSeenForUser('teacher_1');
+  assert.equal(hasUserSeenWelcomeReturn('teacher_1'), true, 'Re-login on same account & version should not re-show tour');
+  assert.equal(hasUserSeenWelcomeReturn('teacher_2'), false, 'Different account on same browser should see tour once');
+  assert.equal(hasUserSeenWelcomeReturn('teacher_1', '2026.3'), false, 'New release version should show tour once');
+
+  // Admin reset bumps cohort so everyone sees it on next login
+  resetWelcomeReturnCelebrationForAllUsers();
+  assert.equal(hasUserSeenWelcomeReturn('teacher_1'), false);
+
+  // Feature toggle
+  setWelcomeReturnCelebrationEnabled(false);
+  assert.equal(isWelcomeReturnCelebrationEnabled(), false);
+  setWelcomeReturnCelebrationEnabled(true);
+  assert.equal(isWelcomeReturnCelebrationEnabled(), true);
+});
+
+runTest('إعداد عبارات التحديثات القابل للتعديل ومرحلة الافتتاح مع تقليل الحركة', () => {
+  const msgs = getTourUpdateMessages();
+  assert.ok(msgs.length >= 3, 'Should have editable real update messages');
+  assert.equal(msgs, TOUR_UPDATE_MESSAGES);
+  assert.ok(TOUR_RELEASE_VERSION.length > 0);
+
+  const openingHtml = renderToStaticMarkup(
+    React.createElement(TourOpeningStage, {
+      firstName: 'صالح',
+      reducedMotion: true,
+      onCompleteOpening: () => {},
+      onSkip: () => {},
+    }),
+  );
+  assert.ok(openingHtml.includes('أهلًا بك في تحبير بحلّته الجديدة'));
+  assert.ok(openingHtml.includes('تخطّي الجولة'), 'Skip button must be visible from the start');
+  assert.ok(openingHtml.includes(msgs[0].headline), 'Reduced motion should display first update message immediately');
+  assert.ok(openingHtml.includes('<svg'), 'Tahbeer Star SVG should render offline without external images');
+
+  const closedTourHtml = renderToStaticMarkup(
+    React.createElement(TahbeerReleaseTour, {
+      isOpen: false,
+      userFullName: sampleTeacher.fullName,
+      onClose: () => {},
+    }),
+  );
+  assert.equal(closedTourHtml, '', 'Closed tour should render nothing');
+});
+
+runTest('ربط عناصر الجولة الفعلية على الجوال والكمبيوتر (الشعلة، التنقل، الرصد الذكي، الكشوف، إعداد المقررات)', () => {
+  const teacherUser = {
+    id: sampleTeacher.id,
+    fullName: sampleTeacher.fullName,
+    username: sampleTeacher.username!,
+    role: 'teacher' as const,
+  };
+
+  // 1. Dashboard Flame Card
+  const dashHtml = renderToStaticMarkup(
+    React.createElement(DashboardCirclesView, {
+      activeUser: teacherUser,
+      showQuickStats: true,
+      circlesToDisplay: [sampleCircle],
+      studentsToDisplay: [sampleStudent],
+      teachers: [sampleTeacher],
+      dashTotalStudentsCount: 1,
+      dashStudentPresentCount: 0,
+      dashStudentAbsentCount: 0,
+      dashStudentAttendancePct: 0,
+      dashTotalTeachersCount: 1,
+      dashTeacherPresentCount: 1,
+      onEditCircle: () => {},
+      onManageCircle: () => {},
+      onDeleteCircle: () => {},
+      onSelectCircle: () => {},
+      onOpenCircleReports: () => {},
+      liteMode: false,
+    }),
+  );
+  assert.ok(dashHtml.includes('data-tour="teacher-flame-card"'), 'Dashboard should expose Flame Card tour anchor');
+
+  // 2. Mobile Bottom Nav + More Bottom Sheet (studentTracking, dashboard, more, studentSheets, curriculumSetup)
+  const mobilePrimary = ['dashboard', 'students', 'attendance', 'studentTracking'].map((id) => ({
+    id,
+    ...VIEWS_INFO[id],
+  }));
+  const mobileOverflow = ['studentSheets', 'curriculumSetup'].map((id) => ({
+    id,
+    ...VIEWS_INFO[id],
+  }));
+  const mobileNavHtml = renderToStaticMarkup(
+    React.createElement(AppMobileNav, {
+      selectedCircle: null,
+      currentView: 'dashboard',
+      setCurrentView: () => {},
+      isMobileMoreOpen: true,
+      setIsMobileMoreOpen: () => {},
+      primaryMobileViews: mobilePrimary,
+      overflowMobileViews: mobileOverflow,
+      isCurrentViewInOverflow: false,
+      primaryCircleViews: [],
+      overflowCircleViews: [],
+      isCurrentCircleViewInOverflow: false,
+    }),
+  );
+  assert.ok(mobileNavHtml.includes('data-tour="mobile-nav-dashboard"'));
+  assert.ok(mobileNavHtml.includes('data-tour="mobile-nav-studentTracking"'));
+  assert.ok(mobileNavHtml.includes('data-tour="mobile-nav-more"'));
+  assert.ok(mobileNavHtml.includes('data-tour="mobile-more-studentSheets"'));
+  assert.ok(mobileNavHtml.includes('data-tour="mobile-more-curriculumSetup"'));
+
+  // 3. Desktop Sidebar (cat_students expanded)
+  const sidebarHtml = renderToStaticMarkup(
+    React.createElement(AppSidebar, {
+      siteName: 'تحبير',
+      siteLogo: '',
+      activeUser: teacherUser,
+      currentView: 'dashboard',
+      setCurrentView: () => {},
+      sidebarCategories: DEFAULT_CATEGORIES,
+      saveSidebarCategories: () => {},
+      activeSidebarCategory: 'cat_students',
+      setActiveSidebarCategory: () => {},
+      setEditingSidebarCategory: () => {},
+      isMobileMenuOpen: false,
+      setIsMobileMenuOpen: () => {},
+      isSidebarCollapsed: false,
+      toggleSidebar: () => {},
+      isViewAllowed: () => true,
+      onReplayReleaseTour: () => {},
+      onLogout: () => {},
+    }),
+  );
+  assert.ok(sidebarHtml.includes('data-tour="sidebar-nav-studentTracking"'));
+  assert.ok(sidebarHtml.includes('data-tour="sidebar-nav-studentSheets"'));
+  assert.ok(sidebarHtml.includes('data-tour="sidebar-nav-curriculumSetup"'));
+  assert.ok(sidebarHtml.includes('data-testid="sidebar-replay-tour-btn"'));
+  assert.ok(sidebarHtml.includes('إعادة عرض جولة تحبير'));
+
+  // 4. Smart Tracking Session (scroll container, memorization card, Ayah stepper, approve button)
+  const smartHtml = renderToStaticMarkup(
+    React.createElement(
+      CircleSettingsProvider,
+      null,
+      React.createElement(SmartTrackingSession, {
+        student: sampleStudent,
+        onUpdateStudent: () => {},
+        onBack: () => {},
+        studentsList: [sampleStudent],
+        year: 1447,
+        month: 3,
+      }),
+    ),
+  );
+  assert.ok(smartHtml.includes('data-tour="smart-tracking-scroll"'));
+  assert.ok(smartHtml.includes('data-tour="smart-mem-card"'));
+  assert.ok(smartHtml.includes('data-tour="smart-mem-status"'));
+  assert.ok(smartHtml.includes('data-tour="smart-mem-target"'));
+  assert.ok(smartHtml.includes('data-tour="smart-ayah-stepper"'));
+  assert.ok(smartHtml.includes('data-tour="smart-mem-mistakes"'));
+  assert.ok(smartHtml.includes('data-tour="smart-approve-btn"'));
+
+  // 5. Student Followup Sheets Browser (search, mobile open button, desktop paper)
+  const sheetsHtml = renderToStaticMarkup(
+    React.createElement(StudentFollowupSheetsBrowserView, {
+      students: [sampleStudent],
+      circles: [sampleCircle],
+    }),
+  );
+  assert.ok(sheetsHtml.includes('data-tour="sheets-search-input"'));
+  assert.ok(sheetsHtml.includes('data-tour="sheets-open-first-btn"'));
+  assert.ok(sheetsHtml.includes('data-tour="sheets-paper-desktop"'));
+
+  // 6. Curriculum Quick Setup View (quick setup card, student selector & arrows)
+  const curriculumHtml = renderToStaticMarkup(
+    React.createElement(CurriculumQuickSetupView, {
+      students: [sampleStudent, { ...sampleStudent, id: 'STU-TOUR-2', fullName: 'سعد عبدالله الحربي' }],
+      circles: [sampleCircle],
+      onUpdateStudent: () => {},
+    }),
+  );
+  assert.ok(curriculumHtml.includes('data-tour="curriculum-quick-setup-card"'));
+  assert.ok(curriculumHtml.includes('data-tour="curriculum-first-student-selector"'));
+  assert.ok(curriculumHtml.includes('data-can-switch="true"'));
+  assert.ok(curriculumHtml.includes('data-tour="curriculum-student-prev-btn"'));
+  assert.ok(curriculumHtml.includes('data-tour="curriculum-student-next-btn"'));
+  assert.ok(curriculumHtml.includes('data-tour="curriculum-tracks-sections"'));
+  assert.ok(curriculumHtml.includes('data-tour="curriculum-track-toggle"'));
+});
+
+runTest('مكوّن الإضاءة يتيح التخطي دائماً ويحمي زر الاعتماد من حفظ رصد تجريبي', () => {
+  const spotlightHtml = renderToStaticMarkup(
+    React.createElement(SpotlightCoachmarkLayer, {
+      step: {
+        stepKey: 'smart_approve_btn',
+        selectors: ['[data-tour="smart-approve-btn"]'],
+        message: 'زر «اعتماد» يحفظ رصد اليوم',
+        allowTargetClick: false,
+        primaryActionLabel: 'متابعة الجولة',
+      },
+      reducedMotion: true,
+      onPrimaryAction: () => {},
+      onSkip: () => {},
+    }),
+  );
+  assert.ok(spotlightHtml.includes('تخطّي الجولة'), 'Spotlight overlay must always render Skip button');
+  assert.ok(spotlightHtml.includes('data-testid="tour-spotlight-smart_approve_btn"'));
+});
+
+runTest('فواصل التنقل الحماسية بين المحطات وختام نجمة تحبير المتحركة', () => {
+  const transitionHtml = renderToStaticMarkup(
+    React.createElement(TourStageTransitionBanner, {
+      testId: 'tour-transition-to-tracking',
+      copy: TOUR_STAGE_TRANSITIONS.to_smart_tracking,
+      reducedMotion: false,
+      onContinue: () => {},
+      onSkip: () => {},
+    }),
+  );
+  assert.ok(transitionHtml.includes(TOUR_STAGE_TRANSITIONS.to_smart_tracking.headline));
+  assert.ok(transitionHtml.includes('تخطّي الجولة'));
+  assert.ok(transitionHtml.includes('data-testid="tour-transition-continue-btn"'), 'Transition banner should include sparkly continue button');
+  assert.ok(transitionHtml.includes('<svg'), 'Transition banner should include Tahbeer Star SVG');
+
+  const typewriterHtml = renderToStaticMarkup(
+    React.createElement(TourTypewriterText, {
+      text: TOUR_AUTO_NAV_NARRATION.toHome,
+      reducedMotion: true,
+    }),
+  );
+  assert.ok(typewriterHtml.includes('إعداد المقررات'), 'Interactive curriculum walkthrough copy should guide the teacher step by step');
+
+  const outroHtml = renderToStaticMarkup(
+    React.createElement(TourStarOutro, {
+      reducedMotion: false,
+    }),
+  );
+  assert.ok(outroHtml.includes('data-testid="tour-closing-star-outro"'));
+  assert.ok(outroHtml.includes('<svg'), 'Finale outro must render the animated Tahbeer Star SVG');
+});
+
+runTest('تموضع بطاقة التوجيه بذكاء على الكمبيوتر (بجانب القائمة الجانبية) والجوال (داخل حدود الشاشة)', () => {
+  // Desktop RTL right sidebar target -> coachmark docks cleanly to the left of the sidebar item
+  const desktopLayout = computeCoachmarkLayout({
+    hole: { top: 240, left: 1180, right: 1410, bottom: 292, width: 230, height: 52 },
+    viewportW: 1440,
+    viewportH: 900,
+    popoverHeight: 180,
+  });
+  assert.equal(desktopLayout.placement, 'left', 'Desktop RTL sidebar target should dock coachmark to the left');
+  assert.ok(desktopLayout.left + desktopLayout.width < 1180, 'Coachmark must not overlap desktop sidebar target');
+
+  // Mobile bottom nav target -> coachmark docks cleanly above the bottom bar within viewport bounds
+  const mobileLayout = computeCoachmarkLayout({
+    hole: { top: 760, left: 260, right: 360, bottom: 828, width: 100, height: 68 },
+    viewportW: 390,
+    viewportH: 844,
+    popoverHeight: 190,
+  });
+  assert.equal(mobileLayout.placement, 'above', 'Mobile bottom tab target should dock coachmark above');
+  assert.ok(mobileLayout.left >= 12 && mobileLayout.left + mobileLayout.width <= 378, 'Mobile coachmark must remain within horizontal safe margins');
+  assert.ok(mobileLayout.top >= 58 && mobileLayout.top + 190 <= 760, 'Mobile coachmark must not overlap skip button or bottom target');
+
+  // Regression: tall Ayah stepper coachmark (280px) on a 551x818 screen with hole at y=535..605 MUST dock above and stay strictly on screen
+  const tallCardLowerHole = computeCoachmarkLayout({
+    hole: { top: 535, left: 16, right: 535, bottom: 605, width: 519, height: 70 },
+    viewportW: 551,
+    viewportH: 818,
+    popoverHeight: 280,
+  });
+  assert.equal(tallCardLowerHole.placement, 'above', 'Tall coachmark near lower viewport must flip above instead of overflowing bottom');
+  assert.ok(tallCardLowerHole.top >= 58, 'Coachmark top must respect skip-button safe area');
+  assert.ok(tallCardLowerHole.top + 280 <= 818 - 16, 'Coachmark bottom must remain strictly inside viewport');
+  assert.equal(tallCardLowerHole.showCaret, true);
+
+  // Ultra-short landscape viewport: effective height clamped cleanly to maxHeight without clipping off screen
+  const shortViewportLayout = computeCoachmarkLayout({
+    hole: { top: 180, left: 40, right: 500, bottom: 250, width: 460, height: 70 },
+    viewportW: 560,
+    viewportH: 380,
+    popoverHeight: 340,
+  });
+  assert.ok(shortViewportLayout.top >= 58);
+  assert.ok(shortViewportLayout.top + shortViewportLayout.maxHeight <= 380 - 16);
+});
+
+console.log(`\n🎉 اكتملت جميع اختبارات جولة «جديد تحبير» بنجاح (${passed}/${passed})!`);
+process.exit(0);

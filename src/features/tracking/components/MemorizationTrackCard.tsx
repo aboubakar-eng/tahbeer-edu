@@ -23,6 +23,10 @@ export interface MemorizationTrackCardProps {
   memMistakes: number;
   setMemMistakes: (value: number) => void;
   currentMemorizationSegment: CurriculumSegment;
+  plannedEndAyah?: number;
+  quickEndAyah?: number | null;
+  onStepEndAyah?: (delta: number) => void;
+  onResetQuickEndAyah?: () => void;
   manualStartSurah: number;
   setManualStartSurah: (value: number) => void;
   manualStartAyah: number;
@@ -47,6 +51,10 @@ export function MemorizationTrackCard({
   memMistakes,
   setMemMistakes,
   currentMemorizationSegment,
+  plannedEndAyah,
+  quickEndAyah,
+  onStepEndAyah,
+  onResetQuickEndAyah,
   manualStartSurah,
   setManualStartSurah,
   manualStartAyah,
@@ -60,11 +68,25 @@ export function MemorizationTrackCard({
   onCancelEdit,
   onRestoreAuto,
 }: MemorizationTrackCardProps) {
+  const isConsolidationZeroTarget = isMemEnabled && currentMemorizationSegment.linesCount === 0 && !memEditMode;
+  const endSurahMeta = getSurahByNumber(currentMemorizationSegment.toSurah);
+  const maxEndAyah = endSurahMeta?.numberOfAyahs || 1;
+  const minEndAyah =
+    currentMemorizationSegment.fromSurah === currentMemorizationSegment.toSurah
+      ? Math.max(1, Math.min(currentMemorizationSegment.fromAyah, currentMemorizationSegment.toAyah))
+      : 1;
+  const isQuickAyahModified =
+    quickEndAyah !== null &&
+    quickEndAyah !== undefined &&
+    plannedEndAyah !== undefined &&
+    quickEndAyah !== plannedEndAyah;
+
   return (
     <div
+      data-tour="smart-mem-card"
       className={`rounded-2xl overflow-hidden transition-all duration-300 ${
-        !isMemEnabled
-          ? 'bg-slate-50/70 border border-slate-200/90 shadow-2xs opacity-90'
+        !isMemEnabled || isConsolidationZeroTarget
+          ? 'bg-slate-50/70 border border-slate-200/90 shadow-2xs opacity-95'
           : !memApproved
             ? 'bg-gradient-to-b from-rose-50/60 via-rose-50/20 to-white border-2 border-rose-300 shadow-sm shadow-rose-100 ring-2 ring-rose-100/50'
             : 'bg-white border border-slate-200/90 shadow-xs'
@@ -73,7 +95,7 @@ export function MemorizationTrackCard({
       {/* Header & Recitation Toggle */}
       <div
         className={`px-4 py-3 border-b flex flex-wrap items-center justify-between gap-2.5 transition-colors ${
-          !isMemEnabled
+          !isMemEnabled || isConsolidationZeroTarget
             ? 'bg-slate-100/70 border-slate-200'
             : !memApproved
               ? 'bg-rose-50/70 border-rose-200/80'
@@ -94,6 +116,10 @@ export function MemorizationTrackCard({
               <span className="text-[10px] bg-slate-200 text-slate-700 border border-slate-300 px-2 py-0.5 rounded-full font-black flex items-center gap-1">
                 <Ban size={10} className="text-rose-500" />
                 <span>ليس لديه مقرر (معطّل)</span>
+              </span>
+            ) : isConsolidationZeroTarget ? (
+              <span className="text-[10px] bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-full font-black">
+                المقدار المطلوب: 0 (يوم مراجعة تجميعية)
               </span>
             ) : (
               <>
@@ -117,7 +143,7 @@ export function MemorizationTrackCard({
                 >
                   <Eye size={14} />
                 </button>
-                {studentPlan.customMemorizationSegment && (
+                {(studentPlan.customMemorizationSegment || isQuickAyahModified) && (
                   <span className="text-[10px] text-amber-700 font-bold bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded-md">
                     معدّل
                   </span>
@@ -128,10 +154,19 @@ export function MemorizationTrackCard({
         </div>
 
         {/* Segmented Control */}
-        {isMemEnabled ? (
+        {!isMemEnabled ? (
+          <span className="text-[11px] font-bold text-slate-400">معفى من الحفظ</span>
+        ) : isConsolidationZeroTarget ? (
+          <span className="text-[11px] font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg">
+            لا يُخصم أي درجة (المطلوب: 0)
+          </span>
+        ) : (
           <div className="flex items-center gap-2">
             <span className="text-xs font-bold text-slate-500 hidden sm:inline">حالة التسميع:</span>
-            <div className="inline-flex p-0.5 bg-slate-200/80 rounded-xl">
+            <div
+              data-tour="smart-mem-status"
+              className="inline-flex p-0.5 bg-slate-200/80 rounded-xl"
+            >
               <button
                 type="button"
                 onClick={() => setMemApproved(true)}
@@ -158,13 +193,11 @@ export function MemorizationTrackCard({
               </button>
             </div>
           </div>
-        ) : (
-          <span className="text-[11px] font-bold text-slate-400">معفى من الحفظ</span>
         )}
       </div>
 
       {/* Subtle note if not recited */}
-      {isMemEnabled && !memApproved && (
+      {isMemEnabled && !isConsolidationZeroTarget && !memApproved && (
         <div className="px-4 py-2 bg-rose-50/80 border-b border-rose-200/80 text-xs text-rose-700 font-bold flex items-center gap-1.5">
           <span>⚠️</span>
           <span>لم يُسمّع الطالب الحفظ اليوم: سيبقى نفس هذا المقرر للجلسة القادمة دون ترحيل.</span>
@@ -184,12 +217,23 @@ export function MemorizationTrackCard({
             </p>
           </div>
         </div>
+      ) : isConsolidationZeroTarget ? (
+        <div className="p-4">
+          <div className="bg-emerald-50/60 border border-emerald-200/80 rounded-2xl p-3.5 text-right space-y-1">
+            <div className="text-xs sm:text-sm font-black text-emerald-950">
+              {currentMemorizationSegment.displayText}
+            </div>
+            <p className="text-[11px] text-emerald-800 font-bold leading-relaxed">
+              تم تفعيل بروتوكول المراجعة التجميعية الأسبوعية لهذا اليوم: المقدار المطلوب في الحفظ الجديد (0)، ولا يُحسب أو يُنقص أي درجة من الطالب.
+            </p>
+          </div>
+        </div>
       ) : (
         <div className="p-4 space-y-3.5">
           {!memEditMode ? (
             <>
               {/* 1. المقطع المستهدف */}
-              <div>
+              <div data-tour="smart-mem-target" className="rounded-xl">
                 <div className="flex items-center justify-between mb-0.5">
                   <div className="text-[11px] text-slate-400 font-bold">المستهدف:</div>
                   {studentPlan.customMemorizationSegment && (
@@ -224,34 +268,91 @@ export function MemorizationTrackCard({
 
               <div className="border-t border-slate-100" />
 
-              {/* 2. عداد أخطاء الحفظ */}
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-black text-slate-700">الأخطاء:</span>
+              {/* 2. تعديل سريع لآية التوقف (النهاية) + عداد الأخطاء */}
+              <div className="space-y-2.5">
+                {onStepEndAyah && (
+                  <div
+                    data-tour="smart-ayah-stepper"
+                    className="flex items-center justify-between rounded-xl px-1.5 py-1"
+                  >
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="text-xs font-black text-slate-700">إلى الآية:</span>
+                      <span className="text-[10px] text-slate-400 font-bold">
+                        (من {maxEndAyah} في سورة {endSurahMeta?.name || ''})
+                      </span>
+                      {isQuickAyahModified && onResetQuickEndAyah && (
+                        <button
+                          type="button"
+                          onClick={onResetQuickEndAyah}
+                          className="text-[10px] text-emerald-700 hover:text-emerald-900 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-md font-bold cursor-pointer transition-colors"
+                          title="إرجاع الآية إلى الهدف الأصلي"
+                        >
+                          استعادة ({plannedEndAyah})
+                        </button>
+                      )}
+                    </div>
 
-                <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200/90 rounded-xl px-1.5 py-1">
-                  <button
-                    type="button"
-                    onClick={() => setMemMistakes(memMistakes + 1)}
-                    className="w-8 h-8 flex items-center justify-center rounded-lg bg-white border border-slate-200/80 text-slate-700 hover:bg-slate-100 active:scale-95 transition-all cursor-pointer font-bold"
-                    title="زيادة خطأ"
-                  >
-                    <Plus size={14} />
-                  </button>
-                  <span
-                    className={`w-16 text-center font-mono font-black text-xs ${
-                      memMistakes > 0 ? 'text-rose-600' : 'text-slate-800'
-                    }`}
-                  >
-                    {memMistakes}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setMemMistakes(Math.max(0, memMistakes - 1))}
-                    className="w-8 h-8 flex items-center justify-center rounded-lg bg-white border border-slate-200/80 text-slate-700 hover:bg-slate-100 active:scale-95 transition-all cursor-pointer font-bold"
-                    title="نقصان خطأ"
-                  >
-                    <Minus size={14} />
-                  </button>
+                    <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200/90 rounded-xl px-1.5 py-1">
+                      <button
+                        type="button"
+                        disabled={currentMemorizationSegment.toAyah >= maxEndAyah}
+                        onClick={() => onStepEndAyah(1)}
+                        className="w-8 h-8 flex items-center justify-center rounded-lg bg-white border border-slate-200/80 text-slate-700 hover:bg-slate-100 active:scale-95 transition-all cursor-pointer font-bold disabled:opacity-40 disabled:cursor-not-allowed"
+                        title="زيادة آية النهاية"
+                      >
+                        <Plus size={14} />
+                      </button>
+                      <span
+                        className={`w-16 text-center font-mono font-black text-xs tabular-nums ${
+                          isQuickAyahModified ? 'text-emerald-700' : 'text-slate-800'
+                        }`}
+                      >
+                        {currentMemorizationSegment.toAyah}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={currentMemorizationSegment.toAyah <= minEndAyah}
+                        onClick={() => onStepEndAyah(-1)}
+                        className="w-8 h-8 flex items-center justify-center rounded-lg bg-white border border-slate-200/80 text-slate-700 hover:bg-slate-100 active:scale-95 transition-all cursor-pointer font-bold disabled:opacity-40 disabled:cursor-not-allowed"
+                        title="إنقاص آية النهاية"
+                      >
+                        <Minus size={14} />
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                <div
+                  data-tour="smart-mem-mistakes"
+                  className="flex items-center justify-between rounded-xl px-1.5 py-1"
+                >
+                  <span className="text-xs font-black text-slate-700">الأخطاء:</span>
+
+                  <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200/90 rounded-xl px-1.5 py-1">
+                    <button
+                      type="button"
+                      onClick={() => setMemMistakes(memMistakes + 1)}
+                      className="w-8 h-8 flex items-center justify-center rounded-lg bg-white border border-slate-200/80 text-slate-700 hover:bg-slate-100 active:scale-95 transition-all cursor-pointer font-bold"
+                      title="زيادة خطأ"
+                    >
+                      <Plus size={14} />
+                    </button>
+                    <span
+                      className={`w-16 text-center font-mono font-black text-xs ${
+                        memMistakes > 0 ? 'text-rose-600' : 'text-slate-800'
+                      }`}
+                    >
+                      {memMistakes}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setMemMistakes(Math.max(0, memMistakes - 1))}
+                      className="w-8 h-8 flex items-center justify-center rounded-lg bg-white border border-slate-200/80 text-slate-700 hover:bg-slate-100 active:scale-95 transition-all cursor-pointer font-bold"
+                      title="نقصان خطأ"
+                    >
+                      <Minus size={14} />
+                    </button>
+                  </div>
                 </div>
               </div>
             </>

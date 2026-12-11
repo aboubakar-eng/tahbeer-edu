@@ -25,6 +25,9 @@ export {
   advanceStudentPlan,
   getNextReviewBlock,
   createDefaultSmartPlan,
+  resolveWeeklyConsolidatedOldReviewBlock,
+  resolveNextMemorizationStart,
+  deriveLastReachedFromPlan,
 } from './planProgression';
 
 export type { StudentWeeklyTargetResult } from './weeklyTargets';

@@ -32,7 +32,10 @@ export function SmartTrackingSession(props: SmartTrackingSessionProps) {
       />
 
       {/* 2. Scrollable Body: Profile Banner + 3 Vertical Cards */}
-      <main className="flex-1 overflow-y-auto px-3 sm:px-6 py-3 sm:py-4 pb-28">
+      <main
+        data-tour="smart-tracking-scroll"
+        className="flex-1 overflow-y-auto px-3 sm:px-6 py-3 sm:py-4 pb-28"
+      >
         <div className="max-w-4xl mx-auto space-y-3 sm:space-y-4">
           {/* Announcement Banner when Session is Approved */}
           {session.justApproved && (
@@ -96,6 +99,7 @@ export function SmartTrackingSession(props: SmartTrackingSessionProps) {
             onGoToNewerDate={session.goToNewerDate}
             onGoToTodayDate={session.goToTodayDate}
             onExitEditMode={() => session.setIsEditingSession(false)}
+            holidays={session.mergedHolidays}
           />
 
           {/* VIEW MODE CONDITIONAL: If viewing a session that was already recorded */}
@@ -219,6 +223,10 @@ export function SmartTrackingSession(props: SmartTrackingSessionProps) {
                 memMistakes={session.memMistakes}
                 setMemMistakes={session.setMemMistakes}
                 currentMemorizationSegment={session.currentMemorizationSegment}
+                plannedEndAyah={session.plannedMemorizationSegment.toAyah}
+                quickEndAyah={session.quickMemEndAyah}
+                onStepEndAyah={session.handleStepMemorizationEndAyah}
+                onResetQuickEndAyah={session.handleResetQuickMemorizationEndAyah}
                 manualStartSurah={session.manualStartSurah}
                 setManualStartSurah={session.setManualStartSurah}
                 manualStartAyah={session.manualStartAyah}
@@ -243,6 +251,10 @@ export function SmartTrackingSession(props: SmartTrackingSessionProps) {
                 cumMistakes={session.cumMistakes}
                 setCumMistakes={session.setCumMistakes}
                 currentCumulativeSegment={session.currentCumulativeSegment}
+                plannedEndAyah={session.plannedCumulativeSegment.toAyah}
+                quickEndAyah={session.quickCumEndAyah}
+                onStepEndAyah={session.handleStepCumulativeEndAyah}
+                onResetQuickEndAyah={session.handleResetQuickCumulativeEndAyah}
                 currentCumulativeBlockName={session.cumulativeReviewStatus.currentCumulativeBlockName}
                 manualCumStartSurah={session.manualCumStartSurah}
                 setManualCumStartSurah={session.setManualCumStartSurah}

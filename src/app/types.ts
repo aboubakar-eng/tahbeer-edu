@@ -4,6 +4,7 @@ export type AppViewId =
   | 'dashboard'
   | 'students'
   | 'studentTracking'
+  | 'studentSheets'
   | 'studentTrackingDetail'
   | 'manualTracking'
   | 'teachers'

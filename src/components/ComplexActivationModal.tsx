@@ -142,7 +142,13 @@ export const ComplexActivationModal: React.FC<ComplexActivationModalProps> = ({
       });
 
       setActiveComplexId(res.complexId);
-      setStatus('pending_approval');
+      if (res.status === 'active') {
+        setStatus('active');
+        setApprovalAnimation(true);
+        onActivated(res.complexId);
+      } else {
+        setStatus('pending_approval');
+      }
     } catch (err: any) {
       setError(err.message || 'تعذر إرسال الطلب، يرجى المحاولة لاحقاً.');
     } finally {
@@ -158,10 +164,12 @@ export const ComplexActivationModal: React.FC<ComplexActivationModalProps> = ({
     setError(null);
     setIsSubmitting(true);
     try {
-      const check = await checkComplexExists(connectCode.trim());
-      setVerifiedComplexName(check.name);
-      setConnectStep(2);
-      setAccessCodeInput('');
+      const cleanCode = connectCode.trim();
+      await verifyAndConnectExistingComplex(cleanCode);
+      setActiveComplexId(cleanCode);
+      setStatus('active');
+      setApprovalAnimation(true);
+      onActivated(cleanCode);
     } catch (err: any) {
       const msg = err.message || 'تعذر التحقق من رمز المجمع.';
       setError(msg);
@@ -695,7 +703,6 @@ export const ComplexActivationModal: React.FC<ComplexActivationModalProps> = ({
                       <div className="space-y-1.5">
                         <label className="text-xs font-black text-slate-800 flex items-center justify-between">
                           <span>رمز المجمع الفريد (Complex ID):</span>
-                          <span className="text-[11px] text-indigo-600 font-bold">الخطوة 1 من 2</span>
                         </label>
                         <input
                           type="text"
@@ -706,7 +713,7 @@ export const ComplexActivationModal: React.FC<ComplexActivationModalProps> = ({
                           className="w-full px-4 py-3 rounded-2xl font-mono text-xs font-bold text-slate-900 border border-slate-300 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-50 outline-none transition-all text-left"
                         />
                         <p className="text-[11px] text-slate-400 font-medium">
-                          أدخل رمز المجمع المطلوب، وسيطلب منك النظام بعده كود الانضمام الممنوح لك من مدير المجمع.
+                          أدخل رمز المجمع المطلوب للربط والدخول المباشر.
                         </p>
                       </div>
 
@@ -724,7 +731,7 @@ export const ComplexActivationModal: React.FC<ComplexActivationModalProps> = ({
                         className="w-full py-3.5 px-5 bg-gradient-to-r from-indigo-600 to-indigo-800 hover:from-indigo-700 hover:to-indigo-900 text-white rounded-2xl text-sm font-black flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/20 transition-all active:scale-[0.98] disabled:opacity-50 cursor-pointer"
                       >
                         <Building2 size={18} />
-                        <span>{isSubmitting ? 'جاري فحص المجمع في السحابة...' : 'متابعة والتحقق من المجمع 🔍'}</span>
+                        <span>{isSubmitting ? 'جاري ربط المجمع...' : 'ربط والدخول للمجمع مباشرة 🚀'}</span>
                       </button>
                     </div>
                   ) : (

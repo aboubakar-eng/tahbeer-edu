@@ -252,7 +252,7 @@ export function GeneralIdentityTab({
                         <div className="space-y-0.5">
                           <div className="flex items-center gap-2 flex-wrap">
                             <h4 className="text-xs sm:text-sm font-black text-[#0F172A]">
-                              شاشة الترحيب الاحتفالية (عوداً حميداً في تحبير)
+                              جولة «جديد تحبير» الترحيبية
                             </h4>
                             <span
                               className={`text-[10px] font-bold px-2 py-0.5 rounded-lg border ${
@@ -265,7 +265,7 @@ export function GeneralIdentityTab({
                             </span>
                           </div>
                           <p className="text-[11px] font-bold text-[#64748B]">
-                            إظهار نافذة ترحيب احتفالية متحركة مع اسم المعلم عند أول تسجيل دخول بعد التحديث الجديد.
+                            إظهار جولة «جديد تحبير» التفاعلية مرة واحدة لكل حساب وإصدار بعد تسجيل الدخول لتعريف المعلم بالتحديثات العملية.
                           </p>
                         </div>
                       </div>
@@ -281,8 +281,8 @@ export function GeneralIdentityTab({
                           setWelcomeReturnCelebrationEnabled(next);
                           showSuccess(
                             next
-                              ? "تم تفعيل شاشة الترحيب الاحتفالية (عوداً حميداً في تحبير)."
-                              : "تم إيقاف شاشة الترحيب الاحتفالية.",
+                              ? "تم تفعيل جولة «جديد تحبير» الترحيبية."
+                              : "تم إيقاف جولة «جديد تحبير» الترحيبية.",
                           );
                         }}
                         className={`inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-black transition-all cursor-pointer shrink-0 border ${
@@ -305,7 +305,7 @@ export function GeneralIdentityTab({
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-[#0F172A] border border-slate-200 text-[11px] font-bold transition-colors cursor-pointer"
                       >
                         <Sparkles size={13} className="text-[#C5A46D]" />
-                        <span>معاينة الاحتفالية الآن</span>
+                        <span>معاينة الجولة الآن</span>
                       </button>
 
                       <button
@@ -316,7 +316,7 @@ export function GeneralIdentityTab({
                           setWelcomeCelebrationEnabledState(true);
                           setWelcomeReturnCelebrationEnabled(true);
                           showSuccess(
-                            "تمت إعادة ضبط شاشة الترحيب لتظهر مجدداً عند تسجيل الدخول القادم.",
+                            "تمت إعادة ضبط جولة «جديد تحبير» لتظهر مجدداً عند تسجيل الدخول القادم.",
                           );
                         }}
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white hover:bg-slate-50 text-[#64748B] hover:text-[#0F172A] border border-slate-200 text-[11px] font-bold transition-colors cursor-pointer"

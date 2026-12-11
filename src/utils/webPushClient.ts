@@ -1,6 +1,6 @@
 /**
  * @module src/utils/webPushClient
- * أداة العميل لتسجيل اشتراك Web Push ومزامنة حالة كتم إشعارات الجوال في الخلفية.
+ * أداة العميل لتسجيل اشتراك Web Push ومزامنة حالة كتم إشعارات الجوال في الخلفية والعداد الأحمر على أيقونة التطبيق.
  */
 
 import { apiFetch } from './api';
@@ -17,6 +17,46 @@ export type WebPushSyncStatus =
 export interface WebPushSyncResult {
   status: WebPushSyncStatus;
   endpoint?: string;
+}
+
+const DEVICE_ID_STORAGE_KEY = 'sms_push_device_id_v1';
+
+/**
+ * يعيد معرّفاً فريداً للجهاز/المتصفح الحالي حتى تصل إشعارات الخلفية لجوال المستخدم حتى لو أرسل من نفس الحساب على جهاز آخر.
+ */
+export function getOrCreatePushDeviceId(): string {
+  if (typeof window === 'undefined') return 'server';
+  try {
+    const existing = localStorage.getItem(DEVICE_ID_STORAGE_KEY);
+    if (existing && existing.trim().length >= 8) {
+      return existing.trim();
+    }
+    const generated =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? `DEV-${crypto.randomUUID()}`
+        : `DEV-${Date.now().toString(36)}-${Math.random().toString(36).substring(2, 10)}`;
+    localStorage.setItem(DEVICE_ID_STORAGE_KEY, generated);
+    return generated;
+  } catch {
+    return `DEV-${Date.now().toString(36)}`;
+  }
+}
+
+/**
+ * يحدّث الرقم الأحمر (App Icon Badge) على أيقونة التطبيق الخارجية في شاشة الآيفون والأندرويد والكمبيوتر.
+ */
+export async function syncAppIconBadge(unreadCount: number): Promise<void> {
+  if (typeof navigator === 'undefined') return;
+  try {
+    const nav = navigator as any;
+    if (unreadCount > 0 && typeof nav.setAppBadge === 'function') {
+      await nav.setAppBadge(unreadCount);
+    } else if (unreadCount <= 0 && typeof nav.clearAppBadge === 'function') {
+      await nav.clearAppBadge();
+    }
+  } catch {
+    // Ignore if Badging API is not supported or permission not granted yet
+  }
 }
 
 export function isIosBrowserWithoutStandalone(): boolean {
@@ -148,6 +188,8 @@ export async function syncPushSubscription(params: {
       return { status: 'error' };
     }
 
+    const deviceId = getOrCreatePushDeviceId();
+
     const saveRes = await apiFetch('/api/notifications/push/subscribe', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -161,6 +203,7 @@ export async function syncPushSubscription(params: {
         },
         userId: params.userId,
         username: params.username,
+        deviceId,
         role: params.role,
         muted: params.muted,
       }),

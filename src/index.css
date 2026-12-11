@@ -320,6 +320,202 @@
   }
 }
 
+/* Lightweight Stage-Based Flame Animations for Teacher Daily Progress Bar */
+@keyframes tahbeer-flame-spark {
+  0%, 100% { transform: scale(1) rotate(-2deg); opacity: 0.9; }
+  50% { transform: scale(1.07) rotate(2deg) translateY(-1px); opacity: 1; }
+}
+
+@keyframes tahbeer-flame-burn {
+  0%, 100% { transform: scale(1) rotate(-4deg) translateY(0); }
+  35% { transform: scale(1.1, 1.16) rotate(3deg) translateY(-1.5px); }
+  70% { transform: scale(1.04, 1.08) rotate(-2deg) translateY(-0.5px); }
+}
+
+@keyframes tahbeer-flame-blaze {
+  0%, 100% { transform: scale(1.04) rotate(-5deg) translateY(0); filter: drop-shadow(0 0 4px rgba(249, 115, 22, 0.55)); }
+  25% { transform: scale(1.16, 1.24) rotate(4deg) translateY(-2px); filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.75)); }
+  55% { transform: scale(1.08, 1.15) rotate(-3deg) translateY(-1px); filter: drop-shadow(0 0 6px rgba(245, 158, 11, 0.7)); }
+  80% { transform: scale(1.14, 1.2) rotate(3deg) translateY(-2px); filter: drop-shadow(0 0 8px rgba(249, 115, 22, 0.8)); }
+}
+
+@keyframes tahbeer-flame-triumph {
+  0%, 100% { transform: scale(1.08) rotate(-3deg) translateY(0); filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.75)); }
+  50% { transform: scale(1.2, 1.26) rotate(3deg) translateY(-2.5px); filter: drop-shadow(0 0 12px rgba(251, 191, 36, 0.95)); }
+}
+
+@keyframes tahbeer-bar-sheen {
+  0% { transform: translateX(120%); }
+  100% { transform: translateX(-220%); }
+}
+
+.tahbeer-flame-stage-1 {
+  animation: tahbeer-flame-spark 2.2s ease-in-out infinite;
+  transform-origin: center bottom;
+  will-change: transform;
+}
+
+.tahbeer-flame-stage-2 {
+  animation: tahbeer-flame-burn 1.5s ease-in-out infinite;
+  transform-origin: center bottom;
+  will-change: transform;
+}
+
+.tahbeer-flame-stage-3 {
+  animation: tahbeer-flame-blaze 1.05s ease-in-out infinite;
+  transform-origin: center bottom;
+  will-change: transform, filter;
+}
+
+.tahbeer-flame-stage-4 {
+  animation: tahbeer-flame-triumph 1.35s ease-in-out infinite;
+  transform-origin: center bottom;
+  will-change: transform, filter;
+}
+
+.tahbeer-bar-sheen {
+  animation: tahbeer-bar-sheen 2.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes tahbeer-tour-pulse-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0.78;
+  }
+  75% {
+    transform: scale(1.24, 1.56);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.24, 1.56);
+    opacity: 0;
+  }
+}
+
+@keyframes tahbeer-cta-sheen {
+  0% {
+    transform: translateX(150%) skewX(-22deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.9;
+  }
+  55% {
+    transform: translateX(-180%) skewX(-22deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(-180%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+@keyframes tahbeer-cta-glow-breathe {
+  0%, 100% {
+    box-shadow:
+      0 0 0 2px rgba(246, 226, 165, 0.55),
+      0 10px 32px rgba(197, 164, 109, 0.45),
+      0 0 54px rgba(246, 226, 165, 0.28);
+  }
+  50% {
+    box-shadow:
+      0 0 0 4px rgba(248, 231, 185, 0.9),
+      0 14px 44px rgba(214, 177, 106, 0.72),
+      0 0 78px rgba(246, 226, 165, 0.48);
+  }
+}
+
+@keyframes tahbeer-tour-spotlight-halo {
+  0%, 100% {
+    box-shadow:
+      0 0 0 2px rgba(231, 194, 125, 0.96),
+      0 0 0 6px rgba(197, 164, 109, 0.18),
+      0 0 24px rgba(197, 164, 109, 0.32);
+  }
+  50% {
+    box-shadow:
+      0 0 0 2.5px rgba(255, 244, 204, 1),
+      0 0 0 9px rgba(197, 164, 109, 0.28),
+      0 0 34px rgba(246, 226, 165, 0.52);
+  }
+}
+
+@keyframes tahbeer-tour-click-beacon {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.85;
+  }
+  70% {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+}
+
+.tahbeer-tour-pulse-ring {
+  animation: tahbeer-tour-pulse-ring 1.75s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.tahbeer-tour-pulse-ring-delayed {
+  animation: tahbeer-tour-pulse-ring 1.75s cubic-bezier(0.16, 1, 0.3, 1) 0.58s infinite;
+  will-change: transform, opacity;
+}
+
+.tahbeer-tour-pulse-ring-third {
+  animation: tahbeer-tour-pulse-ring 1.75s cubic-bezier(0.16, 1, 0.3, 1) 1.16s infinite;
+  will-change: transform, opacity;
+}
+
+.tahbeer-cta-sheen {
+  animation: tahbeer-cta-sheen 2.1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.tahbeer-cta-glow {
+  animation: tahbeer-cta-glow-breathe 1.8s ease-in-out infinite;
+}
+
+.tahbeer-tour-spotlight-ring {
+  animation: tahbeer-tour-spotlight-halo 2.4s ease-in-out infinite;
+}
+
+.tahbeer-tour-click-beacon {
+  animation: tahbeer-tour-click-beacon 1.65s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  will-change: transform, opacity;
+}
+
+/*
+ * عناصر تحبير المستهدفة أثناء الجولة تبقى ثابتة 100% بدقة 1:1 الأصلية
+ * دون أي transform أو scale أو will-change لمنع تشوّه أو بكسلة الحواف.
+ */
+[data-tour-focused="true"],
+[data-tour-zoom="true"] {
+  transform: none;
+  will-change: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tahbeer-flame-stage-1,
+  .tahbeer-flame-stage-2,
+  .tahbeer-flame-stage-3,
+  .tahbeer-flame-stage-4,
+  .tahbeer-bar-sheen,
+  .tahbeer-tour-pulse-ring,
+  .tahbeer-tour-pulse-ring-delayed,
+  .tahbeer-tour-pulse-ring-third,
+  .tahbeer-cta-sheen,
+  .tahbeer-cta-glow,
+  .tahbeer-tour-spotlight-ring,
+  .tahbeer-tour-click-beacon {
+    animation: none !important;
+  }
+}
+
 /* Lite Mode (Performance Mode for low-end devices) */
 .lite-mode * {
   transition-duration: 0.01s !important;

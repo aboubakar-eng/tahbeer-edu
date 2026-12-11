@@ -1,7 +1,7 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { doc, setDoc } from 'firebase/firestore';
-import { db } from '../../firebase';
+import { db, FIREBASE_ENABLED } from '../../firebase';
 import { pushToCloud } from '../../services/cloudSync';
 import { getComplexId } from '../../utils/complexManager';
 import {
@@ -43,6 +43,7 @@ import { AbsencesView } from '../../components/AbsencesView';
 import FeesView from '../../components/FeesView';
 import ExpensesView from '../../components/ExpensesView';
 import { CurriculumQuickSetupView } from '../../features/students/components/CurriculumQuickSetupView';
+import { StudentFollowupSheetsBrowserView } from '../../features/reports';
 import {
   ActiveUser,
   AppViewId,
@@ -205,6 +206,7 @@ export interface AppViewRouterProps {
   onEnterArchiveMode?: (archive: MonthArchive) => void;
   onOpenCloseCycle?: () => void;
   onOpenCyclesManagement?: () => void;
+  liteMode?: boolean;
 }
 
 export function AppViewRouter(props: AppViewRouterProps) {
@@ -313,6 +315,7 @@ export function AppViewRouter(props: AppViewRouterProps) {
     onEnterArchiveMode,
     onOpenCloseCycle,
     onOpenCyclesManagement,
+    liteMode = false,
   } = props;
 
   return (
@@ -453,6 +456,16 @@ export function AppViewRouter(props: AppViewRouterProps) {
             onSelectCircle={onOpenCircleDetail}
             onOpenCircleReports={setReportCircle}
             isReadOnlyArchive={isArchiveMode}
+            attendanceDate={attendanceDate}
+            studentRecords={allStudentRecords}
+            holidays={holidays}
+            liteMode={liteMode}
+            onStartStudentTracking={(student) => {
+              setSelectedStudent(student);
+              setCurrentView('studentTrackingDetail');
+            }}
+            onOpenTrackingView={() => setCurrentView('studentTracking')}
+            onOpenAttendanceView={() => setCurrentView('attendance')}
           />
         ) : currentView === 'attendance' ? (
           <AttendanceView
@@ -676,28 +689,30 @@ export function AppViewRouter(props: AppViewRouterProps) {
 
                 updateTeacher(updatedTeacher);
 
-                try {
-                  const activeComplexId = getComplexId();
-                  if (activeComplexId) {
-                    const teacherDocRef = doc(
-                      db,
-                      'complexes',
-                      activeComplexId,
-                      'teachers',
-                      teacherId,
-                    );
-                    await setDoc(
-                      teacherDocRef,
-                      {
-                        ...updatedTeacher,
-                        complexId: activeComplexId,
-                        updatedAt: new Date().toISOString(),
-                      },
-                      { merge: true },
-                    );
+                if (FIREBASE_ENABLED) {
+                  try {
+                    const activeComplexId = getComplexId();
+                    if (activeComplexId) {
+                      const teacherDocRef = doc(
+                        db,
+                        'complexes',
+                        activeComplexId,
+                        'teachers',
+                        teacherId,
+                      );
+                      await setDoc(
+                        teacherDocRef,
+                        {
+                          ...updatedTeacher,
+                          complexId: activeComplexId,
+                          updatedAt: new Date().toISOString(),
+                        },
+                        { merge: true },
+                      );
+                    }
+                  } catch (cloudErr) {
+                    console.warn('[Cloud Direct Update Error]', cloudErr);
                   }
-                } catch (cloudErr) {
-                  console.warn('[Cloud Direct Update Error]', cloudErr);
                 }
 
                 try {
@@ -746,6 +761,26 @@ export function AppViewRouter(props: AppViewRouterProps) {
             holidays={holidays}
             cycleWeeks={activeCycleWeeks}
             isReadOnlyArchive={isArchiveMode}
+          />
+        ) : currentView === 'studentSheets' ? (
+          <StudentFollowupSheetsBrowserView
+            students={
+              selectedCircle
+                ? studentsToDisplay.filter((s) => s.circleId === selectedCircle.id)
+                : studentsToDisplay
+            }
+            circles={
+              selectedCircle
+                ? circlesToDisplay.filter((c) => c.id === selectedCircle.id)
+                : circlesToDisplay
+            }
+            attendanceRecords={allStudentRecords}
+            activeCycle={activeCycle}
+            activeCycleWeeks={activeCycleWeeks}
+            holidays={holidays}
+            trackingYear={activeTrackingYear}
+            trackingMonth={activeTrackingMonth}
+            academicMonthStartDate={academicMonthStartDate}
           />
         ) : currentView === 'teachers' ||
           currentView === 'students' ||

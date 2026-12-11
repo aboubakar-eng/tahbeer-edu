@@ -3,6 +3,7 @@ import {
   Activity,
   Calendar,
   Compass,
+  FileText,
   LayoutDashboard,
   Library,
   Settings,
@@ -101,6 +102,21 @@ export function useAppNavigation({
             modified = true;
           }
         }
+        const hasStudentSheets = parsed.some((cat: any) =>
+          cat.views.includes('studentSheets'),
+        );
+        if (!hasStudentSheets) {
+          const studentsCat = parsed.find((cat: any) => cat.id === 'cat_students');
+          if (studentsCat && !studentsCat.views.includes('studentSheets')) {
+            const trackIdx = studentsCat.views.indexOf('studentTracking');
+            if (trackIdx >= 0) {
+              studentsCat.views.splice(trackIdx + 1, 0, 'studentSheets');
+            } else {
+              studentsCat.views.push('studentSheets');
+            }
+            modified = true;
+          }
+        }
         if (modified) {
           localStorage.setItem('sms_sidebar_categories', JSON.stringify(parsed));
         }
@@ -157,7 +173,9 @@ export function useAppNavigation({
       if (viewId === 'digitalReports' && !hasFeature('advancedReports')) return false;
 
       const mappedViewId =
-        viewId === 'studentTrackingDetail' || viewId === 'curriculumSetup'
+        viewId === 'studentTrackingDetail' ||
+        viewId === 'curriculumSetup' ||
+        viewId === 'studentSheets'
           ? 'studentTracking'
           : viewId;
 
@@ -263,6 +281,20 @@ export function useAppNavigation({
       });
     }
 
+    if (isViewAllowed('studentSheets')) {
+      allCircleMobileItems.push({
+        id: 'c_student_sheets',
+        label: 'كشوف الطلاب',
+        shortLabel: 'كشوف الطلاب',
+        icon: React.createElement(FileText, { size: 20 }),
+        active: currentView === 'studentSheets',
+        onClick: () => {
+          setCurrentView('studentSheets');
+          setIsMobileMoreOpen(false);
+        },
+      });
+    }
+
     if (isViewAllowed('circleTracks')) {
       allCircleMobileItems.push({
         id: 'c_tracks',
@@ -357,6 +389,7 @@ export function useAppNavigation({
             'students',
             'attendance',
             'studentTracking',
+            'studentSheets',
             'curriculumSetup',
             'circleTracks',
             'dashboard',

@@ -9,6 +9,7 @@ import {
   CircleTrackingSettings,
   CurriculumSegment,
   DailyProgressRecord,
+  HolidayEntry,
   QuranBlock,
   Student,
   StudentSmartPlan,
@@ -28,7 +29,7 @@ import {
   removeDailyProgressRecord,
   upsertDailyProgressRecord,
 } from '../../../core/engines/tracking';
-import { getHijriParts } from '../../../core/engines/calendar';
+import { getDayOffReason, getHijriParts } from '../../../core/engines/calendar';
 import { getSurahByNumber } from '../../../data/quranMetadata';
 import {
   AttendanceSessionStatus,
@@ -47,6 +48,96 @@ export const ARABIC_DAYS_SHORT = ['أحد', 'إثن', 'ثلا', 'أرب', 'خم�
 
 export function formatLocalDateIso(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/**
+ * Returns true if the given date (YYYY-MM-DD) is a weekend (Friday/Saturday) or a cycle/global holiday.
+ */
+export function isSmartTrackingOffDate(
+  dateIso: string,
+  holidays: HolidayEntry[] = [],
+  circleId?: string,
+): boolean {
+  const cleanIso = String(dateIso || '').split('T')[0];
+  const parts = cleanIso.split('-').map(Number);
+  if (parts.length === 3 && !isNaN(parts[0]) && !isNaN(parts[1]) && !isNaN(parts[2])) {
+    const dayOfWeek = new Date(parts[0], parts[1] - 1, parts[2]).getDay();
+    if (dayOfWeek === 5 || dayOfWeek === 6) return true;
+  }
+  return Boolean(getDayOffReason(cleanIso, holidays, circleId));
+}
+
+/**
+ * Snaps a date (YYYY-MM-DD) to the nearest valid working day (skipping Fridays, Saturdays, and cycle holidays).
+ * Prefers moving backward to the most recent working day first, then forward if needed.
+ */
+export function resolveNearestWorkingDateIso(
+  dateIso: string,
+  holidays: HolidayEntry[] = [],
+  circleId?: string,
+): string {
+  const cleanIso = String(dateIso || '').split('T')[0];
+  if (!isSmartTrackingOffDate(cleanIso, holidays, circleId)) {
+    return cleanIso;
+  }
+  const parts = cleanIso.split('-').map(Number);
+  const baseDate =
+    parts.length === 3 && !isNaN(parts[0]) && !isNaN(parts[1]) && !isNaN(parts[2])
+      ? new Date(parts[0], parts[1] - 1, parts[2])
+      : new Date();
+
+  for (let step = 1; step <= 60; step++) {
+    const prev = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() - step);
+    const prevIso = formatLocalDateIso(prev);
+    if (!isSmartTrackingOffDate(prevIso, holidays, circleId)) {
+      return prevIso;
+    }
+  }
+  for (let step = 1; step <= 60; step++) {
+    const next = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + step);
+    const nextIso = formatLocalDateIso(next);
+    if (!isSmartTrackingOffDate(nextIso, holidays, circleId)) {
+      return nextIso;
+    }
+  }
+  return cleanIso;
+}
+
+/**
+ * Steps backward (-1) or forward (+1) from `fromDateIso` to the next working day,
+ * automatically skipping Fridays, Saturdays, and cycle holidays.
+ */
+export function stepWorkingDateIso(
+  fromDateIso: string,
+  direction: -1 | 1,
+  holidays: HolidayEntry[] = [],
+  circleId?: string,
+): string {
+  const cleanIso = String(fromDateIso || '').split('T')[0];
+  const parts = cleanIso.split('-').map(Number);
+  const baseDate =
+    parts.length === 3 && !isNaN(parts[0]) && !isNaN(parts[1]) && !isNaN(parts[2])
+      ? new Date(parts[0], parts[1] - 1, parts[2])
+      : new Date();
+
+  for (let step = 1; step <= 90; step++) {
+    const candidate = new Date(
+      baseDate.getFullYear(),
+      baseDate.getMonth(),
+      baseDate.getDate() + step * direction,
+    );
+    const candidateIso = formatLocalDateIso(candidate);
+    if (!isSmartTrackingOffDate(candidateIso, holidays, circleId)) {
+      return candidateIso;
+    }
+  }
+
+  const fallback = new Date(
+    baseDate.getFullYear(),
+    baseDate.getMonth(),
+    baseDate.getDate() + direction,
+  );
+  return formatLocalDateIso(fallback);
 }
 
 export function getDisplayDateInfo(dateInput: string | Date | undefined): DisplayDateInfo {
@@ -478,18 +569,30 @@ export function buildApprovedSessionPayload(params: ApproveSessionParams) {
     ]),
   );
 
+  const isWeeklyConsolidatedReview = Boolean(
+    params.selectedReviewBlockId?.startsWith('weekly-consolidated-') ||
+      params.currentReviewBlock?.id?.startsWith('weekly-consolidated-'),
+  );
+  const hasMemLines = params.currentMemorizationSegment.linesCount > 0;
+  const hasCumLines = params.currentCumulativeSegment.linesCount > 0;
+
   const advanceResult = advanceStudentPlan(
     {
       ...params.studentPlan,
-      currentReviewBlockId: params.selectedReviewBlockId,
+      currentReviewBlockId: isWeeklyConsolidatedReview
+        ? params.studentPlan.currentReviewBlockId
+        : params.selectedReviewBlockId,
       masteredReviewBlocks: mergedMasteredBlocks,
     },
     params.currentMemorizationSegment,
     {
       completedCumulativeSegment: params.currentCumulativeSegment,
-      memorizationApproved: !isAbsentSession && params.isMemEnabled ? params.memApproved : false,
-      cumulativeApproved: !isAbsentSession && params.isCumEnabled ? params.cumApproved : false,
-      reviewApproved: !isAbsentSession && params.isRevEnabled ? params.reviewApproved : false,
+      memorizationApproved: !isAbsentSession && params.isMemEnabled && hasMemLines ? params.memApproved : false,
+      cumulativeApproved: !isAbsentSession && params.isCumEnabled && hasCumLines ? params.cumApproved : false,
+      reviewApproved:
+        !isAbsentSession && params.isRevEnabled && !isWeeklyConsolidatedReview
+          ? params.reviewApproved
+          : false,
       closeGapNow: params.forceCloseGap,
     },
   );

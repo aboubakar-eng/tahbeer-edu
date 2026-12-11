@@ -39,7 +39,13 @@ import { ManualTrackingView } from "../../src/components/ManualTrackingView";
 import { AttendanceView } from "../../src/components/AttendanceView";
 import { DEFAULT_CATEGORIES, VIEWS_INFO } from "../../src/config/navigation";
 import { CurriculumQuickSetupView } from "../../src/features/students/components/CurriculumQuickSetupView";
-import { calculateTargetSegment, calculateStudentWeeklyTarget } from "../../src/core/engines/quran";
+import { StudentSmartSetup } from "../../src/components/StudentSmartSetup";
+import {
+  calculateTargetSegment,
+  calculateStudentWeeklyTarget,
+  resolveNextMemorizationStart,
+  deriveLastReachedFromPlan,
+} from "../../src/core/engines/quran";
 import { calculateStudentWeekScore, calculateStudentMonthScore } from "../../src/core/engines/scoring";
 import { AttendanceRecord, Circle, CurriculumSegment, Student, Teacher } from "../../src/types";
 
@@ -676,6 +682,196 @@ runTest("اختصار إعداد المقررات في قائمة المزيد �
   assert.ok(quickSetupHtml.includes("السابق"));
   assert.ok(quickSetupHtml.includes("التالي"));
   assert.ok(quickSetupHtml.includes(sampleStudent.fullName));
+});
+
+runTest("شريط تقدم الرصد اليومي للمعلم (العادي والوضع السريع) وأزرار + و - السريعة لآية النهاية", () => {
+  const teacherUser = {
+    id: "TCH-P5",
+    fullName: "الشيخ عبدالله القحطاني",
+    username: "abdullah_t",
+    role: "teacher" as const,
+  };
+
+  const todayIso = new Date().toISOString().split("T")[0];
+  const trackedStudent: Student = {
+    ...sampleStudent,
+    dailyProgressRecords: [
+      {
+        id: "REC-TODAY-1",
+        studentId: sampleStudent.id,
+        date: todayIso,
+        trackingYear: 1447,
+        trackingMonth: 3,
+        trackingMode: "smart",
+        memorizationPages: 1,
+        cumulativePages: 1,
+        reviewPages: 0,
+        totalPages: 2,
+        mistakesCount: 0,
+        createdAt: todayIso,
+      },
+    ],
+  };
+
+  // 1 of 2 students tracked, 2 of 2 students attended => (1 + 2) / 4 = 75% (Stage 3 flame)
+  const todayAttendanceRecords = [
+    {
+      id: "ATT-1",
+      studentId: sampleStudent.id,
+      date: todayIso,
+      status: "present" as const,
+      recordedBy: teacherUser.id,
+    },
+    {
+      id: "ATT-2",
+      studentId: sampleStudent2.id,
+      date: todayIso,
+      status: "present" as const,
+      recordedBy: teacherUser.id,
+    },
+  ];
+
+  // Standard Mode (liteMode = false)
+  const normalDashHtml = renderToStaticMarkup(
+    React.createElement(DashboardCirclesView, {
+      activeUser: teacherUser,
+      showQuickStats: true,
+      circlesToDisplay: [sampleCircle],
+      studentsToDisplay: [trackedStudent, sampleStudent2],
+      teachers: [sampleTeacher],
+      dashTotalStudentsCount: 2,
+      dashStudentPresentCount: 2,
+      dashStudentAbsentCount: 0,
+      dashStudentAttendancePct: 100,
+      dashTotalTeachersCount: 1,
+      dashTeacherPresentCount: 1,
+      onEditCircle: () => {},
+      onManageCircle: () => {},
+      onDeleteCircle: () => {},
+      onSelectCircle: () => {},
+      onOpenCircleReports: () => {},
+      attendanceDate: todayIso,
+      studentRecords: todayAttendanceRecords,
+      liteMode: false,
+      onStartStudentTracking: () => {},
+      onOpenAttendanceView: () => {},
+    }),
+  );
+  assert.ok(normalDashHtml.includes("75%"), "Teacher dashboard should show 75% combined Tracking + Attendance completion");
+  assert.ok(normalDashHtml.includes("الرصد: 1/2"), "Teacher dashboard should display tracking count");
+  assert.ok(normalDashHtml.includes("التحضير: 2/2"), "Teacher dashboard should display attendance count");
+  assert.ok(normalDashHtml.includes("tahbeer-flame-stage-3"), "Standard mode at 75% should activate stage 3 flame animation");
+  assert.ok(normalDashHtml.includes("٧٥٪ اشتعال"), "Standard mode should show sleek milestone labels");
+  assert.ok(!normalDashHtml.includes("1/2 (50%)"), "Removed per-circle sub-cards strip should not be rendered");
+
+  // Fast Mode (liteMode = true)
+  const liteDashHtml = renderToStaticMarkup(
+    React.createElement(DashboardCirclesView, {
+      activeUser: teacherUser,
+      showQuickStats: true,
+      circlesToDisplay: [sampleCircle],
+      studentsToDisplay: [trackedStudent, sampleStudent2],
+      teachers: [sampleTeacher],
+      dashTotalStudentsCount: 2,
+      dashStudentPresentCount: 2,
+      dashStudentAbsentCount: 0,
+      dashStudentAttendancePct: 100,
+      dashTotalTeachersCount: 1,
+      dashTeacherPresentCount: 1,
+      onEditCircle: () => {},
+      onManageCircle: () => {},
+      onDeleteCircle: () => {},
+      onSelectCircle: () => {},
+      onOpenCircleReports: () => {},
+      attendanceDate: todayIso,
+      studentRecords: todayAttendanceRecords,
+      liteMode: true,
+      onStartStudentTracking: () => {},
+      onOpenAttendanceView: () => {},
+    }),
+  );
+  assert.ok(liteDashHtml.includes("الإنجاز اليومي:"), "Lite mode should show ultra-slim progress bar");
+  assert.ok(liteDashHtml.includes("75%"), "Lite mode should preserve combined completion percentage");
+  assert.ok(!liteDashHtml.includes("tahbeer-flame-stage-"), "Lite mode should strip flame animations");
+  assert.ok(!liteDashHtml.includes("٥٠٪ منتصف الطريق"), "Lite mode should strip decorative milestones");
+
+  // Quick End-Ayah Stepper in SmartTrackingSession
+  const smartHtml = renderToStaticMarkup(
+    React.createElement(
+      CircleSettingsProvider,
+      null,
+      React.createElement(SmartTrackingSession, {
+        student: sampleStudent,
+        onUpdateStudent: () => {},
+        onBack: () => {},
+        studentsList: [sampleStudent, sampleStudent2],
+        onChangeStudent: () => {},
+        year: 1447,
+        month: 3,
+      }),
+    ),
+  );
+  assert.ok(smartHtml.includes("إلى الآية:"), "SmartTrackingSession should render quick end-ayah stepper label");
+  assert.ok(smartHtml.includes("زيادة آية النهاية"), "SmartTrackingSession should render + end-ayah button");
+  assert.ok(smartHtml.includes("إنقاص آية النهاية"), "SmartTrackingSession should render - end-ayah button");
+});
+
+// 10. Last Reached Ayah -> Next Tracking Start & Collapsed-by-default Curriculum Accordions
+runTest("احتساب بداية الحفظ من الآية التالية لآخر ما وصل له الطالب وطيّ أقسام المقررات افتراضياً", () => {
+  // Surah 99 (Al-Zalzalah, 8 ayahs)
+  const after3 = resolveNextMemorizationStart(99, 3, "backward");
+  assert.equal(after3.currentSurah, 99);
+  assert.equal(after3.currentAyah, 4, "Finished ayah 3 -> tracking must start at ayah 4");
+  assert.equal(after3.movedToNextSurah, false);
+
+  const atZero = resolveNextMemorizationStart(99, 0, "backward");
+  assert.equal(atZero.currentSurah, 99);
+  assert.equal(atZero.currentAyah, 1, "Reached 0 -> tracking must start at ayah 1");
+
+  const finishedSurahBackward = resolveNextMemorizationStart(99, 8, "backward");
+  assert.equal(finishedSurahBackward.currentSurah, 98, "Finished last ayah backward -> next surah 98");
+  assert.equal(finishedSurahBackward.currentAyah, 1);
+  assert.equal(finishedSurahBackward.movedToNextSurah, true);
+
+  const finishedSurahForward = resolveNextMemorizationStart(99, 8, "forward");
+  assert.equal(finishedSurahForward.currentSurah, 100, "Finished last ayah forward -> next surah 100");
+  assert.equal(finishedSurahForward.currentAyah, 1);
+  assert.equal(finishedSurahForward.movedToNextSurah, true);
+
+  // Round-trip derivation
+  assert.deepEqual(deriveLastReachedFromPlan(99, 4), { reachedSurah: 99, reachedAyah: 3 });
+  assert.deepEqual(deriveLastReachedFromPlan(99, 1), { reachedSurah: 99, reachedAyah: 0 });
+
+  // StudentSmartSetup SSR must render all 4 accordions collapsed by default
+  const setupHtml = renderToStaticMarkup(
+    React.createElement(
+      CircleSettingsProvider,
+      null,
+      React.createElement(StudentSmartSetup, {
+        plan: {
+          currentSurah: 99,
+          currentAyah: 4,
+          targetLinesPerDay: 15,
+          memorizationDirection: "backward",
+          cumulativeDirection: "backward",
+          reviewDirection: "backward",
+          cumulativeMode: "accumulative",
+          reviewTrack: "half_juz",
+        },
+        onChange: () => {},
+      }),
+    ),
+  );
+  assert.ok(setupHtml.includes("2. إعداد مقرر الحفظ"), "Section 2 header should be visible");
+  assert.ok(setupHtml.includes("الزلزلة (4)"), "Header badge should reflect tracking start ayah 4");
+  assert.ok(
+    !setupHtml.includes("اتجاه مسار الحفظ"),
+    "Section 2 body must start collapsed by default on initial open",
+  );
+  assert.ok(
+    !setupHtml.includes("آخر ما وصل له الطالب · تبدأ المتابعة من"),
+    "Section 2 inner controls should not render while collapsed by default",
+  );
 });
 
 console.log(`\n🎉 اكتملت جميع اختبارات المرحلة الخامسة بنجاح (${passed}/${passed})!`);

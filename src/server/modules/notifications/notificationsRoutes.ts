@@ -108,6 +108,7 @@ export function registerNotificationsRoutes(app: Express, io: SocketIOServer): v
         senderId,
         senderName,
         senderRole,
+        senderDeviceId,
         targetType = 'all',
         recipientIds = [],
         recipientNames = [],
@@ -151,6 +152,7 @@ export function registerNotificationsRoutes(app: Express, io: SocketIOServer): v
         senderId: String(senderId || caller.userId || 'admin'),
         senderName: String(senderName || (effectiveRole === 'teacher' ? 'معلم' : 'المشرف العام')).slice(0, 120),
         senderRole: String(effectiveRole || senderRole || 'supervisor'),
+        ...(senderDeviceId ? { senderDeviceId: String(senderDeviceId).slice(0, 100) } : {}),
         targetType: resolvedTargetType,
         recipientIds: resolvedTargetType === 'specific' && Array.isArray(recipientIds) ? recipientIds.map(String) : [],
         recipientNames: resolvedTargetType === 'specific' && Array.isArray(recipientNames) ? recipientNames.map(String) : [],
@@ -170,7 +172,7 @@ export function registerNotificationsRoutes(app: Express, io: SocketIOServer): v
       io.emit('db-update', { collection: 'notifications', data: updated });
 
       // Fire-and-forget Web Push dispatch to background / closed mobile devices
-      dispatchWebPushForNotification(newNotification).catch((pushErr) => {
+      dispatchWebPushForNotification(newNotification, updated).catch((pushErr) => {
         console.warn('[Notifications API] WebPush dispatch notice:', pushErr?.message || pushErr);
       });
 
@@ -276,7 +278,7 @@ export function registerNotificationsRoutes(app: Express, io: SocketIOServer): v
 
   app.post('/api/notifications/push/subscribe', requireAuth, express.json(), (req, res) => {
     try {
-      const { subscription, userId, username, role, muted = false } = req.body || {};
+      const { subscription, userId, username, deviceId, role, muted = false } = req.body || {};
       const complexId = String(req.headers['x-complex-id'] || '').trim() || undefined;
 
       if (
@@ -317,6 +319,7 @@ export function registerNotificationsRoutes(app: Express, io: SocketIOServer): v
         },
         userId: cleanUserId,
         username: username ? String(username) : undefined,
+        deviceId: deviceId ? String(deviceId) : undefined,
         role: normalizedRole,
         complexId,
         muted: Boolean(muted),

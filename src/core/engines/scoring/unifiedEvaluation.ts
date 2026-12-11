@@ -370,14 +370,14 @@ function resolveDayBreakdown(
   const isMemOff = isMemorizationOffDay(dateStr, student.circleId, effSettings);
 
   let memTarget = isMemEnabled && !isMemOff ? Number(resolvedTarget.dailyMemorizationPages) || 0 : 0;
-  let cumTarget = isCumEnabled ? Number(resolvedTarget.dailyCumulativePages) || 0 : 0;
+  let cumTarget = isCumEnabled && !isMemOff ? Number(resolvedTarget.dailyCumulativePages) || 0 : 0;
   let revTarget = isRevEnabled ? Number(resolvedTarget.dailyReviewPages) || 0 : 0;
 
   if (pRec?.tracks) {
     if (isMemEnabled && !isMemOff && typeof pRec.tracks.memorization?.targetPages === 'number' && pRec.tracks.memorization.targetPages > 0) {
       memTarget = pRec.tracks.memorization.targetPages;
     }
-    if (isCumEnabled && typeof pRec.tracks.cumulative?.targetPages === 'number' && pRec.tracks.cumulative.targetPages > 0) {
+    if (isCumEnabled && !isMemOff && typeof pRec.tracks.cumulative?.targetPages === 'number' && pRec.tracks.cumulative.targetPages > 0) {
       cumTarget = pRec.tracks.cumulative.targetPages;
     }
     if (isRevEnabled && typeof pRec.tracks.review?.targetPages === 'number' && pRec.tracks.review.targetPages > 0) {

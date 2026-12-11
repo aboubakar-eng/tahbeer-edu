@@ -3,6 +3,7 @@ export * from "./metrics/studentReportMetrics";
 export * from "./metrics/customStudentReportEngine";
 export * from "./metrics/studentFollowupSheetEngine";
 export * from "./components/StudentFollowupSheetView";
+export * from "./components/BulkFollowupSheetsPdfModal";
 export * from "./modals/ReportCircleModal";
 export * from "./modals/ExportOptionsModal";
 export * from "./modals/CertificateModal";

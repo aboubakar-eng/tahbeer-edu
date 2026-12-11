@@ -9,6 +9,8 @@
 
 import { getSurahByNumber } from '../../../data/quranMetadata';
 import {
+  getBlockById,
+  getDirectionalBlockBounds,
   getQuranBlocksByTrack,
   getBlocksCoveredByRange,
   resolveCumulativeReviewStatus,
@@ -19,8 +21,9 @@ import {
   QuranBlock,
   ReviewTrackType,
   CurriculumSegment,
+  DailyProgressRecord,
 } from '../../../types';
-import { calculateSegmentLines, getNextAyah, linesToPages } from './mushafLines';
+import { calculateSegmentLines, getAyahCoordinate, getNextAyah, linesToPages } from './mushafLines';
 import { calculateTargetSegment, getQuranBlockEnd } from './curriculumSegments';
 
 /**
@@ -443,3 +446,320 @@ export function advanceStudentPlan(
     consolidationMessage,
   };
 }
+
+/**
+ * Resolves the weekly consolidated Old Review block for the Thursday consolidation day
+ * (when `enableWeeklyConsolidation` is enabled).
+ * Spans from the first surah/ayah the student began Old Review with on Sunday
+ * to the last surah/ayah they reached on Wednesday (or the last working day before consolidation),
+ * working automatically for `hizb`, `half_juz`, and `juz` review tracks in both `backward` and `forward` directions.
+ */
+export function resolveWeeklyConsolidatedOldReviewBlock(params: {
+  studentPlan: StudentSmartPlan;
+  records: DailyProgressRecord[];
+  selectedDateIso: string;
+  workingDaysPerWeek?: number;
+  enableWeeklyConsolidation?: boolean;
+}): QuranBlock | undefined {
+  const { studentPlan, records, selectedDateIso, enableWeeklyConsolidation } = params;
+  if (!enableWeeklyConsolidation || studentPlan.enableReview === false) {
+    return undefined;
+  }
+
+  const cleanIso = String(selectedDateIso || '').split('T')[0];
+  const parts = cleanIso.split('-').map(Number);
+  if (parts.length !== 3 || isNaN(parts[0]) || isNaN(parts[1]) || isNaN(parts[2])) {
+    return undefined;
+  }
+
+  const targetDate = new Date(parts[0], parts[1] - 1, parts[2]);
+  const dayOfWeek = targetDate.getDay();
+  const effectiveMemDays = Math.min(4, params.workingDaysPerWeek || 5);
+  if (dayOfWeek < effectiveMemDays || dayOfWeek > 4) {
+    return undefined;
+  }
+
+  const revDir: 'forward' | 'backward' =
+    studentPlan.reviewDirection ||
+    studentPlan.memorizationDirection ||
+    studentPlan.cumulativeDirection ||
+    'backward';
+  const trackType: ReviewTrackType = studentPlan.reviewTrack || 'half_juz';
+  const allDirectionalBlocks = getQuranBlocksByTrack(trackType, revDir);
+  if (!allDirectionalBlocks.length) return undefined;
+
+  const allowedIds = studentPlan.masteredReviewBlocks;
+  const sequenceBlocks =
+    allowedIds && allowedIds.length > 0
+      ? allDirectionalBlocks.filter((b) => allowedIds.includes(b.id))
+      : allDirectionalBlocks;
+  const activeSequence = sequenceBlocks.length > 0 ? sequenceBlocks : allDirectionalBlocks;
+
+  const formatLocalIso = (dt: Date): string => {
+    const y = dt.getFullYear();
+    const m = String(dt.getMonth() + 1).padStart(2, '0');
+    const d = String(dt.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  };
+
+  // Sunday of the selected week (dayOfWeek = 0)
+  const sundayDate = new Date(parts[0], parts[1] - 1, parts[2] - dayOfWeek);
+  const recordByDate = new Map<string, DailyProgressRecord>();
+  for (const r of records || []) {
+    const dIso = String(r.date || '').split('T')[0];
+    if (dIso) recordByDate.set(dIso, r);
+  }
+
+  interface DayReviewSpan {
+    blockId?: string;
+    fromSurah: number;
+    fromAyah: number;
+    toSurah: number;
+    toAyah: number;
+    startPage: number;
+    endPage: number;
+    pages: number;
+  }
+
+  const extractRecordedDaySpan = (rec?: DailyProgressRecord): DayReviewSpan | undefined => {
+    if (!rec || rec.isAbsent) return undefined;
+    const revPages = Number(rec.tracks?.review?.completedPages ?? rec.reviewPages ?? 0);
+    const revApproved = rec.tracks?.review ? rec.tracks.review.approved : revPages > 0;
+    if (!revApproved && revPages <= 0 && !rec.reviewBlockId && !rec.reviewDetails?.blockId) {
+      return undefined;
+    }
+
+    const blkId =
+      rec.tracks?.review?.completedRange?.blockId ||
+      rec.reviewDetails?.blockId ||
+      rec.reviewBlockId;
+    if (blkId) {
+      const rawBlk = getBlockById(blkId);
+      if (rawBlk) {
+        const bounds = getDirectionalBlockBounds(rawBlk, revDir);
+        return {
+          blockId: rawBlk.id,
+          fromSurah: bounds.startSurah,
+          fromAyah: bounds.startAyah,
+          toSurah: bounds.endSurah,
+          toAyah: bounds.endAyah,
+          startPage: rawBlk.startPage,
+          endPage: rawBlk.endPage,
+          pages: revPages > 0 ? revPages : rawBlk.totalPages,
+        };
+      }
+    }
+
+    const cRange = rec.tracks?.review?.completedRange;
+    const fS = cRange?.fromSurah ?? rec.reviewDetails?.fromSurah;
+    const fA = cRange?.fromAyah ?? rec.reviewDetails?.fromAyah ?? 1;
+    const tS = cRange?.toSurah ?? rec.reviewDetails?.toSurah;
+    const tA = cRange?.toAyah ?? rec.reviewDetails?.toAyah ?? 1;
+    if (fS && tS) {
+      const fakeBlock: QuranBlock = {
+        id: blkId || `custom-${fS}-${tS}`,
+        name: '',
+        type: trackType,
+        startPage: getAyahCoordinate(Math.min(fS, tS), 1).page,
+        endPage: getAyahCoordinate(Math.max(fS, tS), Math.max(fA, tA)).page,
+        totalPages: revPages || 10,
+        startSurah: fS,
+        startAyah: fA,
+        endSurah: tS,
+        endAyah: tA,
+      };
+      const bounds = getDirectionalBlockBounds(fakeBlock, revDir);
+      return {
+        blockId: blkId,
+        fromSurah: bounds.startSurah,
+        fromAyah: bounds.startAyah,
+        toSurah: bounds.endSurah,
+        toAyah: bounds.endAyah,
+        startPage: fakeBlock.startPage,
+        endPage: fakeBlock.endPage,
+        pages: fakeBlock.totalPages,
+      };
+    }
+
+    return undefined;
+  };
+
+  // Collect recorded spans for Sunday (0) .. Wednesday (effectiveMemDays - 1)
+  const recordedSpansByDay: (DayReviewSpan | undefined)[] = [];
+  let lastRecordedDayIdx = -1;
+  let firstRecordedDayIdx = -1;
+  for (let d = 0; d < effectiveMemDays; d++) {
+    const dt = new Date(sundayDate.getFullYear(), sundayDate.getMonth(), sundayDate.getDate() + d);
+    const iso = formatLocalIso(dt);
+    const span = extractRecordedDaySpan(recordByDate.get(iso));
+    recordedSpansByDay.push(span);
+    if (span) {
+      if (firstRecordedDayIdx === -1) firstRecordedDayIdx = d;
+      lastRecordedDayIdx = d;
+    }
+  }
+
+  const daySpans: DayReviewSpan[] = [];
+
+  if (lastRecordedDayIdx !== -1) {
+    // Use recorded days, and for any unrecorded days AFTER the last recorded day, project from the sequence
+    let simBlockId =
+      recordedSpansByDay[lastRecordedDayIdx]?.blockId ||
+      studentPlan.currentReviewBlockId ||
+      activeSequence[0].id;
+
+    // If the student's currentReviewBlockId already rotated after the last recorded day,
+    // use currentReviewBlockId as the next unrecorded day's block; otherwise advance one step.
+    const lastRecordedBlockId = recordedSpansByDay[lastRecordedDayIdx]?.blockId;
+    let nextUnrecordedBlockId = studentPlan.currentReviewBlockId;
+    if (!nextUnrecordedBlockId || nextUnrecordedBlockId === lastRecordedBlockId) {
+      const nextBlk = getNextReviewBlock(
+        simBlockId,
+        trackType,
+        revDir,
+        activeSequence.map((b) => b.id)
+      );
+      nextUnrecordedBlockId = nextBlk?.id || simBlockId;
+    }
+
+    for (let d = 0; d < effectiveMemDays; d++) {
+      const recSpan = recordedSpansByDay[d];
+      if (recSpan) {
+        daySpans.push(recSpan);
+      } else if (d > lastRecordedDayIdx) {
+        const blk =
+          activeSequence.find((b) => b.id === nextUnrecordedBlockId) ||
+          allDirectionalBlocks.find((b) => b.id === nextUnrecordedBlockId) ||
+          activeSequence[0];
+        if (blk) {
+          daySpans.push({
+            blockId: blk.id,
+            fromSurah: blk.startSurah,
+            fromAyah: blk.startAyah,
+            toSurah: blk.endSurah,
+            toAyah: blk.endAyah,
+            startPage: blk.startPage,
+            endPage: blk.endPage,
+            pages: blk.totalPages,
+          });
+          const nextBlk = getNextReviewBlock(
+            blk.id,
+            trackType,
+            revDir,
+            activeSequence.map((b) => b.id)
+          );
+          if (nextBlk) {
+            nextUnrecordedBlockId = nextBlk.id;
+          }
+        }
+      }
+    }
+  } else {
+    // No recorded days yet in this week: project the 4 review days starting from Sunday's block
+    let simBlockId = studentPlan.currentReviewBlockId || activeSequence[0].id;
+    for (let d = 0; d < effectiveMemDays; d++) {
+      const blk =
+        activeSequence.find((b) => b.id === simBlockId) ||
+        allDirectionalBlocks.find((b) => b.id === simBlockId) ||
+        activeSequence[0];
+      if (blk) {
+        daySpans.push({
+          blockId: blk.id,
+          fromSurah: blk.startSurah,
+          fromAyah: blk.startAyah,
+          toSurah: blk.endSurah,
+          toAyah: blk.endAyah,
+          startPage: blk.startPage,
+          endPage: blk.endPage,
+          pages: blk.totalPages,
+        });
+        const nextBlk = getNextReviewBlock(
+          blk.id,
+          trackType,
+          revDir,
+          activeSequence.map((b) => b.id)
+        );
+        if (nextBlk) {
+          simBlockId = nextBlk.id;
+        }
+      }
+    }
+  }
+
+  if (daySpans.length === 0) return undefined;
+
+  const firstSpan = daySpans[0];
+  const lastSpan = daySpans[daySpans.length - 1];
+  const firstSurahName = getSurahByNumber(firstSpan.fromSurah)?.name || '';
+  const lastSurahName = getSurahByNumber(lastSpan.toSurah)?.name || '';
+  const minPage = Math.min(...daySpans.map((s) => Math.min(s.startPage, s.endPage)));
+  const maxPage = Math.max(...daySpans.map((s) => Math.max(s.startPage, s.endPage)));
+  const totalPages = Number(daySpans.reduce((sum, s) => sum + (s.pages || 0), 0).toFixed(2));
+
+  return {
+    id: `weekly-consolidated-${firstSpan.fromSurah}-${lastSpan.toSurah}`,
+    name: `مراجعة الأسبوع التجميعية (من ${firstSurahName} إلى ${lastSurahName})`,
+    type: trackType,
+    startPage: minPage,
+    endPage: maxPage,
+    totalPages: totalPages || 20,
+    startSurah: firstSpan.fromSurah,
+    startAyah: firstSpan.fromAyah,
+    endSurah: lastSpan.toSurah,
+    endAyah: lastSpan.toAyah,
+  };
+}
+
+/**
+ * يحوّل «آخر آية أنجزها الطالب» في سورة معينة (0..عدد آيات السورة)
+ * إلى نقطة البداية الفعلية في المتابعة (`currentSurah`, `currentAyah`) باستخدام المحرك الرسمي `getNextAyah`.
+ * - إذا كانت آخر آية = 0 (لم يبدأ بالسورة بعد) ← تبدأ المتابعة من آية 1 في نفس السورة.
+ * - إذا كانت آخر آية < عدد آيات السورة ← تبدأ المتابعة من (آخر آية + 1) في نفس السورة.
+ * - إذا أتم آخر آية في السورة ← تنتقل المتابعة تلقائيًا لآية 1 من السورة التالية حسب الاتجاه.
+ */
+export function resolveNextMemorizationStart(
+  reachedSurah: number,
+  reachedAyah: number,
+  direction: 'forward' | 'backward' = 'forward'
+): { currentSurah: number; currentAyah: number; clampedReachedAyah: number; movedToNextSurah: boolean } {
+  const safeSurah = Math.min(114, Math.max(1, Math.floor(reachedSurah || 78)));
+  const surahMeta = getSurahByNumber(safeSurah);
+  const maxAyahs = surahMeta?.numberOfAyahs || 40;
+  const clampedReached = Math.min(
+    maxAyahs,
+    Math.max(0, Number.isFinite(reachedAyah) ? Math.floor(reachedAyah) : 0)
+  );
+
+  if (clampedReached <= 0) {
+    return {
+      currentSurah: safeSurah,
+      currentAyah: 1,
+      clampedReachedAyah: 0,
+      movedToNextSurah: false,
+    };
+  }
+
+  const next = getNextAyah(safeSurah, clampedReached, direction);
+  return {
+    currentSurah: next.surah,
+    currentAyah: next.ayah,
+    clampedReachedAyah: clampedReached,
+    movedToNextSurah: next.surah !== safeSurah,
+  };
+}
+
+/**
+ * يستخرج «آخر آية وصل لها الطالب» من نقطة البداية المخزنة في خطة الطالب (`currentSurah`, `currentAyah`).
+ */
+export function deriveLastReachedFromPlan(
+  currentSurah: number,
+  currentAyah: number
+): { reachedSurah: number; reachedAyah: number } {
+  const safeSurah = Math.min(114, Math.max(1, Math.floor(currentSurah || 78)));
+  const safeStartAyah = Math.max(1, Math.floor(currentAyah || 1));
+  return {
+    reachedSurah: safeSurah,
+    reachedAyah: Math.max(0, safeStartAyah - 1),
+  };
+}
+

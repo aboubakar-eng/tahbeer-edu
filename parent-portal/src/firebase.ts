@@ -2,13 +2,12 @@ import { initializeApp } from 'firebase/app';
 import { getFirestore, doc, getDoc, updateDoc, setDoc, increment, onSnapshot } from 'firebase/firestore';
 
 const firebaseConfig = {
-  apiKey: "AIzaSyAYOQswopert3QIEwtOEVta76Y3CRJ4mIU",
-  authDomain: "tahbeer-new.firebaseapp.com",
-  projectId: "tahbeer-new",
-  storageBucket: "tahbeer-new.firebasestorage.app",
-  messagingSenderId: "552043245580",
-  appId: "1:552043245580:web:f74580a65813550b43fe29",
-  measurementId: "G-K8DSMGWZEG"
+  apiKey: import.meta.env?.VITE_FIREBASE_API_KEY || "local-mode-disabled",
+  authDomain: import.meta.env?.VITE_FIREBASE_AUTH_DOMAIN || "localhost",
+  projectId: import.meta.env?.VITE_FIREBASE_PROJECT_ID || "local-tahbeer",
+  storageBucket: import.meta.env?.VITE_FIREBASE_STORAGE_BUCKET || "local-tahbeer.appspot.com",
+  messagingSenderId: import.meta.env?.VITE_FIREBASE_MESSAGING_SENDER_ID || "000000000000",
+  appId: import.meta.env?.VITE_FIREBASE_APP_ID || "1:000000000000:web:000000000000"
 };
 
 // Initialize Firebase App

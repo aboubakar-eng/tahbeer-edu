@@ -28,8 +28,10 @@ import { Teacher } from '../types';
 import { apiFetch } from '../utils/api';
 import {
   getNotificationPermissionState,
+  getOrCreatePushDeviceId,
   isWebPushSupported,
   setServerPushMuted,
+  syncAppIconBadge,
   syncPushSubscription,
 } from '../utils/webPushClient';
 
@@ -565,6 +567,11 @@ export const BellNotificationsSystem: React.FC<BellNotificationsSystemProps> = (
   const unreadGeneralChatCount = unreadGeneralChat.length;
   const unreadCount = unreadAnnouncementsCount + unreadGeneralChatCount;
 
+  // Sync iOS/Android/Desktop PWA Home Screen App Icon red badge with unreadCount
+  useEffect(() => {
+    syncAppIconBadge(unreadCount);
+  }, [unreadCount]);
+
   const isGeneralChatView = activeFilter === 'general_chat';
 
   // Filtered messages inside the active view (chronological: oldest first -> newest at bottom like WhatsApp)
@@ -745,6 +752,7 @@ export const BellNotificationsSystem: React.FC<BellNotificationsSystemProps> = (
 
     const payload = {
       senderId: activeUser.id || 'admin',
+      senderDeviceId: getOrCreatePushDeviceId(),
       senderName: activeUser.fullName || (isSupervisor ? 'المشرف العام' : 'معلم'),
       senderRole: activeUser.role || 'supervisor',
       targetType: effectiveTargetType,
@@ -1128,73 +1136,114 @@ export const BellNotificationsSystem: React.FC<BellNotificationsSystemProps> = (
                       </div>
                     </div>
 
-                    {/* Compact Filter Tabs Sub-Bar (Separates Formal Announcements from General Chat) */}
-                    <div className="bg-[#f0f2f5] border-b border-slate-200 px-2.5 py-1.5 flex items-center justify-between gap-1.5 shrink-0">
-                      <div className="flex items-center gap-1 overflow-x-auto no-scrollbar">
-                        {(isSupervisor
-                          ? [
-                              { id: 'all', label: `الكل (${announcementMessages.length})` },
-                              { id: 'unread', label: `غير مقروء (${unreadAnnouncementsCount})` },
-                              { id: 'general', label: 'تعميمات عامة' },
-                              { id: 'specific', label: 'رسائل مخصصة' }
-                            ]
-                          : [
-                              { id: 'all', label: `التعميمات (${announcementMessages.length})` },
-                              { id: 'unread', label: `غير مقروء (${unreadAnnouncementsCount})` },
-                              { id: 'specific', label: 'خاصة بي' }
-                            ]
-                        ).map((tab) => (
-                          <button
-                            key={tab.id}
-                            type="button"
-                            onClick={() => {
-                              setActiveFilter(tab.id as any);
-                              if (isSupervisor && targetType === 'general_chat') {
-                                setTargetType('all');
-                              }
-                            }}
-                            className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold transition-all whitespace-nowrap cursor-pointer ${
-                              activeFilter === tab.id
-                                ? 'bg-[#075e54] text-white shadow-xs'
-                                : 'bg-white text-slate-600 border border-slate-200/80 hover:bg-slate-100'
+                    {/* Channel Switcher + Minimal Announcements Filter */}
+                    <div className="bg-[#f0f2f5] border-b border-slate-200/90 px-3 py-2 space-y-1.5 shrink-0">
+                      {/* Primary 2-Way Segmented Switcher: Announcements vs General Chat */}
+                      <div className="grid grid-cols-2 gap-1 bg-slate-200/80 p-1 rounded-xl">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isGeneralChatView) {
+                              setActiveFilter('all');
+                            }
+                            if (isSupervisor && targetType === 'general_chat') {
+                              setTargetType('all');
+                            }
+                          }}
+                          className={`py-1.5 px-2.5 rounded-lg text-xs font-extrabold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                            !isGeneralChatView
+                              ? 'bg-[#075e54] text-white shadow-xs'
+                              : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
+                          }`}
+                        >
+                          <Bell size={13} />
+                          <span>التعاميم</span>
+                          <span
+                            className={`px-1.5 py-0.2 rounded-md text-[10px] font-black ${
+                              unreadAnnouncementsCount > 0
+                                ? 'bg-rose-600 text-white'
+                                : !isGeneralChatView
+                                ? 'bg-white/20 text-emerald-50'
+                                : 'bg-slate-300/80 text-slate-700'
                             }`}
                           >
-                            {tab.label}
-                          </button>
-                        ))}
+                            {unreadAnnouncementsCount > 0
+                              ? unreadAnnouncementsCount
+                              : announcementMessages.length}
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveFilter('general_chat');
+                            if (isSupervisor) {
+                              setTargetType('general_chat');
+                              setShowRecipientDrawer(false);
+                              setShowTemplatesDrawer(false);
+                            }
+                          }}
+                          className={`py-1.5 px-2.5 rounded-lg text-xs font-extrabold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+                            isGeneralChatView
+                              ? 'bg-[#075e54] text-white shadow-xs'
+                              : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
+                          }`}
+                        >
+                          <MessagesSquare size={13} />
+                          <span>الشات العام</span>
+                          <span
+                            className={`px-1.5 py-0.2 rounded-md text-[10px] font-black ${
+                              unreadGeneralChatCount > 0
+                                ? 'bg-rose-600 text-white'
+                                : isGeneralChatView
+                                ? 'bg-white/20 text-emerald-50'
+                                : 'bg-slate-300/80 text-slate-700'
+                            }`}
+                          >
+                            {unreadGeneralChatCount > 0
+                              ? unreadGeneralChatCount
+                              : generalChatMessages.length}
+                          </span>
+                        </button>
                       </div>
 
-                      {/* Separated General Chat Button */}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setActiveFilter('general_chat');
-                          if (isSupervisor) {
-                            setTargetType('general_chat');
-                            setShowRecipientDrawer(false);
-                            setShowTemplatesDrawer(false);
-                          }
-                        }}
-                        className={`px-2.5 py-1 rounded-full text-[11px] font-extrabold transition-all whitespace-nowrap cursor-pointer inline-flex items-center gap-1 shrink-0 border ${
-                          isGeneralChatView
-                            ? 'bg-emerald-700 text-white border-emerald-700 shadow-xs'
-                            : 'bg-emerald-50 text-emerald-900 border-emerald-300/80 hover:bg-emerald-100'
-                        }`}
-                      >
-                        <MessagesSquare size={12} />
-                        <span>الشات العام</span>
-                        {unreadGeneralChatCount > 0 && (
-                          <span
-                            className={`min-w-[16px] h-4 px-1 rounded-full text-[9px] font-black inline-flex items-center justify-center ${
-                              isGeneralChatView
-                                ? 'bg-[#25d366] text-slate-950'
-                                : 'bg-rose-600 text-white'
-                            }`}
-                          >
-                            {unreadGeneralChatCount}
-                          </span>
-                        )}
-                      </button>
+                      {/* Secondary Announcements Sub-Filters (Shown only when on Announcements tab) */}
+                      {!isGeneralChatView && (
+                        <div className="flex items-center justify-between gap-1 pt-0.5">
+                          <div className="flex items-center gap-1 w-full">
+                            {(isSupervisor
+                              ? [
+                                  { id: 'all', label: 'الكل' },
+                                  { id: 'general', label: 'تعميمات عامة' },
+                                  { id: 'specific', label: 'رسائل مخصصة' },
+                                  ...(unreadAnnouncementsCount > 0
+                                    ? [{ id: 'unread', label: `غير مقروء (${unreadAnnouncementsCount})` }]
+                                    : []),
+                                ]
+                              : [
+                                  { id: 'all', label: 'كل التعاميم' },
+                                  { id: 'specific', label: 'خاصة بي' },
+                                  ...(unreadAnnouncementsCount > 0
+                                    ? [{ id: 'unread', label: `غير مقروء (${unreadAnnouncementsCount})` }]
+                                    : []),
+                                ]
+                            ).map((tab) => (
+                              <button
+                                key={tab.id}
+                                type="button"
+                                onClick={() => setActiveFilter(tab.id as any)}
+                                className={`flex-1 py-1 px-2 rounded-lg text-[10px] font-extrabold transition-all text-center whitespace-nowrap cursor-pointer border ${
+                                  activeFilter === tab.id
+                                    ? 'bg-white text-[#075e54] border-emerald-600/40 shadow-2xs'
+                                    : 'bg-transparent text-slate-500 border-transparent hover:bg-white/60 hover:text-slate-700'
+                                }`}
+                              >
+                                {tab.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
 
                     {/* One-Tap Mobile Background Push Activation Strip (Only when unmuted & permission not yet granted) */}

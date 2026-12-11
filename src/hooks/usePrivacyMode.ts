@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { db } from '../firebase';
 import { doc, onSnapshot, setDoc, serverTimestamp } from 'firebase/firestore';
 import { getComplexId, isComplexActive } from '../utils/complexManager';
+import { CLOUD_SYNC_ENABLED } from '../config';
 
 let globalIsUnlocked = false;
 let unlockTimeout: any = null;
@@ -16,6 +17,7 @@ export const updatePrivacySettingsInFirestore = async (settings: {
   password?: string;
   duration?: string;
 }) => {
+  if (!CLOUD_SYNC_ENABLED) return;
   const complexId = getComplexId();
   if (complexId && isComplexActive()) {
     try {
@@ -56,6 +58,7 @@ export const usePrivacyMode = () => {
 
   // Real-time synchronization scoped to the active complex in Firestore
   useEffect(() => {
+    if (!CLOUD_SYNC_ENABLED) return;
     const complexId = getComplexId();
     if (!complexId || !isComplexActive()) return;
 

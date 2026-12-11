@@ -33,6 +33,7 @@ export const NavItem = React.memo(function NavItem({
   disabled = false,
   onClick,
   collapsed = false,
+  dataTour,
 }: {
   icon: React.ReactNode;
   label: string;
@@ -40,10 +41,12 @@ export const NavItem = React.memo(function NavItem({
   disabled?: boolean;
   onClick?: () => void;
   collapsed?: boolean;
+  dataTour?: string;
   key?: React.Key;
 }) {
   return (
     <div
+      data-tour={dataTour}
       onClick={!disabled ? onClick : undefined}
       title={collapsed ? label : undefined}
       className={`flex cursor-pointer items-center rounded-xl transition-all leading-normal ${
@@ -71,15 +74,19 @@ export const MobileNavItem = React.memo(function MobileNavItem({
   label,
   active = false,
   onClick,
+  dataTour,
 }: {
   icon: React.ReactNode;
   label: string;
   active?: boolean;
   onClick: () => void;
+  dataTour?: string;
   key?: React.Key;
 }) {
   return (
     <button
+      type="button"
+      data-tour={dataTour}
       onClick={onClick}
       className={`flex flex-col items-center justify-center gap-1 p-1.5 transition-all shrink-0 active:scale-95 cursor-pointer ${
         active

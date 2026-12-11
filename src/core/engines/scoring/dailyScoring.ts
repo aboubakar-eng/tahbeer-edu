@@ -101,7 +101,9 @@ export function calculateDailyStudentScore(
       ? resolvedTarget.dailyMemorizationPages
       : 0;
   const cumTarget =
-    plan.enableCumulative !== false ? resolvedTarget.dailyCumulativePages : 0;
+    plan.enableCumulative !== false && !isMemOffDay
+      ? resolvedTarget.dailyCumulativePages
+      : 0;
   const revTarget =
     plan.enableReview !== false ? resolvedTarget.dailyReviewPages : 0;
 

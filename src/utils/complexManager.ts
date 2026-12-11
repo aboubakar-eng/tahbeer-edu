@@ -317,8 +317,8 @@ export async function clearLocalComplexData(): Promise<void> {
 /**
  * Submits a new complex registration request to Firebase with status: 'pending_approval'.
  */
-export async function submitComplexRegistrationRequest(req: ComplexRegistrationRequest): Promise<{ complexId: string }> {
-  // Check blacklist first
+export async function submitComplexRegistrationRequest(req: ComplexRegistrationRequest): Promise<{ complexId: string; status: 'active' | 'pending_approval' }> {
+  // Check blacklist first (only when CLOUD_SYNC_ENABLED)
   const banCheck = await checkIfDeviceBanned(req.supervisorPhone);
   if (banCheck.banned) {
     throw new Error(banCheck.reason || 'تم حظر هذا الجهاز أو الرقم من تقديم طلبات جديدة.');
@@ -333,7 +333,7 @@ export async function submitComplexRegistrationRequest(req: ComplexRegistrationR
   const createdAt = now.toISOString();
 
   // Calculate default expiration based on requested duration
-  let defaultExpiry = new Date(now);
+  const defaultExpiry = new Date(now);
   if (req.requestedDuration === 'trial_30_days') {
     defaultExpiry.setDate(defaultExpiry.getDate() + 30);
   } else {
@@ -342,11 +342,12 @@ export async function submitComplexRegistrationRequest(req: ComplexRegistrationR
   const expiryIso = defaultExpiry.toISOString().split('T')[0];
 
   const defaultFeatures = DEFAULT_PLAN_FEATURES[req.plan];
+  const initialStatus: 'active' | 'pending_approval' = CLOUD_SYNC_ENABLED ? 'pending_approval' : 'active';
 
   const payload: ComplexInfo = {
     id: complexId,
     name: req.complexName.trim(),
-    status: 'pending_approval',
+    status: initialStatus,
     supervisorName: req.supervisorName.trim(),
     supervisorPhone: req.supervisorPhone.trim(),
     plan: req.plan,
@@ -364,9 +365,10 @@ export async function submitComplexRegistrationRequest(req: ComplexRegistrationR
     }
   };
 
-  // 1. Save to local storage in pending state
+  // 1. Save to local storage
   localStorage.setItem(STORAGE_KEY_COMPLEX_ID, complexId);
-  localStorage.setItem(STORAGE_KEY_COMPLEX_STATUS, 'pending_approval');
+  localStorage.setItem(STORAGE_KEY_COMPLEX_STATUS, initialStatus);
+  localStorage.setItem(STORAGE_KEY_COMPLEX_ACTIVATED_AT, createdAt);
   localStorage.setItem(STORAGE_KEY_COMPLEX_PLAN, req.plan);
   localStorage.setItem(STORAGE_KEY_COMPLEX_FEATURES, JSON.stringify(defaultFeatures));
   localStorage.setItem(STORAGE_KEY_SUPERVISOR_NAME, req.supervisorName);
@@ -402,17 +404,26 @@ export async function submitComplexRegistrationRequest(req: ComplexRegistrationR
       body: JSON.stringify({
         complexId,
         name: req.complexName,
-        status: 'pending_approval',
+        status: initialStatus,
         activatedAt: createdAt,
         plan: req.plan,
+        features: defaultFeatures,
         subscriptionExpiresAt: expiryIso
       })
     });
   } catch (err) {
-    console.warn('Failed to save pending status to local server:', err);
+    console.warn('Failed to save complex status to local server:', err);
   }
 
-  return { complexId };
+  if (initialStatus === 'active' && typeof window !== 'undefined') {
+    window.dispatchEvent(
+      new CustomEvent('sms-complex-activated', {
+        detail: { complexId, status: 'active', features: defaultFeatures, plan: req.plan },
+      })
+    );
+  }
+
+  return { complexId, status: initialStatus };
 }
 
 /**
@@ -589,12 +600,32 @@ export async function activateComplex(
 }
 
 /**
- * Verifies an existing complex code in Firebase and connects this device to it.
+ * Verifies an existing complex code and connects this device to it directly (local-first when CLOUD_SYNC_ENABLED is false).
  */
 export async function verifyAndConnectExistingComplex(code: string): Promise<{ success: boolean; name?: string; status?: string }> {
   const cleanCode = code.trim();
   if (!cleanCode) {
     throw new Error('الرمز فارغ.');
+  }
+
+  // Local mode: directly activate without hitting Firestore or requiring cloud access codes
+  if (!CLOUD_SYNC_ENABLED) {
+    let resolvedName = localStorage.getItem('sms_site_name') || 'مجمع حلقات قرآني';
+    let resolvedPlan: ComplexPlanTier = 'enterprise';
+    try {
+      const res = await apiFetch('/api/complex-info');
+      if (res.ok) {
+        const srv = await res.json();
+        if (srv?.name) resolvedName = srv.name;
+        if (srv?.plan) resolvedPlan = srv.plan;
+      }
+    } catch (e) {}
+
+    await activateComplex(cleanCode, resolvedName, {
+      plan: resolvedPlan,
+      features: DEFAULT_PLAN_FEATURES[resolvedPlan],
+    });
+    return { success: true, name: resolvedName, status: 'active' };
   }
 
   try {
@@ -606,7 +637,6 @@ export async function verifyAndConnectExistingComplex(code: string): Promise<{ s
       const name = data.name || 'مجمع حلقات';
 
       if (data.status === 'suspended') {
-        // Link this device to the suspended complex so it renders the official Tahbeer suspension screen
         localStorage.setItem(STORAGE_KEY_COMPLEX_ID, cleanCode);
         localStorage.setItem(STORAGE_KEY_COMPLEX_STATUS, 'suspended');
         localStorage.setItem('sms_site_name', name);
@@ -648,7 +678,6 @@ export async function verifyAndConnectExistingComplex(code: string): Promise<{ s
       }
       
       if (data.status === 'pending_approval') {
-        // Link this device to the pending complex so it monitors approval reactively
         localStorage.setItem(STORAGE_KEY_COMPLEX_ID, cleanCode);
         localStorage.setItem(STORAGE_KEY_COMPLEX_STATUS, 'pending_approval');
         localStorage.setItem('sms_site_name', name);
@@ -687,10 +716,8 @@ export async function verifyAndConnectExistingComplex(code: string): Promise<{ s
         throw new Error('هذا الرمز غير مفعل حالياً من قبل إدارة تحبير. يرجى مراجعة إدارة النظام.');
       }
 
-      // CRITICAL: Wipe any previous complex's records before activating and pulling this complex's records!
       await clearLocalComplexData();
 
-      // Found & strictly ACTIVE! Activate this device locally using the existing code & features
       await activateComplex(cleanCode, name, {
         plan: data.plan || 'enterprise',
         features: data.features || DEFAULT_PLAN_FEATURES[data.plan || 'enterprise'],
@@ -717,7 +744,7 @@ export async function verifyAndConnectExistingComplex(code: string): Promise<{ s
 }
 
 /**
- * Checks if a complex exists and is active without immediately linking this device.
+ * Checks if a complex exists and is active. In local mode (!CLOUD_SYNC_ENABLED), resolves directly from local server/storage.
  */
 export async function checkComplexExists(code: string): Promise<{
   success: boolean;
@@ -729,6 +756,24 @@ export async function checkComplexExists(code: string): Promise<{
   const cleanCode = code.trim();
   if (!cleanCode) {
     throw new Error('رمز المجمع مطلوب.');
+  }
+
+  if (!CLOUD_SYNC_ENABLED) {
+    let resolvedName = localStorage.getItem('sms_site_name') || 'مجمع حلقات قرآني';
+    try {
+      const res = await apiFetch('/api/complex-info');
+      if (res.ok) {
+        const srv = await res.json();
+        if (srv?.name) resolvedName = srv.name;
+      }
+    } catch (e) {}
+    return {
+      success: true,
+      name: resolvedName,
+      status: 'active',
+      plan: 'enterprise',
+      supervisorName: '',
+    };
   }
 
   try {
@@ -769,18 +814,27 @@ export async function checkComplexExists(code: string): Promise<{
 }
 
 /**
- * Connects this device to an existing complex ONLY AFTER validating the Supervisor's One-Time Access Code.
+ * Connects this device to an existing complex. When CLOUD_SYNC_ENABLED is false, connects directly without requiring an access code.
  */
 export async function verifyAndConnectWithAccessCode(
   complexCode: string,
-  accessCode: string
+  accessCode?: string
 ): Promise<{ success: boolean; name: string; status: string }> {
   const cleanCode = complexCode.trim();
-  const cleanAccessCode = accessCode.replace(/\D/g, '').trim();
-
   if (!cleanCode) {
     throw new Error('رمز المجمع مطلوب.');
   }
+
+  if (!CLOUD_SYNC_ENABLED) {
+    const res = await verifyAndConnectExistingComplex(cleanCode);
+    return {
+      success: res.success,
+      name: res.name || 'مجمع حلقات قرآني',
+      status: res.status || 'active',
+    };
+  }
+
+  const cleanAccessCode = (accessCode || '').replace(/\D/g, '').trim();
   if (!cleanAccessCode || cleanAccessCode.length < 4) {
     throw new Error('يرجى إدخال كود الانضمام المكون من 6 أرقام والممنوح من مدير المجمع.');
   }

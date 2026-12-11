@@ -75,11 +75,13 @@ export function buildVerseRangeRefFromSegment(
  * while preserving the block's standard page count (`block.totalPages`).
  */
 export function buildVerseRangeRefFromBlock(block: QuranBlock): VerseRangeRef {
-  const physicalLines = calculateLinesBetween(
+  const dir: 'forward' | 'backward' = block.startSurah > block.endSurah ? 'backward' : 'forward';
+  const physicalLines = calculateSegmentLines(
     block.startSurah,
     block.startAyah,
     block.endSurah,
-    block.endAyah
+    block.endAyah,
+    dir
   );
 
   return {
@@ -271,7 +273,7 @@ export function buildUnifiedDailyProgressRecord(
           toAyah: memSegForDetails.toAyah,
           linesCount: isMemCompleted ? memCompletedLines : 0,
           surahName: getSurahByNumber(memSegForDetails.toSurah)?.name || '',
-          displayText: isMemCompleted
+          displayText: isMemCompleted || memSegForDetails.linesCount === 0
             ? memSegForDetails.displayText
             : isAbsent
             ? statusLabel
@@ -287,7 +289,7 @@ export function buildUnifiedDailyProgressRecord(
           toSurah: cumSegForDetails.toSurah,
           toAyah: cumSegForDetails.toAyah,
           linesCount: isCumCompleted ? cumCompletedLines : 0,
-          displayText: isCumCompleted
+          displayText: isCumCompleted || cumSegForDetails.linesCount === 0
             ? cumSegForDetails.displayText
             : isAbsent
             ? statusLabel

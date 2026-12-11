@@ -13,14 +13,16 @@ import {
   ChevronRight,
   X,
 } from 'lucide-react';
-import { CycleWeek, DailyProgressRecord, Student, StudentSmartPlan } from '../../../types';
+import { CycleWeek, DailyProgressRecord, HolidayEntry, Student, StudentSmartPlan } from '../../../types';
 import type { ResolvedCycleDateContext } from '../../../core/engines/calendar';
+import { getDayOffReason } from '../../../core/engines/calendar';
 import { linesToPages } from '../../../core/engines/quran';
 import { DisplayDateInfo, TrackBadgeInfo } from '../types';
 import {
   ARABIC_DAYS_SHORT,
   GREGORIAN_MONTHS,
   formatLocalDateIso,
+  isSmartTrackingOffDate,
 } from '../services/smartTrackingService';
 
 interface StudentProfileBannerProps {
@@ -56,6 +58,7 @@ interface StudentProfileBannerProps {
   onGoToNewerDate: () => void;
   onGoToTodayDate: () => void;
   onExitEditMode: () => void;
+  holidays?: HolidayEntry[];
 }
 
 export function StudentProfileBanner({
@@ -91,6 +94,7 @@ export function StudentProfileBanner({
   onGoToNewerDate,
   onGoToTodayDate,
   onExitEditMode,
+  holidays = [],
 }: StudentProfileBannerProps) {
   const isFutureDate =
     isSelectedFuture ?? selectedDateIso > formatLocalDateIso(new Date());
@@ -404,31 +408,41 @@ export function StudentProfileBanner({
                         const isTodayCell = dayIso === todayIsoStr;
                         const isFutureCell = dayIso > todayIsoStr;
                         const isSelectedCell = selectedDateIso === dayIso;
+                        const isOffCell = isSmartTrackingOffDate(dayIso, holidays, student.circleId);
+                        const offReason = isOffCell
+                          ? getDayOffReason(dayIso, holidays, student.circleId) || 'عطلة نهاية الأسبوع'
+                          : null;
 
                         cells.push(
                           <button
                             key={`day-${day}`}
                             type="button"
+                            disabled={isOffCell}
                             onClick={() => {
+                              if (isOffCell) return;
                               onSelectDateIso(dayIso);
                               onExitEditMode();
                               setShowCalendarPicker(false);
                             }}
-                            className={`h-9 relative rounded-xl text-xs font-black transition-all flex flex-col items-center justify-center cursor-pointer border ${
-                              isSelectedCell
+                            className={`h-9 relative rounded-xl text-xs font-black transition-all flex flex-col items-center justify-center border ${
+                              isOffCell
+                                ? 'bg-slate-100/70 text-slate-300 border-slate-100 cursor-not-allowed line-through'
+                                : isSelectedCell
                                 ? isFutureCell && !recordInfo
-                                  ? 'bg-amber-600 text-white border-amber-700 shadow-sm scale-105 z-10'
-                                  : 'bg-indigo-600 text-white border-indigo-700 shadow-sm scale-105 z-10'
+                                  ? 'bg-amber-600 text-white border-amber-700 shadow-sm scale-105 z-10 cursor-pointer'
+                                  : 'bg-indigo-600 text-white border-indigo-700 shadow-sm scale-105 z-10 cursor-pointer'
                                 : isTodayCell
-                                ? 'bg-emerald-50 text-emerald-900 border-emerald-400 font-extrabold'
+                                ? 'bg-emerald-50 text-emerald-900 border-emerald-400 font-extrabold cursor-pointer'
                                 : recordInfo
-                                ? 'bg-slate-50 hover:bg-indigo-50 text-slate-900 border-slate-200'
+                                ? 'bg-slate-50 hover:bg-indigo-50 text-slate-900 border-slate-200 cursor-pointer'
                                 : isFutureCell
-                                ? 'hover:bg-amber-50 text-amber-800/80 border-transparent'
-                                : 'hover:bg-slate-100/70 text-slate-600 border-transparent'
+                                ? 'hover:bg-amber-50 text-amber-800/80 border-transparent cursor-pointer'
+                                : 'hover:bg-slate-100/70 text-slate-600 border-transparent cursor-pointer'
                             }`}
                             title={
-                              recordInfo
+                              isOffCell
+                                ? `${day} ${GREGORIAN_MONTHS[calNavMonth]} — غير متاح للرصد (${offReason})`
+                                : recordInfo
                                 ? `جلسة مسجلة (${recordInfo.record.memorizationDetails?.displayText || 'تسميع'})`
                                 : isTodayCell
                                 ? 'اليوم (جاهز للرصد)'
@@ -438,7 +452,7 @@ export function StudentProfileBanner({
                             }
                           >
                             <span>{day}</span>
-                            {recordInfo && (
+                            {recordInfo && !isOffCell && (
                               <span
                                 className={`w-1.5 h-1.5 rounded-full absolute bottom-1 ${
                                   isSelectedCell ? 'bg-amber-300' : 'bg-emerald-500'

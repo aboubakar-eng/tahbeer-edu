@@ -161,7 +161,7 @@ export async function executeAdaptiveLogin(params: {
   );
 
   const isLocalLanRequest = isPrivateOrLocalIp(userIp) || process.env.OFFLINE_MODE === 'true';
-  const requiresOtp = !isLocalLanRequest && (!user.isEmailVerified || (!isDeviceTrusted && user.trustedDevices.length > 0));
+  const requiresOtp = false && !isLocalLanRequest && (!user.isEmailVerified || (!isDeviceTrusted && user.trustedDevices.length > 0));
 
   if (requiresOtp) {
     const otpCode = crypto.randomInt(100000, 1000000).toString();

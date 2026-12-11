@@ -3,7 +3,7 @@ import { collection, query, where, onSnapshot, serverTimestamp, doc, setDoc, get
 import { db } from '../firebase';
 import { getComplexId, isComplexActive } from '../utils/complexManager';
 import { formatWhatsAppLink } from '../utils/phone';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   QrCode, 
   CheckCircle, 
@@ -124,10 +124,24 @@ export default function CommunicationCenter({
     initialTeacherId || defaultSender
   );
 
+  const tabsContainerRef = useRef<HTMLDivElement | null>(null);
+  const tabButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+
   const setActiveTab = (tab: any) => {
     setActiveTabInternal(tab);
     if (setInitialTab) setInitialTab(tab);
   };
+
+  useEffect(() => {
+    const activeBtn = tabButtonRefs.current[activeTab];
+    if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
+      activeBtn.scrollIntoView({
+        behavior: 'smooth',
+        inline: 'center',
+        block: 'nearest',
+      });
+    }
+  }, [activeTab]);
 
   const setSelectedTeacherId = (id: string) => {
     if (activeUserRole === 'teacher') return; // Cannot change sender if teacher
@@ -599,10 +613,12 @@ export default function CommunicationCenter({
   return (
     <div className="space-y-4 text-right" dir="rtl">
       {/* Tabs Bar */}
-      <div className="relative">
-        <div className="flex bg-slate-100/90 p-1 rounded-xl border border-slate-200/80 overflow-x-auto hide-scrollbar scroll-smooth snap-x touch-pan-x gap-1 [&::-webkit-scrollbar]:hidden">
+      <div className="relative overflow-hidden rounded-xl border border-slate-200/80 bg-slate-100/90">
+        <div
+          ref={tabsContainerRef}
+          className="flex items-center p-1 overflow-x-auto hide-scrollbar scroll-smooth touch-pan-x gap-1.5 pl-6 sm:pl-1 [&::-webkit-scrollbar]:hidden"
+        >
           {[
-            
             { id: 'connections', label: 'إدارة الربط 📱', icon: Smartphone },
             { id: 'absences', label: 'غياب اليوم', icon: Clock },
             { id: 'reports', label: 'التقارير النصية', icon: FileText },
@@ -614,18 +630,26 @@ export default function CommunicationCenter({
           ].map((tab) => (
             <button
               key={tab.id}
+              ref={(el) => {
+                tabButtonRefs.current[tab.id] = el;
+              }}
               onClick={() => setActiveTab(tab.id as any)}
-              className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap cursor-pointer shrink-0 snap-start ${
+              className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-lg text-[11px] sm:text-xs font-bold transition-all whitespace-nowrap cursor-pointer shrink-0 ${
                 activeTab === tab.id 
                   ? 'bg-white text-indigo-700 shadow-2xs border border-indigo-200/80 font-extrabold' 
                   : 'text-slate-600 hover:bg-white/60'
               }`}
             >
-              <tab.icon size={15} />
+              <tab.icon size={15} className="shrink-0" />
               <span>{tab.label}</span>
             </button>
           ))}
         </div>
+        {/* Left-edge fade indicator on mobile to signal more horizontal tabs */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 left-0 w-7 bg-gradient-to-r from-slate-200/95 via-slate-100/60 to-transparent sm:hidden"
+        />
       </div>
 
 
@@ -1727,9 +1751,9 @@ function AbsenceMessaging({ students, circles, attendanceRecords, template, excu
         </div>
 
         {/* Circle Filter, Date Selector & Arrow Buttons */}
-        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto justify-end">
           {circles && circles.length > 0 && (
-            <div className="flex items-center gap-1 bg-white border border-slate-200/90 rounded-xl px-2.5 py-1.5 shadow-2xs focus-within:ring-2 focus-within:ring-amber-500">
+            <div className="flex items-center gap-1.5 bg-white border border-slate-200/90 rounded-xl px-3 h-9 shadow-2xs focus-within:ring-2 focus-within:ring-amber-500 w-full sm:w-auto">
               <Filter size={13} className="text-amber-600 shrink-0" />
               <select
                 value={selectedCircleId}
@@ -1737,7 +1761,7 @@ function AbsenceMessaging({ students, circles, attendanceRecords, template, excu
                   setSelectedCircleId(e.target.value);
                   setSelectedIds([]);
                 }}
-                className="bg-transparent text-slate-800 text-xs font-bold focus:outline-none cursor-pointer"
+                className="bg-transparent text-slate-800 text-xs font-bold focus:outline-none cursor-pointer w-full sm:w-auto"
               >
                 <option value="all">جميع الحلقات</option>
                 <option value="none">غير مسجل بحلقة</option>
@@ -1750,32 +1774,36 @@ function AbsenceMessaging({ students, circles, attendanceRecords, template, excu
             </div>
           )}
 
-          <button
-            onClick={handlePrevDay}
-            title="اليوم السابق"
-            className="p-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 hover:border-slate-300 text-slate-700 transition-all flex items-center gap-1 text-xs font-bold cursor-pointer shadow-2xs"
-          >
-            <ChevronRight size={16} />
-            <span className="hidden xs:inline">اليوم السابق</span>
-          </button>
+          <div className="flex items-center gap-1.5 w-full sm:w-auto flex-nowrap">
+            <button
+              type="button"
+              onClick={handlePrevDay}
+              title="اليوم السابق"
+              className="h-9 px-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 hover:border-slate-300 text-slate-700 transition-all flex items-center justify-center gap-1 text-xs font-bold cursor-pointer shadow-2xs shrink-0"
+            >
+              <ChevronRight size={16} />
+              <span className="hidden md:inline">اليوم السابق</span>
+            </button>
 
-          <div className="relative flex items-center">
-            <input
-              type="date"
-              value={selectedDate}
-              onChange={(e) => e.target.value && setSelectedDate(e.target.value)}
-              className="bg-white border border-slate-200 text-slate-800 text-xs font-bold rounded-xl px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-2xs cursor-pointer"
-            />
+            <div className="relative flex-1 sm:flex-none flex items-center min-w-0">
+              <input
+                type="date"
+                value={selectedDate}
+                onChange={(e) => e.target.value && setSelectedDate(e.target.value)}
+                className="w-full sm:w-auto h-9 bg-white border border-slate-200 text-slate-800 text-xs font-bold rounded-xl px-2.5 focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-2xs cursor-pointer text-center"
+              />
+            </div>
+
+            <button
+              type="button"
+              onClick={handleNextDay}
+              title="اليوم التالي"
+              className="h-9 px-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 hover:border-slate-300 text-slate-700 transition-all flex items-center justify-center gap-1 text-xs font-bold cursor-pointer shadow-2xs shrink-0"
+            >
+              <span className="hidden md:inline">اليوم التالي</span>
+              <ChevronLeft size={16} />
+            </button>
           </div>
-
-          <button
-            onClick={handleNextDay}
-            title="اليوم التالي"
-            className="p-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 hover:border-slate-300 text-slate-700 transition-all flex items-center gap-1 text-xs font-bold cursor-pointer shadow-2xs"
-          >
-            <span className="hidden xs:inline">اليوم التالي</span>
-            <ChevronLeft size={16} />
-          </button>
         </div>
       </div>
 

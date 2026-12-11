@@ -629,10 +629,22 @@ export function StudentsAndTeachersDirectoryView(props: StudentsAndTeachersDirec
                     </td>
                   </tr>
                 ) : (
-                  filteredStudents.map((student) => (
+                  filteredStudents.map((student, studentIdx) => (
                     <tr
                       key={`attendance-sheet-row-${student.id}`}
-                      className="group transition-colors hover:bg-slate-50/60"
+                      data-tour={
+                        currentView === 'studentTracking' && studentIdx === 0
+                          ? 'tracking-first-student-desktop'
+                          : undefined
+                      }
+                      onClick={() => {
+                        if (currentView === 'studentTracking' && !isSelectionMode) {
+                          onSelectStudentForTracking(student);
+                        }
+                      }}
+                      className={`group transition-colors hover:bg-slate-50/60 ${
+                        currentView === 'studentTracking' && !isSelectionMode ? 'cursor-pointer' : ''
+                      }`}
                     >
                       {isSelectionMode && (
                         <td className="px-3 py-2 text-center">
@@ -740,9 +752,14 @@ export function StudentsAndTeachersDirectoryView(props: StudentsAndTeachersDirec
                 لا يوجد نتائج بحسب البحث.
               </div>
             ) : (
-              filteredStudents.map((student) => (
+              filteredStudents.map((student, studentIdx) => (
                 <div
                   key={`attendance-sheet-card-${student.id}`}
+                  data-tour={
+                    currentView === 'studentTracking' && studentIdx === 0
+                      ? 'tracking-first-student-mobile'
+                      : undefined
+                  }
                   className="relative overflow-hidden rounded-xl border border-slate-200/80 bg-white p-3 shadow-2xs active:scale-[0.99] transition-transform cursor-pointer"
                   onClick={() => {
                     if (currentView === 'studentTracking') {

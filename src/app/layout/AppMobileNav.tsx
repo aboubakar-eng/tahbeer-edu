@@ -85,6 +85,7 @@ export function AppMobileNav({
               {primaryMobileViews.map((item) => (
                 <MobileNavItem
                   key={item.id}
+                  dataTour={`mobile-nav-${item.id}`}
                   icon={item.icon}
                   label={item.shortLabel || item.label}
                   active={currentView === item.id}
@@ -97,6 +98,8 @@ export function AppMobileNav({
 
               {overflowMobileViews.length > 0 && (
                 <button
+                  type="button"
+                  data-tour="mobile-nav-more"
                   onClick={() => setIsMobileMoreOpen((prev) => !prev)}
                   className={`flex flex-col items-center justify-center gap-1 p-1.5 transition-all shrink-0 active:scale-95 cursor-pointer ${
                     isCurrentViewInOverflow || isMobileMoreOpen
@@ -195,7 +198,9 @@ export function AppMobileNav({
                       const isActive = currentView === item.id;
                       return (
                         <button
+                          type="button"
                           key={item.id}
+                          data-tour={`mobile-more-${item.id}`}
                           onClick={() => {
                             setCurrentView(item.id as AppViewId);
                             setIsMobileMoreOpen(false);

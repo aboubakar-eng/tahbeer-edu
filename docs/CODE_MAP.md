@@ -1,23 +1,23 @@
-<!-- CODEMAP_FINGERPRINT: 64e75df35137db8bbb1aa54c -->
+<!-- CODEMAP_FINGERPRINT: 778c565723106c3dd4242889 -->
 # الخريطة الهندسية الذكية لمنصة تحبير 2.0 (CODE_MAP.md)
 
 > **مستند مولّد آلياً عبر `ts-morph` (`npm run codemap`).**
 > يُستخدم كفهرس مركزي سريع للبحث عن الملفات والدوال والمكونات ومدخلاتها ومخرجاتها قبل إضافة أو تعديل أي كود.
 
 ## ملخص المؤشرات الهندسية
-- **إجمالي الملفات المفهرسة:** `293`
-- **إجمالي الدوال والمكونات والأنواع المصدّرة:** `833`
-- **ملفات تتجاوز مؤشر المراجعة (> 300 سطر):** `119` *(تنبيه لمراجعة وحدة المسؤولية SRP وليس تفكيكاً إجبارياً)*
-- **البصمة الهيكلية (AST Fingerprint):** `64e75df35137db8bbb1aa54c`
+- **إجمالي الملفات المفهرسة:** `303`
+- **إجمالي الدوال والمكونات والأنواع المصدّرة:** `885`
+- **ملفات تتجاوز مؤشر المراجعة (> 300 سطر):** `126` *(تنبيه لمراجعة وحدة المسؤولية SRP وليس تفكيكاً إجبارياً)*
+- **البصمة الهيكلية (AST Fingerprint):** `778c565723106c3dd4242889`
 
 ## فهرس النطاقات السريع
 - **DesignSystem/Core:** 1 ملف
 - **DesignSystem/Primitives:** 15 ملف
 - **DesignSystem/Showcase:** 1 ملف
 - **DesignSystem/Tokens:** 1 ملف
-- **Tooling & Verification:** 15 ملف
+- **Tooling & Verification:** 16 ملف
 - **Server/Backend:** 34 ملف
-- **Application/Root:** 24 ملف
+- **Application/Root:** 32 ملف
 - **Application/Shell:** 17 ملف
 - **Features/Components:** 54 ملف
 - **Features/MasterPortal:** 2 ملف
@@ -27,7 +27,7 @@
 - **Core/QuranData:** 3 ملف
 - **Features/Attendance:** 3 ملف
 - **Features/Circles:** 3 ملف
-- **Features/Reports:** 17 ملف
+- **Features/Reports:** 18 ملف
 - **Features/Settings:** 14 ملف
 - **Features/Shared:** 3 ملف
 - **Features/Students:** 8 ملف
@@ -337,7 +337,7 @@
 - **المسؤولية:** اختبارات المرحلة الرابعة (Phase 4): تفكيك AppModals.tsx وتفكيك SettingsView.tsx إلى تبويبات ومكونات مستقلة.
 - **الصادرات (Exports):** *(ملف تنفيذي داخلي بدون صادرات مباشرة)*
 
-### `scripts/tests/phase5-app-tracking.test.ts` — `[⚠️ REVIEW_SIZE: 683 lines > 300]`
+### `scripts/tests/phase5-app-tracking.test.ts` — `[⚠️ REVIEW_SIZE: 879 lines > 300]`
 - **المسؤولية:** اختبارات المرحلة الخامسة (Phase 5):
 - **الصادرات (Exports):** *(ملف تنفيذي داخلي بدون صادرات مباشرة)*
 
@@ -355,6 +355,10 @@
 
 ### `scripts/tests/statistics-scoring-unified.test.ts` — `[⚠️ REVIEW_SIZE: 649 lines > 300]`
 - **المسؤولية:** اختبارات شاملة لمحرك التقييم الموحد ولوحة الإحصاءات والترتيب والمتابعة (تحبير 2.0):
+- **الصادرات (Exports):** *(ملف تنفيذي داخلي بدون صادرات مباشرة)*
+
+### `scripts/tests/tahbeer-release-tour.test.ts` — `[⚠️ REVIEW_SIZE: 448 lines > 300]`
+- **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات (Exports):** *(ملف تنفيذي داخلي بدون صادرات مباشرة)*
 
 ### `scripts/tests/ui-design-system.test.ts` — `(185 lines)`
@@ -420,17 +424,17 @@
   - `mergeAndSaveArchivesCollection` **[Function | L72-L110]** · Inputs: `(incomingArchives: any[], io: SocketIOServer)` $\rightarrow$ Output: `any[]` — يدمج مصفوفة أرشيف واردة مع السجلات الحالية دون السماح بمسح الأرشيفات السابقة.
   - `archiveMonthAtomically` **[Function | L115-L169]** · Inputs: `(archive: any, io: SocketIOServer)` $\rightarrow$ Output: `auto` — ينفذ أرشفة الشهر ذرياً مع حفظ لقطة احتياطية وقائية (`SNAP-PREARCHIVE-*`) قبل حفظ الأرشيف.
 
-### `src/server/modules/auth/authAdminService.ts` — `[⚠️ REVIEW_SIZE: 393 lines > 300]`
+### `src/server/modules/auth/authAdminService.ts` — `[⚠️ REVIEW_SIZE: 371 lines > 300]`
 - **المسؤولية:** خدمات إدارة حسابات المعلمين والمشرفين ومزامنة الحسابات السحابية (Admin User Accounts & Cloud Sync Service).
 - **الصادرات والدوال (8):**
   - `listAdminUsers` **[Function | L15-L27]** · Inputs: `()` $\rightarrow$ Output: `auto` — يعيد قائمة جميع حسابات المستخدمين المسجلة في النظام مع إخفاء تجزئة كلمة المرور.
   - `unfreezeUserAccount` **[Function | L32-L55]** · Inputs: `(teacherId: string)` $\rightarrow$ Output: `auto` — يفك تجميد حساب معلم أو مشرف ويصفر عداد المحاولات الخاطئة.
   - `createUserAccountDirectly` **[Function | L60-L111]** · Inputs: `(params: { teacherId: string; username: string; email: string; password: string; role: 'admin' | 't)` $\rightarrow$ Output: `auto` — ينشئ حساب معلم أو مشرف مباشرة من قبل المشرف العام.
-  - `initiateAdminAccountSetup` **[Function | L116-L167]** · Inputs: `(params: { teacherId: string; username: string; email: string; password: string; role?: string; })` $\rightarrow$ Output: `auto` — يبدأ إعداد حساب معلم مع إرسال رمز OTP للتأكيد.
-  - `confirmAdminAccountSetup` **[Function | L172-L227]** · Inputs: `(teacherId: string, otpCode: string)` $\rightarrow$ Output: `auto` — يؤكد إعداد حساب المعلم عبر رمز OTP ويرسل بريد الترحيب.
-  - `updateAdminUserAccount` **[Function | L232-L304]** · Inputs: `(params: { teacherId: string; role?: string; username?: string; email?: string; password?: string; )` $\rightarrow$ Output: `auto` — يحدّث بيانات حساب مستخدم موجود (اسم المستخدم، البريد، كلمة المرور، الدور).
-  - `deleteAdminUserAccount` **[Function | L309-L332]** · Inputs: `(teacherId: string)` $\rightarrow$ Output: `auto` — يحذف حساب مستخدم مع حماية حساب المؤسس وحساب المشرف العام الرئيسي.
-  - `importUserAccountsFromSync` **[Function | L337-L392]** · Inputs: `(accounts: any[], forceReplace: any)` $\rightarrow$ Output: `number` — يستورد ويدمج حسابات المستخدمين من المزامنة السحابية.
+  - `initiateAdminAccountSetup` **[Function | L116-L145]** · Inputs: `(params: { teacherId: string; username: string; email: string; password: string; role?: string; })` $\rightarrow$ Output: `auto` — يبدأ إعداد حساب معلم مع إرسال رمز OTP للتأكيد.
+  - `confirmAdminAccountSetup` **[Function | L150-L205]** · Inputs: `(teacherId: string, otpCode: string)` $\rightarrow$ Output: `auto` — يؤكد إعداد حساب المعلم عبر رمز OTP ويرسل بريد الترحيب.
+  - `updateAdminUserAccount` **[Function | L210-L282]** · Inputs: `(params: { teacherId: string; role?: string; username?: string; email?: string; password?: string; )` $\rightarrow$ Output: `auto` — يحدّث بيانات حساب مستخدم موجود (اسم المستخدم، البريد، كلمة المرور، الدور).
+  - `deleteAdminUserAccount` **[Function | L287-L310]** · Inputs: `(teacherId: string)` $\rightarrow$ Output: `auto` — يحذف حساب مستخدم مع حماية حساب المؤسس وحساب المشرف العام الرئيسي.
+  - `importUserAccountsFromSync` **[Function | L315-L370]** · Inputs: `(accounts: any[], forceReplace: any)` $\rightarrow$ Output: `number` — يستورد ويدمج حسابات المستخدمين من المزامنة السحابية.
 
 ### `src/server/modules/auth/authRoutes.ts` — `[⚠️ REVIEW_SIZE: 436 lines > 300]`
 - **المسؤولية:** مسارات API للمصادقة وإدارة الحسابات واستعادة كلمة المرور (Authentication & Admin Users Routes).
@@ -520,25 +524,25 @@
   - `saveCollectionData` **[Function | L103-L128]** · Inputs: `(rawCollection: string, user: any, body: any, io: SocketIOServer)` $\rightarrow$ Output: `auto` — يحفظ بيانات مجموعة كاملة مع حماية الأرشيف من المسح وتصفية السجلات المحذوفة (`Tombstone Safeguard`) وبث التحديث عبر Socket.IO.
   - `patchCollectionDelta` **[Function | L133-L197]** · Inputs: `(rawCollection: string, user: any, body: any, io: SocketIOServer)` $\rightarrow$ Output: `auto` — ينفذ المزامنة الجزئية (Delta PATCH) للإضافات والتعديلات والحذف دون فقدان تعديلات المستخدمين المتزامنين.
 
-### `src/server/modules/notifications/notificationsRoutes.ts` — `[⚠️ REVIEW_SIZE: 370 lines > 300]`
+### `src/server/modules/notifications/notificationsRoutes.ts` — `[⚠️ REVIEW_SIZE: 373 lines > 300]`
 - **المسؤولية:** نظام الإشعارات الداخلية، التعاميم، الشات العام للمعلمين والمشرفين، وإشعارات الجوال الخلفية (Web Push).
 - **الصادرات والدوال (3):**
   - `loadNotifications` **[Function | L29-L32]** · Inputs: `()` $\rightarrow$ Output: `any[]`
   - `saveNotifications` **[Function | L34-L40]** · Inputs: `(items: any[])` $\rightarrow$ Output: `void`
-  - `registerNotificationsRoutes` **[Function | L86-L369]** · Inputs: `(app: Express, io: SocketIOServer)` $\rightarrow$ Output: `void` — يسجل مسارات الإشعارات الداخلية والتعاميم والشات العام وإشعارات Web Push (`/api/notifications*`).
+  - `registerNotificationsRoutes` **[Function | L86-L372]** · Inputs: `(app: Express, io: SocketIOServer)` $\rightarrow$ Output: `void` — يسجل مسارات الإشعارات الداخلية والتعاميم والشات العام وإشعارات Web Push (`/api/notifications*`).
 
-### `src/server/modules/notifications/webPushService.ts` — `[⚠️ REVIEW_SIZE: 341 lines > 300]`
+### `src/server/modules/notifications/webPushService.ts` — `[⚠️ REVIEW_SIZE: 375 lines > 300]`
 - **المسؤولية:** خدمة إشعارات الجوال والخلفية عبر Web Push (VAPID) وإدارة اشتراكات الأجهزة وحالة الكتم.
 - **الصادرات والدوال (9):**
-  - `StoredPushSubscription` **[Type/Interface | L12-L24]**
-  - `isValidPushEndpoint` **[Function | L46-L78]** · Inputs: `(endpoint: unknown)` $\rightarrow$ Output: `endpoint is string` — يتحقق من أن رابط نقطة الإشعار (Push Endpoint) صالح وآمن (HTTPS عام فقط، يمنع الشبكات الداخلية والـ SSRF).
-  - `ensureVapidKeys` **[Function | L83-L129]** · Inputs: `()` $\rightarrow$ Output: `VapidKeyPair` — يهيئ أو يولّد مفاتيح VAPID على الخادم فقط دون تعريض المفتاح الخاص للواجهة.
-  - `getVapidPublicKey` **[Function | L131-L133]** · Inputs: `()` $\rightarrow$ Output: `string`
-  - `loadPushSubscriptions` **[Function | L135-L138]** · Inputs: `()` $\rightarrow$ Output: `StoredPushSubscription[]`
-  - `upsertPushSubscription` **[Function | L148-L178]** · Inputs: `(params: { subscription: { endpoint: string; keys: { p256dh: string; auth: string } }; userId: stri)` $\rightarrow$ Output: `StoredPushSubscription`
-  - `updatePushMutePreference` **[Function | L180-L207]** · Inputs: `(params: { userId: string; muted: boolean; endpoint?: string; })` $\rightarrow$ Output: `number`
-  - `removePushSubscription` **[Function | L209-L219]** · Inputs: `(endpoint: string)` $\rightarrow$ Output: `boolean`
-  - `dispatchWebPushForNotification` **[Function | L269-L340]** · Inputs: `(notif: { id: string; senderId: string; senderName: string; targetType: string; recipientIds?: str)` $\rightarrow$ Output: `Promise<void>` — يرسل إشعارات Web Push في الخلفية لجميع الأجهزة المشتركة وغير المكتومة فور وصول رسالة جديدة.
+  - `StoredPushSubscription` **[Type/Interface | L12-L25]**
+  - `isValidPushEndpoint` **[Function | L47-L79]** · Inputs: `(endpoint: unknown)` $\rightarrow$ Output: `endpoint is string` — يتحقق من أن رابط نقطة الإشعار (Push Endpoint) صالح وآمن (HTTPS عام فقط، يمنع الشبكات الداخلية والـ SSRF).
+  - `ensureVapidKeys` **[Function | L84-L130]** · Inputs: `()` $\rightarrow$ Output: `VapidKeyPair` — يهيئ أو يولّد مفاتيح VAPID على الخادم فقط دون تعريض المفتاح الخاص للواجهة.
+  - `getVapidPublicKey` **[Function | L132-L134]** · Inputs: `()` $\rightarrow$ Output: `string`
+  - `loadPushSubscriptions` **[Function | L136-L139]** · Inputs: `()` $\rightarrow$ Output: `StoredPushSubscription[]`
+  - `upsertPushSubscription` **[Function | L149-L181]** · Inputs: `(params: { subscription: { endpoint: string; keys: { p256dh: string; auth: string } }; userId: stri)` $\rightarrow$ Output: `StoredPushSubscription`
+  - `updatePushMutePreference` **[Function | L183-L210]** · Inputs: `(params: { userId: string; muted: boolean; endpoint?: string; })` $\rightarrow$ Output: `number`
+  - `removePushSubscription` **[Function | L212-L222]** · Inputs: `(endpoint: string)` $\rightarrow$ Output: `boolean`
+  - `dispatchWebPushForNotification` **[Function | L297-L374]** · Inputs: `(notif: { id: string; senderId: string; senderName: string; senderDeviceId?: string; targetType: s, allNotifs: any[])` $\rightarrow$ Output: `Promise<void>` — يرسل إشعارات Web Push في الخلفية لجميع الأجهزة المشتركة وغير المكتومة فور وصول رسالة جديدة.
 
 ### `src/server/modules/parentReports/parentReportsRoutes.ts` — `(201 lines)`
 - **المسؤولية:** خدمة ومسارات API لبوابة تقارير أولياء الأمور الرقمية ومزامنة الروابط الآمنة (Parent Reports Portal Service & Routes).
@@ -627,10 +631,10 @@
 
 ## النطاق: `Application/Root`
 
-### `src/App.tsx` — `[⚠️ REVIEW_SIZE: 1244 lines > 300]`
+### `src/App.tsx` — `[⚠️ REVIEW_SIZE: 1275 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (1):**
-  - `App` **[Component | L50-L1243]** · Inputs: `()` $\rightarrow$ Output: `auto`
+  - `App` **[Component | L50-L1274]** · Inputs: `()` $\rightarrow$ Output: `auto`
 
 ### `src/AppComponents.tsx` — `(24 lines)`
 - **المسؤولية:** Modular component exports
@@ -642,12 +646,12 @@
   - `CLOUD_SYNC_ENABLED` **[Const | L8-L8]** — Global Configuration for Tahbeer SMS Platform
   - `FIREBASE_ENABLED` **[Const | L9-L9]**
 
-### `src/config/navigation.tsx` — `(244 lines)`
+### `src/config/navigation.tsx` — `(253 lines)`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (3):**
-  - `DEFAULT_CATEGORIES` **[Const | L27-L64]**
-  - `ViewInfo` **[Type/Interface | L66-L72]**
-  - `VIEWS_INFO` **[Const | L74-L243]**
+  - `DEFAULT_CATEGORIES` **[Const | L28-L66]**
+  - `ViewInfo` **[Type/Interface | L68-L74]**
+  - `VIEWS_INFO` **[Const | L76-L252]**
 
 ### `src/features/communication/PortableDispatchPortal.tsx` — `[⚠️ REVIEW_SIZE: 478 lines > 300]`
 - **المسؤولية:** واجهة إرسال الرسائل المحمولة عبر المتصفح (?dispatch=<token>) بهوية Tahbeer Emerald.
@@ -886,19 +890,128 @@
   - `BehaviorChartEventPoint` **[Type/Interface | L124-L137]**
   - `StatisticsComputedDataset` **[Type/Interface | L139-L165]**
 
-### `src/firebase.ts` — `(212 lines)`
+### `src/features/tour/components/SpotlightCoachmarkLayer.tsx` — `[⚠️ REVIEW_SIZE: 1076 lines > 300]`
+- **المسؤولية:** CSS selectors in priority order (first visible matching element wins)
+- **الصادرات والدوال (4):**
+  - `SpotlightStepPresentation` **[Type/Interface | L15-L49]**
+  - `SpotlightCoachmarkLayerProps` **[Type/Interface | L51-L59]**
+  - `findFirstVisibleElement` **[Function | L79-L95]** · Inputs: `(selectors: string[])` $\rightarrow$ Output: `HTMLElement | null`
+  - `SpotlightCoachmarkLayer` **[Component | L388-L1075]** · Inputs: `({
+  step,
+  reducedMotion,
+  onPrimaryAction,
+  onSkip,
+  onTargetUnavailable,
+  readyTimeoutMs = 3200,
+}: any)` $\rightarrow$ Output: `JSX.Element`
+
+### `src/features/tour/components/TahbeerStarMark.tsx` — `[⚠️ REVIEW_SIZE: 639 lines > 300]`
+- **المسؤولية:** نجمة تحبير الهندسية (SVG محلي يعمل بالكامل بدون إنترنت).
+- **الصادرات والدوال (10):**
+  - `TahbeerStarMarkProps` **[Type/Interface | L6-L9]**
+  - `TahbeerStarMark` **[Component | L14-L81]** · Inputs: `({
+  className = '',
+  size = 64,
+}: any)` $\rightarrow$ Output: `JSX.Element` — نجمة تحبير الهندسية (SVG محلي يعمل بالكامل بدون إنترنت).
+  - `TourTypewriterTextProps` **[Type/Interface | L83-L89]**
+  - `TourTypewriterText` **[Component | L94-L144]** · Inputs: `({
+  text,
+  reducedMotion = false,
+  speedMs = 34,
+  startDelayMs = 120,
+  className = '',
+}: any)` $\rightarrow$ Output: `JSX.Element` — نص يظهر بالكتابة التدريجية السلسة لإضفاء طمأنينة وهدوء أثناء التنقل التلقائي.
+  - `GoldenSparkBurstProps` **[Type/Interface | L146-L149]**
+  - `GoldenSparkBurst` **[Component | L154-L250]** · Inputs: `({
+  active,
+  reducedMotion = false,
+}: any)` $\rightarrow$ Output: `JSX.Element` — انفجار شرارات ذهبية متعدد الطبقات مع موجة ضوئية متسعة عند ضغط أزرار المتابعة.
+  - `TourStageTransitionBannerProps` **[Type/Interface | L252-L260]**
+  - `TourStageTransitionBanner` **[Component | L265-L550]** · Inputs: `({
+  testId,
+  copy,
+  reducedMotion,
+  autoAdvanceMs,
+  onContinue,
+  onSkip,
+}: any)` $\rightarrow$ Output: `JSX.Element` — فاصل حركي سينمائي هادئ بين المحطات الكبرى مع زر «متابعة» متوهج ينطلق بشرارات ذهبية عند الضغط.
+  - `TourStarOutroProps` **[Type/Interface | L552-L554]**
+  - `TourStarOutro` **[Component | L559-L638]** · Inputs: `({ reducedMotion }: any)` $\rightarrow$ Output: `JSX.Element` — ختام الجولة: تظهر نجمة تحبير بوضوح في المنتصف، ثم تدور بنعومة وتصغر حتى تختفي مع شرارات خفيفة ويزول التعتيم.
+
+### `src/features/tour/components/TourGuidePath.tsx` — `[⚠️ REVIEW_SIZE: 350 lines > 300]`
+- **المسؤولية:** Maximum outer height allowed inside the live viewport safe area
+- **الصادرات والدوال (7):**
+  - `TourHoleRect` **[Type/Interface | L6-L13]**
+  - `StarFlightState` **[Type/Interface | L15-L21]**
+  - `CoachmarkPlacement` **[Type/Interface | L23-L23]**
+  - `CoachmarkLayout` **[Type/Interface | L25-L36]**
+  - `resolveCoachmarkWidth` **[Function | L38-L46]** · Inputs: `(viewportW: number)` $\rightarrow$ Output: `number`
+  - `computeCoachmarkLayout` **[Function | L52-L204]** · Inputs: `(params: { hole: TourHoleRect | null; viewportW: number; viewportH: number; popoverHeight: number; )` $\rightarrow$ Output: `CoachmarkLayout` — يحسب أفضل موضع لبطاقة التوجيه على الجوال والكمبيوتر دون حجب العنصر المستهدف
+  - `TourGuidedEyePath` **[Component | L210-L349]** · Inputs: `({ flight, viewportW, viewportH }: any)` $\rightarrow$ Output: `JSX.Element` — مسار ضوئي ذهبي مقوّس + نجمة تحبير المنزلقة التي تقود عين المعلم
+
+### `src/features/tour/components/TourOpeningStage.tsx` — `[⚠️ REVIEW_SIZE: 682 lines > 300]`
+- **المسؤولية:** وحدة برمجية ضمن منصة تحبير
+- **الصادرات والدوال (2):**
+  - `TourOpeningStageProps` **[Type/Interface | L11-L17]**
+  - `TourOpeningStage` **[Component | L21-L681]** · Inputs: `({
+  firstName,
+  reducedMotion,
+  messages,
+  onCompleteOpening,
+  onSkip,
+}: any)` $\rightarrow$ Output: `JSX.Element`
+
+### `src/features/tour/index.ts` — `(15 lines)`
+- **المسؤولية:** وحدة برمجية ضمن منصة تحبير
+- **الصادرات (Exports):** *(ملف تنفيذي داخلي بدون صادرات مباشرة)*
+
+### `src/features/tour/TahbeerReleaseTour.tsx` — `[⚠️ REVIEW_SIZE: 898 lines > 300]`
+- **المسؤولية:** غلاف الجولة: يفصل الجلسة كليًا عند الإغلاق لضمان بدء كل إعادة تشغيل بحالة نظيفة
+- **الصادرات والدوال (2):**
+  - `TahbeerReleaseTourProps` **[Type/Interface | L19-L26]**
+  - `TahbeerReleaseTour` **[Component | L894-L897]** · Inputs: `(props: any)` $\rightarrow$ Output: `JSX.Element` — غلاف الجولة: يفصل الجلسة كليًا عند الإغلاق لضمان بدء كل إعادة تشغيل بحالة نظيفة
+
+### `src/features/tour/tourConfig.ts` — `(152 lines)`
+- **المسؤولية:** إصدار جولة «جديد تحبير».
+- **الصادرات والدوال (10):**
+  - `TOUR_RELEASE_VERSION` **[Const | L8-L8]** — إصدار جولة «جديد تحبير».
+  - `TourUpdateMessage` **[Type/Interface | L14-L18]** — عبارات التحديثات الفعلية المعروضة في افتتاح الجولة واحدة تلو الأخرى.
+  - `TOUR_UPDATE_MESSAGES` **[Const | L20-L41]**
+  - `TourTransitionCopy` **[Type/Interface | L46-L51]** — عبارات الانتقال الحماسية بين المحطات الكبرى في الجولة (قابلة للتعديل بحرية).
+  - `TOUR_STAGE_TRANSITIONS` **[Const | L53-L75]**
+  - `TOUR_AUTO_NAV_NARRATION` **[Const | L80-L84]** — عبارات التوجيه التفاعلي خطوة بخطوة للوصول إلى «إعداد المقررات» في نهاية الجولة.
+  - `TOUR_TIMINGS` **[Const | L89-L103]** — توقيتات الحركة والقراءة المريحة (بالملي ثانية) — يتم تصفيرها تلقائياً عند تفعيل تقليل الحركة.
+  - `TourStepId` **[Type/Interface | L105-L133]**
+  - `TourAppBridge` **[Type/Interface | L135-L147]**
+  - `getTourUpdateMessages` **[Function | L149-L151]** · Inputs: `()` $\rightarrow$ Output: `TourUpdateMessage[]`
+
+### `src/features/tour/tourStorage.ts` — `(111 lines)`
+- **المسؤولية:** Extracts the teacher/user's first name cleanly (e.g. "محمد عبدالله" -> "محمد").
+- **الصادرات والدوال (10):**
+  - `extractUserFirstName` **[Function | L26-L38]** · Inputs: `(rawName: string | null)` $\rightarrow$ Output: `string` — Extracts the teacher/user's first name cleanly (e.g. "محمد عبدالله" -> "محمد").
+  - `isWelcomeReturnCelebrationEnabled` **[Function | L40-L44]** · Inputs: `()` $\rightarrow$ Output: `boolean`
+  - `setWelcomeReturnCelebrationEnabled` **[Function | L46-L54]** · Inputs: `(enabled: boolean)` $\rightarrow$ Output: `void`
+  - `getWelcomeReturnCohortVersion` **[Function | L56-L59]** · Inputs: `()` $\rightarrow$ Output: `string`
+  - `resetWelcomeReturnCelebrationForAllUsers` **[Function | L61-L71]** · Inputs: `()` $\rightarrow$ Output: `void`
+  - `markFreshLoginForWelcomeCelebration` **[Function | L73-L76]** · Inputs: `()` $\rightarrow$ Output: `void`
+  - `consumeFreshLoginForWelcomeCelebration` **[Function | L78-L86]** · Inputs: `()` $\rightarrow$ Output: `boolean`
+  - `buildWelcomeSeenStorageKey` **[Function | L88-L94]** · Inputs: `(userKey: string, releaseVersion: string)` $\rightarrow$ Output: `string`
+  - `hasUserSeenWelcomeReturn` **[Function | L96-L102]** · Inputs: `(userKey: string, releaseVersion: string)` $\rightarrow$ Output: `boolean`
+  - `markWelcomeReturnSeenForUser` **[Function | L104-L110]** · Inputs: `(userKey: string, releaseVersion: string)` $\rightarrow$ Output: `void`
+
+### `src/firebase.ts` — `(211 lines)`
 - **المسؤولية:** Helper function to fetch a parent report by its unique token from Firestore
 - **الصادرات والدوال (10):**
   - `FIREBASE_ENABLED` **[Const | L5-L5]**
-  - `getParentReportByToken` **[Function | L27-L42]** · Inputs: `(token: string)` $\rightarrow$ Output: `auto` — Helper function to fetch a parent report by its unique token from Firestore
-  - `uploadReportToFirestore` **[Function | L48-L84]** · Inputs: `(linkPayload: any)` $\rightarrow$ Output: `auto` — Helper function to upload/sync a parent report snapshot object to Firestore
-  - `getAllParentReportsFromFirestore` **[Function | L89-L103]** · Inputs: `()` $\rightarrow$ Output: `Promise<Record<string, any>>` — Helper function to fetch all parent reports from Firestore (to merge view stats)
-  - `recordReportOpenInFirestore` **[Function | L108-L127]** · Inputs: `(token: string)` $\rightarrow$ Output: `auto` — Record a report view/open event directly in Firestore doc
-  - `updateReportStatusInFirestore` **[Function | L132-L140]** · Inputs: `(token: string, status: 'active' | 'inactive')` $\rightarrow$ Output: `auto` — Update link status (active/inactive) in Firestore
-  - `updateReportExpiryInFirestore` **[Function | L145-L153]** · Inputs: `(token: string, expiryDate: string)` $\rightarrow$ Output: `auto` — Update link expiry date in Firestore
-  - `deleteReportFromFirestore` **[Function | L158-L166]** · Inputs: `(token: string)` $\rightarrow$ Output: `auto` — Delete link from Firestore
-  - `subscribeAllParentReportsFromFirestore` **[Function | L172-L177]** · Inputs: `(_onData: (reportsMap: Record<string, any>) => void)` $\rightarrow$ Output: `auto` — Collection-wide real-time listener disabled to prevent Firestore read/write quota depletion.
-  - `subscribeParentReportByToken` **[Function | L182-L209]** · Inputs: `(token: string, onData: (data: any) => void, onError: (err: any) => void)` $\rightarrow$ Output: `auto` — Subscribe in real-time to updates for a parent report token.
+  - `getParentReportByToken` **[Function | L26-L41]** · Inputs: `(token: string)` $\rightarrow$ Output: `auto` — Helper function to fetch a parent report by its unique token from Firestore
+  - `uploadReportToFirestore` **[Function | L47-L83]** · Inputs: `(linkPayload: any)` $\rightarrow$ Output: `auto` — Helper function to upload/sync a parent report snapshot object to Firestore
+  - `getAllParentReportsFromFirestore` **[Function | L88-L102]** · Inputs: `()` $\rightarrow$ Output: `Promise<Record<string, any>>` — Helper function to fetch all parent reports from Firestore (to merge view stats)
+  - `recordReportOpenInFirestore` **[Function | L107-L126]** · Inputs: `(token: string)` $\rightarrow$ Output: `auto` — Record a report view/open event directly in Firestore doc
+  - `updateReportStatusInFirestore` **[Function | L131-L139]** · Inputs: `(token: string, status: 'active' | 'inactive')` $\rightarrow$ Output: `auto` — Update link status (active/inactive) in Firestore
+  - `updateReportExpiryInFirestore` **[Function | L144-L152]** · Inputs: `(token: string, expiryDate: string)` $\rightarrow$ Output: `auto` — Update link expiry date in Firestore
+  - `deleteReportFromFirestore` **[Function | L157-L165]** · Inputs: `(token: string)` $\rightarrow$ Output: `auto` — Delete link from Firestore
+  - `subscribeAllParentReportsFromFirestore` **[Function | L171-L176]** · Inputs: `(_onData: (reportsMap: Record<string, any>) => void)` $\rightarrow$ Output: `auto` — Collection-wide real-time listener disabled to prevent Firestore read/write quota depletion.
+  - `subscribeParentReportByToken` **[Function | L181-L208]** · Inputs: `(token: string, onData: (data: any) => void, onError: (err: any) => void)` $\rightarrow$ Output: `auto` — Subscribe in real-time to updates for a parent report token.
 
 ### `src/main.tsx` — `(113 lines)`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
@@ -955,11 +1068,11 @@
 - **الصادرات والدوال (1):**
   - `useAppCloudSync` **[Hook | L4-L93]** · Inputs: `(isArchiveMode: any)` $\rightarrow$ Output: `auto`
 
-### `src/app/hooks/useAppNavigation.ts` — `[⚠️ REVIEW_SIZE: 415 lines > 300]`
+### `src/app/hooks/useAppNavigation.ts` — `[⚠️ REVIEW_SIZE: 448 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (2):**
-  - `UseAppNavigationOptions` **[Type/Interface | L17-L29]**
-  - `useAppNavigation` **[Hook | L31-L414]** · Inputs: `({
+  - `UseAppNavigationOptions` **[Type/Interface | L18-L30]**
+  - `useAppNavigation` **[Hook | L32-L447]** · Inputs: `({
   activeUser,
   permissions,
   hasFeature,
@@ -1001,11 +1114,11 @@
   - `AppAccessGateProps` **[Type/Interface | L18-L36]**
   - `renderAppAccessGate` **[Function | L38-L203]** · Inputs: `(props: AppAccessGateProps)` $\rightarrow$ Output: `React.ReactElement | null`
 
-### `src/app/layout/AppHeader.tsx` — `[⚠️ REVIEW_SIZE: 342 lines > 300]`
+### `src/app/layout/AppHeader.tsx` — `[⚠️ REVIEW_SIZE: 365 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (2):**
-  - `AppHeaderProps` **[Type/Interface | L24-L54]**
-  - `AppHeader` **[Component | L56-L341]** · Inputs: `({
+  - `AppHeaderProps` **[Type/Interface | L25-L55]**
+  - `AppHeader` **[Component | L57-L364]** · Inputs: `({
   hideOnMobile,
   currentView,
   selectedCircle,
@@ -1036,11 +1149,11 @@
   isArchiveMode = false,
 }: AppHeaderProps)` $\rightarrow$ Output: `auto`
 
-### `src/app/layout/AppMobileNav.tsx` — `(232 lines)`
+### `src/app/layout/AppMobileNav.tsx` — `(237 lines)`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (2):**
   - `AppMobileNavProps` **[Type/Interface | L9-L22]**
-  - `AppMobileNav` **[Component | L24-L231]** · Inputs: `({
+  - `AppMobileNav` **[Component | L24-L236]** · Inputs: `({
   selectedCircle,
   currentView,
   setCurrentView,
@@ -1055,11 +1168,11 @@
   activeCircleOverflowItem,
 }: AppMobileNavProps)` $\rightarrow$ Output: `auto`
 
-### `src/app/layout/AppSidebar.tsx` — `[⚠️ REVIEW_SIZE: 301 lines > 300]`
+### `src/app/layout/AppSidebar.tsx` — `[⚠️ REVIEW_SIZE: 337 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (2):**
-  - `AppSidebarProps` **[Type/Interface | L19-L37]**
-  - `AppSidebar` **[Component | L39-L300]** · Inputs: `({
+  - `AppSidebarProps` **[Type/Interface | L20-L39]**
+  - `AppSidebar` **[Component | L41-L336]** · Inputs: `({
   siteName,
   siteLogo,
   activeUser,
@@ -1076,6 +1189,7 @@
   isSidebarCollapsed,
   toggleSidebar,
   isViewAllowed,
+  onReplayReleaseTour,
   onLogout,
 }: AppSidebarProps)` $\rightarrow$ Output: `auto`
 
@@ -1092,30 +1206,30 @@
   - `StudentStatsOptions` **[Type/Interface | L44-L57]**
   - `resolveStudentStats` **[Function | L63-L676]** · Inputs: `(ctx: ResolveStudentStatsContext, student: Student, targetPeriod: 'daily' | 'week' | 'month' | 'year', options: StudentStatsOptions)` $\rightarrow$ Output: `auto` — محرك تجميع إحصاءات الطالب (يومي / أسبوعي / شهري / سنوي) مع التخزين المؤقت والبحث في الأرشيف.
 
-### `src/app/types.ts` — `(88 lines)`
+### `src/app/types.ts` — `(89 lines)`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (9):**
-  - `AppViewId` **[Type/Interface | L3-L28]**
-  - `CircleActiveTab` **[Type/Interface | L30-L30]**
-  - `CommCenterTab` **[Type/Interface | L32-L39]**
-  - `StudentDetailsTab` **[Type/Interface | L41-L41]**
-  - `ActiveUser` **[Type/Interface | L43-L49]**
-  - `DeleteConfirmState` **[Type/Interface | L51-L57]**
-  - `DownloadDataFields` **[Type/Interface | L59-L69]**
-  - `MobileNavViewItem` **[Type/Interface | L71-L78]**
-  - `CircleMobileItem` **[Type/Interface | L80-L87]**
+  - `AppViewId` **[Type/Interface | L3-L29]**
+  - `CircleActiveTab` **[Type/Interface | L31-L31]**
+  - `CommCenterTab` **[Type/Interface | L33-L40]**
+  - `StudentDetailsTab` **[Type/Interface | L42-L42]**
+  - `ActiveUser` **[Type/Interface | L44-L50]**
+  - `DeleteConfirmState` **[Type/Interface | L52-L58]**
+  - `DownloadDataFields` **[Type/Interface | L60-L70]**
+  - `MobileNavViewItem` **[Type/Interface | L72-L79]**
+  - `CircleMobileItem` **[Type/Interface | L81-L88]**
 
-### `src/app/views/AppViewRouter.tsx` — `[⚠️ REVIEW_SIZE: 763 lines > 300]`
+### `src/app/views/AppViewRouter.tsx` — `[⚠️ REVIEW_SIZE: 798 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (2):**
-  - `AppViewRouterProps` **[Type/Interface | L59-L208]**
-  - `AppViewRouter` **[Component | L210-L762]** · Inputs: `(props: AppViewRouterProps)` $\rightarrow$ Output: `auto`
+  - `AppViewRouterProps` **[Type/Interface | L60-L210]**
+  - `AppViewRouter` **[Component | L212-L797]** · Inputs: `(props: AppViewRouterProps)` $\rightarrow$ Output: `auto`
 
-### `src/app/views/DashboardCirclesView.tsx` — `(153 lines)`
+### `src/app/views/DashboardCirclesView.tsx` — `[⚠️ REVIEW_SIZE: 530 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (2):**
-  - `DashboardCirclesViewProps` **[Type/Interface | L7-L25]**
-  - `DashboardCirclesView` **[Component | L27-L152]** · Inputs: `({
+  - `DashboardCirclesViewProps` **[Type/Interface | L20-L45]**
+  - `DashboardCirclesView` **[Component | L47-L529]** · Inputs: `({
   activeUser,
   showQuickStats,
   circlesToDisplay,
@@ -1133,13 +1247,20 @@
   onSelectCircle,
   onOpenCircleReports,
   isReadOnlyArchive = false,
+  attendanceDate,
+  studentRecords = [],
+  holidays = [],
+  liteMode = false,
+  onStartStudentTracking,
+  onOpenTrackingView,
+  onOpenAttendanceView,
 }: DashboardCirclesViewProps)` $\rightarrow$ Output: `auto`
 
-### `src/app/views/StudentsAndTeachersDirectoryView.tsx` — `[⚠️ REVIEW_SIZE: 888 lines > 300]`
+### `src/app/views/StudentsAndTeachersDirectoryView.tsx` — `[⚠️ REVIEW_SIZE: 905 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (2):**
   - `StudentsAndTeachersDirectoryViewProps` **[Type/Interface | L28-L93]**
-  - `StudentsAndTeachersDirectoryView` **[Component | L95-L887]** · Inputs: `(props: StudentsAndTeachersDirectoryViewProps)` $\rightarrow$ Output: `auto`
+  - `StudentsAndTeachersDirectoryView` **[Component | L95-L904]** · Inputs: `(props: StudentsAndTeachersDirectoryViewProps)` $\rightarrow$ Output: `auto`
 
 ## النطاق: `Features/Components`
 
@@ -1221,12 +1342,12 @@
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات (Exports):** *(ملف تنفيذي داخلي بدون صادرات مباشرة)*
 
-### `src/components/BellNotificationsSystem.tsx` — `[⚠️ REVIEW_SIZE: 1729 lines > 300]`
+### `src/components/BellNotificationsSystem.tsx` — `[⚠️ REVIEW_SIZE: 1778 lines > 300]`
 - **المسؤولية:** Synthesizes a clear, pleasant notification sound using Web Audio API
 - **الصادرات والدوال (3):**
-  - `SiteNotificationMessage` **[Type/Interface | L36-L49]**
-  - `playNotificationChime` **[Function | L69-L120]** · Inputs: `(priority: 'normal' | 'important' | 'urgent')` $\rightarrow$ Output: `auto` — Synthesizes a clear, pleasant notification sound using Web Audio API
-  - `BellNotificationsSystem` **[Component | L122-L1728]** · Inputs: `({
+  - `SiteNotificationMessage` **[Type/Interface | L38-L51]**
+  - `playNotificationChime` **[Function | L71-L122]** · Inputs: `(priority: 'normal' | 'important' | 'urgent')` $\rightarrow$ Output: `auto` — Synthesizes a clear, pleasant notification sound using Web Audio API
+  - `BellNotificationsSystem` **[Component | L124-L1777]** · Inputs: `({
   activeUser,
   teachers
 }: any)` $\rightarrow$ Output: `JSX.Element`
@@ -1316,18 +1437,18 @@
   onCloseActiveCycle,
 }: any)` $\rightarrow$ Output: `JSX.Element`
 
-### `src/components/CommonUI.tsx` — `[⚠️ REVIEW_SIZE: 609 lines > 300]`
+### `src/components/CommonUI.tsx` — `[⚠️ REVIEW_SIZE: 616 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (13):**
-  - `NavItem` **[Component | L29-L67]** · Inputs: `()` $\rightarrow$ Output: `JSX.Element`
-  - `MobileNavItem` **[Component | L69-L102]** · Inputs: `()` $\rightarrow$ Output: `JSX.Element`
-  - `ActionButton` **[Component | L104-L127]** · Inputs: `({
+  - `NavItem` **[Component | L29-L70]** · Inputs: `()` $\rightarrow$ Output: `JSX.Element`
+  - `MobileNavItem` **[Component | L72-L109]** · Inputs: `()` $\rightarrow$ Output: `JSX.Element`
+  - `ActionButton` **[Component | L111-L134]** · Inputs: `({
   icon,
   color,
   onClick,
   tooltip,
 }: { icon: React.ReactNode; color: string; onClick: (e: React.MouseEvent) => void; tooltip: s)` $\rightarrow$ Output: `auto`
-  - `StatCard` **[Component | L130-L204]** · Inputs: `({
+  - `StatCard` **[Component | L137-L211]** · Inputs: `({
   label,
   value,
   icon,
@@ -1338,19 +1459,19 @@
   iconBgColor,
   iconColor,
 }: { label: string; value?: number | string; icon: React.ReactNode; bgColor?: string; customV)` $\rightarrow$ Output: `auto`
-  - `WelcomeBanner` **[Component | L206-L296]** · Inputs: `({
+  - `WelcomeBanner` **[Component | L213-L303]** · Inputs: `({
   userName,
   userRole,
   siteName,
 }: { userName?: string; userRole?: string; siteName?: string; })` $\rightarrow$ Output: `auto`
-  - `SummaryCard` **[Component | L308-L342]** · Inputs: `({
+  - `SummaryCard` **[Component | L315-L349]** · Inputs: `({
   icon,
   label,
   value,
   sub,
   unit,
 }: { icon: React.ReactNode; label: string; value: number; sub: string; unit?: string; })` $\rightarrow$ Output: `auto`
-  - `AchievementMetric` **[Component | L344-L383]** · Inputs: `({
+  - `AchievementMetric` **[Component | L351-L390]** · Inputs: `({
   label,
   value,
   expected,
@@ -1359,42 +1480,42 @@
   suffix = "وجه",
   hideExpected = false,
 }: { label: string; value: number; expected?: number; color: string; icon: React.ReactNode; s)` $\rightarrow$ Output: `auto`
-  - `StatMini` **[Component | L385-L405]** · Inputs: `({
+  - `StatMini` **[Component | L392-L412]** · Inputs: `({
   label,
   value,
   isPercentage = true,
 }: { label: string; value: number | string; isPercentage?: boolean; })` $\rightarrow$ Output: `auto`
-  - `ProgressLine` **[Component | L408-L447]** · Inputs: `({
+  - `ProgressLine` **[Component | L415-L454]** · Inputs: `({
   label,
   actual,
   target,
   unit,
   color,
 }: { label: string; actual: number; target: number; unit: string; color: string; })` $\rightarrow$ Output: `auto`
-  - `AttendanceButton` **[Component | L450-L488]** · Inputs: `({
+  - `AttendanceButton` **[Component | L457-L495]** · Inputs: `({
   active,
   onClick,
   icon,
   label,
   color,
 }: { active: boolean; onClick: () => void; icon: React.ReactNode; label: string; color: "emer)` $\rightarrow$ Output: `auto`
-  - `StatBadge` **[Component | L490-L507]** · Inputs: `({
+  - `StatBadge` **[Component | L497-L514]** · Inputs: `({
   color,
   label,
   value,
 }: { color: string; label: string; value: number; })` $\rightarrow$ Output: `auto`
-  - `DetailItem` **[Component | L510-L545]** · Inputs: `({
+  - `DetailItem` **[Component | L517-L552]** · Inputs: `({
   label,
   value,
   highlight,
   copyable = false,
 }: { label: string; value: string; highlight?: string; copyable?: boolean; })` $\rightarrow$ Output: `auto`
-  - `ViewSkeletonLoader` **[Component | L553-L607]** · Inputs: `({ title = "جاري تحميل البيانات..." }: { title?: string })` $\rightarrow$ Output: `auto`
+  - `ViewSkeletonLoader` **[Component | L560-L614]** · Inputs: `({ title = "جاري تحميل البيانات..." }: { title?: string })` $\rightarrow$ Output: `auto`
 
-### `src/components/CommunicationCenter.tsx` — `[⚠️ REVIEW_SIZE: 2724 lines > 300]`
+### `src/components/CommunicationCenter.tsx` — `[⚠️ REVIEW_SIZE: 2752 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (1):**
-  - `CommunicationCenter` **[Component | L83-L1071]** · Inputs: `({
+  - `CommunicationCenter` **[Component | L83-L1095]** · Inputs: `({
   students,
   allStudents = [],
   teachers, 
@@ -1418,10 +1539,10 @@
   manualTrackingEnabled
 }: CommunicationCenterProps)` $\rightarrow$ Output: `auto`
 
-### `src/components/ComplexActivationModal.tsx` — `[⚠️ REVIEW_SIZE: 828 lines > 300]`
+### `src/components/ComplexActivationModal.tsx` — `[⚠️ REVIEW_SIZE: 835 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (1):**
-  - `ComplexActivationModal` **[Component | L54-L827]** · Inputs: `({
+  - `ComplexActivationModal` **[Component | L54-L834]** · Inputs: `({
   isOpen,
   siteName,
   onActivated
@@ -1761,10 +1882,10 @@
   onSave,
 }: { student: Student; onSave: (updatedStudent: Student) => void; })` $\rightarrow$ Output: `auto`
 
-### `src/components/StudentSmartSetup.tsx` — `[⚠️ REVIEW_SIZE: 2095 lines > 300]`
+### `src/components/StudentSmartSetup.tsx` — `[⚠️ REVIEW_SIZE: 2045 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (1):**
-  - `StudentSmartSetup` **[Component | L133-L2094]** · Inputs: `({
+  - `StudentSmartSetup` **[Component | L138-L2044]** · Inputs: `({
   plan,
   onChange,
   circleId,
@@ -1834,20 +1955,11 @@
   onResetClick,
 }: { teachers: Teacher[]; records: any[]; attendanceDate: string; setAttendanceDate: (d: stri)` $\rightarrow$ Output: `auto`
 
-### `src/components/WelcomeReturnCelebrationModal.tsx` — `[⚠️ REVIEW_SIZE: 322 lines > 300]`
-- **المسؤولية:** Extracts the teacher/user's first name cleanly (e.g. "محمد عبدالله" -> "محمد").
-- **الصادرات والدوال (11):**
-  - `extractUserFirstName` **[Function | L29-L41]** · Inputs: `(rawName: string | null)` $\rightarrow$ Output: `string` — Extracts the teacher/user's first name cleanly (e.g. "محمد عبدالله" -> "محمد").
-  - `isWelcomeReturnCelebrationEnabled` **[Function | L43-L47]** · Inputs: `()` $\rightarrow$ Output: `boolean`
-  - `setWelcomeReturnCelebrationEnabled` **[Function | L49-L57]** · Inputs: `(enabled: boolean)` $\rightarrow$ Output: `void`
-  - `getWelcomeReturnCohortVersion` **[Function | L59-L62]** · Inputs: `()` $\rightarrow$ Output: `string`
-  - `resetWelcomeReturnCelebrationForAllUsers` **[Function | L64-L74]** · Inputs: `()` $\rightarrow$ Output: `void`
-  - `markFreshLoginForWelcomeCelebration` **[Function | L76-L79]** · Inputs: `()` $\rightarrow$ Output: `void`
-  - `consumeFreshLoginForWelcomeCelebration` **[Function | L81-L89]** · Inputs: `()` $\rightarrow$ Output: `boolean`
-  - `hasUserSeenWelcomeReturn` **[Function | L91-L95]** · Inputs: `(userKey: string)` $\rightarrow$ Output: `boolean`
-  - `markWelcomeReturnSeenForUser` **[Function | L97-L101]** · Inputs: `(userKey: string)` $\rightarrow$ Output: `void`
-  - `WelcomeReturnCelebrationModalProps` **[Type/Interface | L103-L108]**
-  - `WelcomeReturnCelebrationModal` **[Component | L110-L321]** · Inputs: `({ isOpen, userFullName, siteName = 'تحبير', onClose }: any)` $\rightarrow$ Output: `JSX.Element`
+### `src/components/WelcomeReturnCelebrationModal.tsx` — `(52 lines)`
+- **المسؤولية:** غلاف متوافق عكسياً يعرض جولة «جديد تحبير» التفاعلية الكاملة
+- **الصادرات والدوال (2):**
+  - `WelcomeReturnCelebrationModalProps` **[Type/Interface | L25-L32]**
+  - `WelcomeReturnCelebrationModal` **[Component | L38-L51]** · Inputs: `({ isOpen, userFullName, siteName, messages, tourBridge, onClose }: any)` $\rightarrow$ Output: `JSX.Element` — غلاف متوافق عكسياً يعرض جولة «جديد تحبير» التفاعلية الكاملة
 
 ## النطاق: `Features/MasterPortal`
 
@@ -2004,7 +2116,7 @@
   - `getQuranBlockEnd` **[Function | L146-L184]** · Inputs: `(surah: number, ayah: number, direction: 'forward' | 'backward')` $\rightarrow$ Output: `{ endSurah: number; endAyah: number; blockName: string; blockId: string }` — Gets the standard Quran Block / Hizb boundary for cumulative consolidation.
   - `calculateCumulativeSegment` **[Function | L192-L264]** · Inputs: `(plan: StudentSmartPlan, todayTargetSegment: CurriculumSegment)` $\rightarrow$ Output: `CurriculumSegment` — Computes the cumulative segment based on the student's mode:
 
-### `src/core/engines/quran/index.ts` — `(37 lines)`
+### `src/core/engines/quran/index.ts` — `(40 lines)`
 - **المسؤولية:** Barrel export for Quran Lines, Curriculum, Plan Progression, and Weekly Targets Engines.
 - **الصادرات (Exports):** *(ملف تنفيذي داخلي بدون صادرات مباشرة)*
 
@@ -2019,21 +2131,24 @@
   - `formatQuranSegmentText` **[Function | L173-L190]** · Inputs: `(fromSurah: number, fromAyah: number, toSurah: number, toAyah: number)` $\rightarrow$ Output: `string` — Returns a human-friendly Arabic text for a Quran passage.
   - `calculateSegmentLines` **[Function | L195-L230]** · Inputs: `(startSurah: number, startAyah: number, currSurah: number, currAyah: number, _direction: 'forward' | 'backward')` $\rightarrow$ Output: `number` — Calculates continuous recited lines between two points taking into account progression direction.
 
-### `src/core/engines/quran/planProgression.ts` — `[⚠️ REVIEW_SIZE: 446 lines > 300]`
+### `src/core/engines/quran/planProgression.ts` — `[⚠️ REVIEW_SIZE: 766 lines > 300]`
 - **المسؤولية:** Smart Plan Progression & Review Block Rotation Engine
-- **الصادرات والدوال (3):**
-  - `getNextReviewBlock` **[Function | L31-L55]** · Inputs: `(currentBlockId: string, trackType: ReviewTrackType, direction: 'forward' | 'backward', allowedBlockIds: string[])` $\rightarrow$ Output: `QuranBlock | undefined` — Returns the next review block in sequence (circular loop),
-  - `createDefaultSmartPlan` **[Function | L60-L100]** · Inputs: `(circleSettings: CircleTrackingSettings, startSurah: number, startAyah: number, direction: 'forward' | 'backward')` $\rightarrow$ Output: `StudentSmartPlan` — Default plan factory for a student if none exists.
-  - `advanceStudentPlan` **[Function | L110-L445]** · Inputs: `(currentPlan: StudentSmartPlan, completedSegment: CurriculumSegment, options: { completedCumulativeSegment?: CurriculumSegment; isManualOverride?: boolean; customNextSu)` $\rightarrow$ Output: `{ updatedPlan: StudentSmartPlan; gapClosed: boolean; closedPagesCount: number; promotedToR` — Advances the student's curriculum plan upon teacher approval:
+- **الصادرات والدوال (6):**
+  - `getNextReviewBlock` **[Function | L34-L58]** · Inputs: `(currentBlockId: string, trackType: ReviewTrackType, direction: 'forward' | 'backward', allowedBlockIds: string[])` $\rightarrow$ Output: `QuranBlock | undefined` — Returns the next review block in sequence (circular loop),
+  - `createDefaultSmartPlan` **[Function | L63-L103]** · Inputs: `(circleSettings: CircleTrackingSettings, startSurah: number, startAyah: number, direction: 'forward' | 'backward')` $\rightarrow$ Output: `StudentSmartPlan` — Default plan factory for a student if none exists.
+  - `advanceStudentPlan` **[Function | L113-L448]** · Inputs: `(currentPlan: StudentSmartPlan, completedSegment: CurriculumSegment, options: { completedCumulativeSegment?: CurriculumSegment; isManualOverride?: boolean; customNextSu)` $\rightarrow$ Output: `{ updatedPlan: StudentSmartPlan; gapClosed: boolean; closedPagesCount: number; promotedToR` — Advances the student's curriculum plan upon teacher approval:
+  - `resolveWeeklyConsolidatedOldReviewBlock` **[Function | L457-L711]** · Inputs: `(params: { studentPlan: StudentSmartPlan; records: DailyProgressRecord[]; selectedDateIso: string; )` $\rightarrow$ Output: `QuranBlock | undefined` — Resolves the weekly consolidated Old Review block for the Thursday consolidation day
+  - `resolveNextMemorizationStart` **[Function | L720-L749]** · Inputs: `(reachedSurah: number, reachedAyah: number, direction: 'forward' | 'backward')` $\rightarrow$ Output: `{ currentSurah: number; currentAyah: number; clampedReachedAyah: number; movedToNextSurah:` — يحوّل «آخر آية أنجزها الطالب» في سورة معينة (0..عدد آيات السورة)
+  - `deriveLastReachedFromPlan` **[Function | L754-L764]** · Inputs: `(currentSurah: number, currentAyah: number)` $\rightarrow$ Output: `{ reachedSurah: number; reachedAyah: number }` — يستخرج «آخر آية وصل لها الطالب» من نقطة البداية المخزنة في خطة الطالب (`currentSurah`, `currentAyah`).
 
-### `src/core/engines/quran/weeklyTargets.ts` — `[⚠️ REVIEW_SIZE: 368 lines > 300]`
+### `src/core/engines/quran/weeklyTargets.ts` — `[⚠️ REVIEW_SIZE: 371 lines > 300]`
 - **المسؤولية:** Weekly Targets & Smart Track Quotas Engine
 - **الصادرات والدوال (5):**
   - `StudentWeeklyTargetResult` **[Type/Interface | L20-L33]**
   - `getCircleRecitationSettings` **[Function | L53-L117]** · Inputs: `(circleId: string, passedSettings: any)` $\rightarrow$ Output: `{ workingDaysPerWeek: number; enableWeeklyConsolidation: boolean; trackingMode: 'smart' | ` — Helper to resolve a circle's recitation days and weekly consolidation protocol
-  - `isMemorizationOffDay` **[Function | L124-L154]** · Inputs: `(dateOrDayIndex: string | number, circleId: string, passedSettings: any)` $\rightarrow$ Output: `boolean` — Determines whether a given date (YYYY-MM-DD) or weekday index (0=Sun .. 4=Thu)
-  - `calculateStudentWeeklyTarget` **[Function | L163-L297]** · Inputs: `(student: Student, circleSettings: CircleTrackingSettings & { enableWeeklyConsolidation?: boolean }, customCircleTracks: TrackDefinition[])` $\rightarrow$ Output: `StudentWeeklyTargetResult` — Weekly Target Resolver:
-  - `calculateStudentSmartStats` **[Function | L302-L367]** · Inputs: `(student: Student, weeklyRecords: DailyProgressRecord[], circleSettings: CircleTrackingSettings)` $\rightarrow$ Output: `{ weeklyMemorizationTarget: number; weeklyReviewTarget: number; actualMemorizedPages: numb` — Computes weekly student target and achievement statistics.
+  - `isMemorizationOffDay` **[Function | L124-L156]** · Inputs: `(dateOrDayIndex: string | number, circleId: string, passedSettings: any)` $\rightarrow$ Output: `boolean` — Determines whether a given date (YYYY-MM-DD) or weekday index (0=Sun .. 4=Thu)
+  - `calculateStudentWeeklyTarget` **[Function | L165-L300]** · Inputs: `(student: Student, circleSettings: CircleTrackingSettings & { enableWeeklyConsolidation?: boolean }, customCircleTracks: TrackDefinition[])` $\rightarrow$ Output: `StudentWeeklyTargetResult` — Weekly Target Resolver:
+  - `calculateStudentSmartStats` **[Function | L305-L370]** · Inputs: `(student: Student, weeklyRecords: DailyProgressRecord[], circleSettings: CircleTrackingSettings)` $\rightarrow$ Output: `{ weeklyMemorizationTarget: number; weeklyReviewTarget: number; actualMemorizedPages: numb` — Computes weekly student target and achievement statistics.
 
 ### `src/core/engines/scoring/cohortScoring.ts` — `[⚠️ REVIEW_SIZE: 589 lines > 300]`
 - **المسؤولية:** Cohort & Circle Summary Scoring Engine
@@ -2044,10 +2159,10 @@
   - `calculateUnifiedCycleWeekCohortSummary` **[Function | L367-L485]** · Inputs: `(params: { cycle: Pick<AcademicCycle, 'id' | 'startDate' | 'endDate' | 'createdAt' | 'holidays'>; w)` $\rightarrow$ Output: `UnifiedCohortSummary` — يحسب ملخص المجمع أو الحلقة لأسبوع محدد داخل الدورة الأكاديمية.
   - `calculateUnifiedCycleCohortSummary` **[Function | L490-L588]** · Inputs: `(params: { cycle: Pick<AcademicCycle, 'id' | 'startDate' | 'endDate' | 'createdAt' | 'holidays'>; s)` $\rightarrow$ Output: `UnifiedCohortSummary` — يحسب ملخص المجمع أو الحلقة للدورة الأكاديمية كاملة مهما كان عدد أسابيعها.
 
-### `src/core/engines/scoring/dailyScoring.ts` — `(221 lines)`
+### `src/core/engines/scoring/dailyScoring.ts` — `(223 lines)`
 - **المسؤولية:** Daily Student Composite Scoring Engine
 - **الصادرات والدوال (1):**
-  - `calculateDailyStudentScore` **[Function | L22-L220]** · Inputs: `(student: Student, dateStr: string, attendanceRecords: AttendanceRecord[], progressRecords: DailyProgressRecord[], customSettings: ScoringPenaltiesSettings)` $\rightarrow$ Output: `DailyScoreResult` — Calculates a student's single daily composite score (0-100%) for a given date.
+  - `calculateDailyStudentScore` **[Function | L22-L222]** · Inputs: `(student: Student, dateStr: string, attendanceRecords: AttendanceRecord[], progressRecords: DailyProgressRecord[], customSettings: ScoringPenaltiesSettings)` $\rightarrow$ Output: `DailyScoreResult` — Calculates a student's single daily composite score (0-100%) for a given date.
 
 ### `src/core/engines/scoring/index.ts` — `(66 lines)`
 - **المسؤولية:** Barrel export for Unified Results & Scoring Engines.
@@ -2101,35 +2216,36 @@
 - **المسؤولية:** Barrel entry point for Tahbeer 2.0 Tracking Data Engines (`src/core/engines/tracking`).
 - **الصادرات (Exports):** *(ملف تنفيذي داخلي بدون صادرات مباشرة)*
 
-### `src/core/engines/tracking/unifiedProgressRecord.ts` — `[⚠️ REVIEW_SIZE: 550 lines > 300]`
+### `src/core/engines/tracking/unifiedProgressRecord.ts` — `[⚠️ REVIEW_SIZE: 552 lines > 300]`
 - **المسؤولية:** محرك السجل اليومي الموحد للرصد (Unified Daily Progress Record Engine)
 - **الصادرات والدوال (10):**
   - `normalizeProgressDate` **[Function | L31-L34]** · Inputs: `(dateInput: string)` $\rightarrow$ Output: `string` — Normalizes any ISO or timestamp string to YYYY-MM-DD.
   - `buildVerseRangeRefFromSegment` **[Function | L39-L71]** · Inputs: `(segment: CurriculumSegment, direction: 'forward' | 'backward')` $\rightarrow$ Output: `VerseRangeRef` — Builds a canonical VerseRangeRef from a CurriculumSegment, ensuring consistent line/page metrics.
-  - `buildVerseRangeRefFromBlock` **[Function | L77-L96]** · Inputs: `(block: QuranBlock)` $\rightarrow$ Output: `VerseRangeRef` — Builds a canonical VerseRangeRef from a QuranBlock using physical Mushaf line counting
-  - `BuildUnifiedRecordParams` **[Type/Interface | L98-L138]**
-  - `buildUnifiedDailyProgressRecord` **[Function | L149-L349]** · Inputs: `(params: BuildUnifiedRecordParams)` $\rightarrow$ Output: `DailyProgressRecord` — Builds a schemaVersion 2 DailyProgressRecord storing independent targets, completed amounts,
-  - `upsertDailyProgressRecord` **[Function | L354-L391]** · Inputs: `(records: DailyProgressRecord[], incoming: DailyProgressRecord)` $\rightarrow$ Output: `DailyProgressRecord[]` — Inserts or updates a DailyProgressRecord without creating duplicate records for the same date.
-  - `removeDailyProgressRecord` **[Function | L396-L408]** · Inputs: `(records: DailyProgressRecord[], recordId: string, dateIso: string)` $\rightarrow$ Output: `DailyProgressRecord[]` — Removes a DailyProgressRecord by ID or normalized date without touching other dates.
-  - `hasNewerProgressRecords` **[Function | L413-L423]** · Inputs: `(records: DailyProgressRecord[], dateIso: string)` $\rightarrow$ Output: `boolean` — Returns true if the student has any progress record strictly newer than the given date.
-  - `extractUnifiedTracks` **[Function | L429-L533]** · Inputs: `(record: DailyProgressRecord)` $\rightarrow$ Output: `UnifiedTrackingTracks` — Extracts normalized UnifiedTrackingTracks from either a v2 or legacy v1 DailyProgressRecord.
-  - `normalizeDailyProgressRecord` **[Function | L539-L549]** · Inputs: `(record: DailyProgressRecord)` $\rightarrow$ Output: `DailyProgressRecord` — Normalizes any DailyProgressRecord (v1 or v2) to expose canonical date and `tracks`
+  - `buildVerseRangeRefFromBlock` **[Function | L77-L98]** · Inputs: `(block: QuranBlock)` $\rightarrow$ Output: `VerseRangeRef` — Builds a canonical VerseRangeRef from a QuranBlock using physical Mushaf line counting
+  - `BuildUnifiedRecordParams` **[Type/Interface | L100-L140]**
+  - `buildUnifiedDailyProgressRecord` **[Function | L151-L351]** · Inputs: `(params: BuildUnifiedRecordParams)` $\rightarrow$ Output: `DailyProgressRecord` — Builds a schemaVersion 2 DailyProgressRecord storing independent targets, completed amounts,
+  - `upsertDailyProgressRecord` **[Function | L356-L393]** · Inputs: `(records: DailyProgressRecord[], incoming: DailyProgressRecord)` $\rightarrow$ Output: `DailyProgressRecord[]` — Inserts or updates a DailyProgressRecord without creating duplicate records for the same date.
+  - `removeDailyProgressRecord` **[Function | L398-L410]** · Inputs: `(records: DailyProgressRecord[], recordId: string, dateIso: string)` $\rightarrow$ Output: `DailyProgressRecord[]` — Removes a DailyProgressRecord by ID or normalized date without touching other dates.
+  - `hasNewerProgressRecords` **[Function | L415-L425]** · Inputs: `(records: DailyProgressRecord[], dateIso: string)` $\rightarrow$ Output: `boolean` — Returns true if the student has any progress record strictly newer than the given date.
+  - `extractUnifiedTracks` **[Function | L431-L535]** · Inputs: `(record: DailyProgressRecord)` $\rightarrow$ Output: `UnifiedTrackingTracks` — Extracts normalized UnifiedTrackingTracks from either a v2 or legacy v1 DailyProgressRecord.
+  - `normalizeDailyProgressRecord` **[Function | L541-L551]** · Inputs: `(record: DailyProgressRecord)` $\rightarrow$ Output: `DailyProgressRecord` — Normalizes any DailyProgressRecord (v1 or v2) to expose canonical date and `tracks`
 
 ## النطاق: `Core/QuranData`
 
-### `src/data/quranBlocks.ts` — `[⚠️ REVIEW_SIZE: 903 lines > 300]`
+### `src/data/quranBlocks.ts` — `[⚠️ REVIEW_SIZE: 955 lines > 300]`
 - **المسؤولية:** Standard Ajza' (30 Parts) of the Holy Quran
-- **الصادرات والدوال (10):**
+- **الصادرات والدوال (11):**
   - `QURAN_AJZAA` **[Const | L8-L399]** — Standard Ajza' (30 Parts) of the Holy Quran
   - `ALL_HALF_JUZ_BLOCKS` **[Const | L406-L553]** — Common Half-Juz Blocks (أنصاف الأجزاء - 10 أوجه لكل نصف)
   - `POPULAR_HALF_JUZ_BLOCKS` **[Const | L555-L555]**
   - `ALL_AHZAB_BLOCKS` **[Const | L560-L573]** — Standard 60 Ahzab (الأحزاب الستون)
-  - `formatBackwardBlock` **[Function | L578-L656]** · Inputs: `(block: QuranBlock)` $\rightarrow$ Output: `QuranBlock` — Helper to format block titles in backward/descending mode (from An-Nas upwards to Al-Fatihah)
-  - `getQuranBlocksByTrack` **[Function | L663-L704]** · Inputs: `(trackType: 'juz' | 'half_juz' | 'hizb' | 'rub', direction: 'forward' | 'backward')` $\rightarrow$ Output: `QuranBlock[]` — Helper to fetch blocks by track type with direction awareness:
-  - `getBlockById` **[Function | L709-L715]** · Inputs: `(blockId: string)` $\rightarrow$ Output: `QuranBlock | undefined` — Find block by ID across all Quran blocks
-  - `getBlocksCoveredByRange` **[Function | L723-L758]** · Inputs: `(fromSurah: number, fromAyah: number, toSurah: number, toAyah: number, direction: 'forward' | 'backward', trackType: 'juz' | 'half_juz' | 'hizb' | 'rub')` $\rightarrow$ Output: `QuranBlock[]` — Automatically discovers all Quran review blocks (Half-Juz / Ahzab) that have been
-  - `findBlockContainingAyah` **[Function | L764-L823]** · Inputs: `(surah: number, ayah: number, trackType: 'juz' | 'half_juz' | 'hizb' | 'rub', direction: 'forward' | 'backward')` $\rightarrow$ Output: `{ block: QuranBlock; index: number } | undefined` — Finds which Quran block contains a specific (surah, ayah) given a track type and direction.
-  - `resolveCumulativeReviewStatus` **[Function | L841-L901]** · Inputs: `(plan: { cumulativeStartSurah?: number; cumulativeStartAyah?: number; cumulativeCurrentEndSurah?:)` $\rightarrow$ Output: `{ currentCumulativeBlock: QuranBlock; currentCumulativeBlockId: string; currentCumulativeB` — Resolves the student's exact cumulative block and all unlocked review blocks.
+  - `getDirectionalBlockBounds` **[Function | L580-L618]** · Inputs: `(block: Pick<QuranBlock, 'startSurah' | 'startAyah' | 'endSurah' | 'endAyah'>, direction: 'forward' | 'backward')` $\rightarrow$ Output: `{ startSurah: number; startAyah: number; endSurah: number; endAyah: number }` — Resolves the directional start and end (Surah, Ayah) for a QuranBlock
+  - `formatBackwardBlock` **[Function | L623-L708]** · Inputs: `(block: QuranBlock)` $\rightarrow$ Output: `QuranBlock` — Helper to format block titles and verse bounds in backward/descending mode (from An-Nas upwards to Al-Fatihah)
+  - `getQuranBlocksByTrack` **[Function | L715-L756]** · Inputs: `(trackType: 'juz' | 'half_juz' | 'hizb' | 'rub', direction: 'forward' | 'backward')` $\rightarrow$ Output: `QuranBlock[]` — Helper to fetch blocks by track type with direction awareness:
+  - `getBlockById` **[Function | L761-L767]** · Inputs: `(blockId: string)` $\rightarrow$ Output: `QuranBlock | undefined` — Find block by ID across all Quran blocks
+  - `getBlocksCoveredByRange` **[Function | L775-L810]** · Inputs: `(fromSurah: number, fromAyah: number, toSurah: number, toAyah: number, direction: 'forward' | 'backward', trackType: 'juz' | 'half_juz' | 'hizb' | 'rub')` $\rightarrow$ Output: `QuranBlock[]` — Automatically discovers all Quran review blocks (Half-Juz / Ahzab) that have been
+  - `findBlockContainingAyah` **[Function | L816-L875]** · Inputs: `(surah: number, ayah: number, trackType: 'juz' | 'half_juz' | 'hizb' | 'rub', direction: 'forward' | 'backward')` $\rightarrow$ Output: `{ block: QuranBlock; index: number } | undefined` — Finds which Quran block contains a specific (surah, ayah) given a track type and direction.
+  - `resolveCumulativeReviewStatus` **[Function | L893-L953]** · Inputs: `(plan: { cumulativeStartSurah?: number; cumulativeStartAyah?: number; cumulativeCurrentEndSurah?:)` $\rightarrow$ Output: `{ currentCumulativeBlock: QuranBlock; currentCumulativeBlockId: string; currentCumulativeB` — Resolves the student's exact cumulative block and all unlocked review blocks.
 
 ### `src/data/quranLayout.ts` — `(47 lines)`
 - **المسؤولية:** Quran Physical Layout Data & Coordinates
@@ -2206,11 +2322,38 @@
 
 ## النطاق: `Features/Reports`
 
-### `src/features/reports/components/StudentFollowupSheetView.tsx` — `[⚠️ REVIEW_SIZE: 849 lines > 300]`
+### `src/features/reports/components/BulkFollowupSheetsPdfModal.tsx` — `[⚠️ REVIEW_SIZE: 506 lines > 300]`
+- **المسؤولية:** نافذة اختيار وتحميل كشوف متابعة الطلاب (PDF / HTML منسق متعدد الصفحات)
+- **الصادرات والدوال (2):**
+  - `BulkFollowupSheetsPdfModalProps` **[Type/Interface | L41-L56]**
+  - `BulkFollowupSheetsPdfModal` **[Component | L58-L505]** · Inputs: `({
+  isOpen,
+  onClose,
+  students,
+  circles,
+  attendanceRecords,
+  activeCycle,
+  activeCycleWeeks,
+  holidays,
+  archive,
+  trackingYear,
+  trackingMonth,
+  academicMonthStartDate,
+  customCircleTracks,
+  defaultSelectedCircleId = 'all',
+}: any)` $\rightarrow$ Output: `JSX.Element`
+
+### `src/features/reports/components/StudentFollowupSheetView.tsx` — `[⚠️ REVIEW_SIZE: 1504 lines > 300]`
 - **المسؤولية:** واجهة عرض وطباعة "كشف متابعة الطالب" الرسمي المطابق لنموذج مجمع البراء بن مالك القرآني،
-- **الصادرات والدوال (4):**
-  - `StudentFollowupSheetViewProps` **[Type/Interface | L39-L52]**
-  - `StudentFollowupSheetView` **[Component | L109-L637]** · Inputs: `({
+- **الصادرات والدوال (9):**
+  - `StudentFollowupSheetViewProps` **[Type/Interface | L44-L60]**
+  - `openFollowupSheetsPrintHtmlWindow` **[Function | L119-L293]** · Inputs: `(sheetsHtmlPages: string[], docTitle: string, bannerText: any)` $\rightarrow$ Output: `auto` — فتح نافذة HTML منسقة بنفس تنسيق الكشف الرسمي تماماً (كشف واحد أو عدة كشوف كل كشف في صفحة مستقلة)
+  - `StudentFollowupSheetPaperProps` **[Type/Interface | L295-L298]**
+  - `StudentFollowupSheetPaper` **[Component | L303-L581]** · Inputs: `({
+  sheet,
+  sheetRef,
+}: any)` $\rightarrow$ Output: `JSX.Element` — ورقة الكشف الرسمية القابلة لإعادة الاستخدام سواء للعرض المباشر أو للتوليد المتعدد (PDF / HTML)
+  - `StudentFollowupSheetView` **[Component | L779-L956]** · Inputs: `({
   student,
   circleName,
   attendanceRecords,
@@ -2223,9 +2366,24 @@
   academicMonthStartDate,
   circleSettings,
   customCircleTracks,
+  onOpenBulkPdfModal,
+  hideToolbar = false,
 }: any)` $\rightarrow$ Output: `JSX.Element`
-  - `ArchiveCycleFollowupSheetsBrowserProps` **[Type/Interface | L644-L649]**
-  - `ArchiveCycleFollowupSheetsBrowser` **[Component | L651-L848]** · Inputs: `({ archive, circles, allowedCircleIds = null, onBack }: any)` $\rightarrow$ Output: `JSX.Element`
+  - `StudentFollowupSheetsBrowserViewProps` **[Type/Interface | L964-L975]**
+  - `StudentFollowupSheetsBrowserView` **[Component | L977-L1245]** · Inputs: `({
+  students,
+  circles,
+  attendanceRecords,
+  activeCycle,
+  activeCycleWeeks,
+  holidays,
+  trackingYear,
+  trackingMonth,
+  academicMonthStartDate,
+  customCircleTracks,
+}: any)` $\rightarrow$ Output: `JSX.Element`
+  - `ArchiveCycleFollowupSheetsBrowserProps` **[Type/Interface | L1252-L1257]**
+  - `ArchiveCycleFollowupSheetsBrowser` **[Component | L1259-L1503]** · Inputs: `({ archive, circles, allowedCircleIds = null, onBack }: any)` $\rightarrow$ Output: `JSX.Element`
 
 ### `src/features/reports/digital-reports/DigitalReports.tsx` — `[⚠️ REVIEW_SIZE: 2305 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
@@ -2274,7 +2432,7 @@
   - `loadHtml2CanvasLazy` **[Function | L311-L314]** · Inputs: `()` $\rightarrow$ Output: `auto` — Dynamically loads `html2canvas` on demand for image/snapshot generation.
   - `loadJsPdfLazy` **[Function | L319-L325]** · Inputs: `()` $\rightarrow$ Output: `auto` — Dynamically loads `jsPDF` and `jspdf-autotable` on demand.
 
-### `src/features/reports/index.ts` — `(15 lines)`
+### `src/features/reports/index.ts` — `(16 lines)`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات (Exports):** *(ملف تنفيذي داخلي بدون صادرات مباشرة)*
 
@@ -2297,14 +2455,14 @@
   - `evaluateCustomStudentReport` **[Function | L761-L1304]** · Inputs: `(params: { students: Student[]; circles: Circle[]; teachers: Teacher[]; attendanceRecords: Attendan)` $\rightarrow$ Output: `CustomStudentReportDataset` — الدالة الرئيسية لحساب بيانات التقرير المخصص للطلاب (التقرير الإحصائي الثالث).
   - `formatCustomStudentReportText` **[Function | L1309-L1440]** · Inputs: `(dataset: CustomStudentReportDataset, config: CustomStudentReportConfig)` $\rightarrow$ Output: `string` — توليد نص التقرير الإحصائي الثالث القابل للنسخ أو المشاركة عبر الواتساب.
 
-### `src/features/reports/metrics/studentFollowupSheetEngine.ts` — `[⚠️ REVIEW_SIZE: 671 lines > 300]`
+### `src/features/reports/metrics/studentFollowupSheetEngine.ts` — `[⚠️ REVIEW_SIZE: 757 lines > 300]`
 - **المسؤولية:** محرك كشف متابعة الطالب الرسمي (لدورة نشطة أو دورة مؤرشفة):
 - **الصادرات والدوال (5):**
-  - `FollowupDayRow` **[Type/Interface | L48-L67]**
-  - `FollowupWeekBlock` **[Type/Interface | L69-L77]**
-  - `StudentFollowupSheetData` **[Type/Interface | L79-L92]**
-  - `BuildStudentFollowupSheetInput` **[Type/Interface | L94-L107]**
-  - `buildStudentFollowupSheetData` **[Function | L332-L670]** · Inputs: `(input: BuildStudentFollowupSheetInput)` $\rightarrow$ Output: `StudentFollowupSheetData` — Builds the complete Student Follow-up Sheet Data (كشف متابعة الطالب)
+  - `FollowupDayRow` **[Type/Interface | L49-L68]**
+  - `FollowupWeekBlock` **[Type/Interface | L70-L78]**
+  - `StudentFollowupSheetData` **[Type/Interface | L80-L93]**
+  - `BuildStudentFollowupSheetInput` **[Type/Interface | L95-L108]**
+  - `buildStudentFollowupSheetData` **[Function | L350-L756]** · Inputs: `(input: BuildStudentFollowupSheetInput)` $\rightarrow$ Output: `StudentFollowupSheetData` — Builds the complete Student Follow-up Sheet Data (كشف متابعة الطالب)
 
 ### `src/features/reports/metrics/studentReportMetrics.ts` — `(286 lines)`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
@@ -2578,11 +2736,11 @@
 
 ## النطاق: `Features/Students`
 
-### `src/features/students/components/CurriculumQuickSetupView.tsx` — `[⚠️ REVIEW_SIZE: 308 lines > 300]`
+### `src/features/students/components/CurriculumQuickSetupView.tsx` — `[⚠️ REVIEW_SIZE: 330 lines > 300]`
 - **المسؤولية:** شاشة الاختصار السريع لـ "إعداد المقررات" للطلبة مع التنقل الفوري بين الطلاب بالأسهم (يمين / يسار).
 - **الصادرات والدوال (2):**
   - `CurriculumQuickSetupViewProps` **[Type/Interface | L22-L31]**
-  - `CurriculumQuickSetupView` **[Component | L61-L307]** · Inputs: `({
+  - `CurriculumQuickSetupView` **[Component | L61-L329]** · Inputs: `({
   students,
   circles,
   selectedCircle = null,
@@ -2738,11 +2896,11 @@
 
 ## النطاق: `Features/Tracking`
 
-### `src/features/tracking/components/CumulativeTrackCard.tsx` — `[⚠️ REVIEW_SIZE: 361 lines > 300]`
+### `src/features/tracking/components/CumulativeTrackCard.tsx` — `[⚠️ REVIEW_SIZE: 460 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (2):**
-  - `CumulativeTrackCardProps` **[Type/Interface | L17-L40]**
-  - `CumulativeTrackCard` **[Component | L42-L360]** · Inputs: `({
+  - `CumulativeTrackCardProps` **[Type/Interface | L17-L44]**
+  - `CumulativeTrackCard` **[Component | L46-L459]** · Inputs: `({
   studentPlan,
   cumApproved,
   setCumApproved,
@@ -2751,6 +2909,10 @@
   cumMistakes,
   setCumMistakes,
   currentCumulativeSegment,
+  plannedEndAyah,
+  quickEndAyah,
+  onStepEndAyah,
+  onResetQuickEndAyah,
   currentCumulativeBlockName,
   manualCumStartSurah,
   setManualCumStartSurah,
@@ -2767,11 +2929,11 @@
   onRestoreAuto,
 }: CumulativeTrackCardProps)` $\rightarrow$ Output: `auto`
 
-### `src/features/tracking/components/MemorizationTrackCard.tsx` — `[⚠️ REVIEW_SIZE: 381 lines > 300]`
+### `src/features/tracking/components/MemorizationTrackCard.tsx` — `[⚠️ REVIEW_SIZE: 482 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (2):**
-  - `MemorizationTrackCardProps` **[Type/Interface | L16-L38]**
-  - `MemorizationTrackCard` **[Component | L40-L380]** · Inputs: `({
+  - `MemorizationTrackCardProps` **[Type/Interface | L16-L42]**
+  - `MemorizationTrackCard` **[Component | L44-L481]** · Inputs: `({
   studentPlan,
   isMemEnabled,
   memApproved,
@@ -2781,6 +2943,10 @@
   memMistakes,
   setMemMistakes,
   currentMemorizationSegment,
+  plannedEndAyah,
+  quickEndAyah,
+  onStepEndAyah,
+  onResetQuickEndAyah,
   manualStartSurah,
   setManualStartSurah,
   manualStartAyah,
@@ -2846,11 +3012,11 @@
   onCloseMushafModal,
 }: SessionOverlaysProps)` $\rightarrow$ Output: `auto`
 
-### `src/features/tracking/components/SmartTrackingFooter.tsx` — `(269 lines)`
+### `src/features/tracking/components/SmartTrackingFooter.tsx` — `(272 lines)`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (2):**
   - `SmartTrackingFooterProps` **[Type/Interface | L13-L39]**
-  - `SmartTrackingFooter` **[Component | L41-L268]** · Inputs: `({
+  - `SmartTrackingFooter` **[Component | L41-L271]** · Inputs: `({
   recordForSelectedDate,
   isEditingSession,
   setIsEditingSession,
@@ -2890,10 +3056,10 @@
   isReadOnlyArchive = false,
 }: SmartTrackingHeaderProps)` $\rightarrow$ Output: `auto`
 
-### `src/features/tracking/components/StudentProfileBanner.tsx` — `[⚠️ REVIEW_SIZE: 494 lines > 300]`
+### `src/features/tracking/components/StudentProfileBanner.tsx` — `[⚠️ REVIEW_SIZE: 508 lines > 300]`
 - **المسؤولية:** بطاقة بيانات الطالب ومؤشرات المسار ومحدد الأسبوع الأكاديمي والتقويم المنبثق.
 - **الصادرات والدوال (1):**
-  - `StudentProfileBanner` **[Component | L61-L493]** · Inputs: `({
+  - `StudentProfileBanner` **[Component | L64-L507]** · Inputs: `({
   student,
   studentPlan,
   trackInfo,
@@ -2926,12 +3092,13 @@
   onGoToNewerDate,
   onGoToTodayDate,
   onExitEditMode,
+  holidays = [],
 }: StudentProfileBannerProps)` $\rightarrow$ Output: `auto`
 
-### `src/features/tracking/hooks/useSmartTrackingSession.ts` — `[⚠️ REVIEW_SIZE: 1292 lines > 300]`
+### `src/features/tracking/hooks/useSmartTrackingSession.ts` — `[⚠️ REVIEW_SIZE: 1517 lines > 300]`
 - **المسؤولية:** الخطاف الرئيسي لإدارة حالة ومنطق جلسة الرصد الذكي (الحفظ، التراكمي، المراجعة، التقويم، الاعتماد، والتعديل).
 - **الصادرات والدوال (1):**
-  - `useSmartTrackingSession` **[Hook | L60-L1291]** · Inputs: `({
+  - `useSmartTrackingSession` **[Hook | L65-L1516]** · Inputs: `({
   student,
   studentsList = [],
   onChangeStudent,
@@ -2949,29 +3116,32 @@
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات (Exports):** *(ملف تنفيذي داخلي بدون صادرات مباشرة)*
 
-### `src/features/tracking/services/smartTrackingService.ts` — `[⚠️ REVIEW_SIZE: 795 lines > 300]`
+### `src/features/tracking/services/smartTrackingService.ts` — `[⚠️ REVIEW_SIZE: 898 lines > 300]`
 - **المسؤولية:** خدمات نقية لحساب وبناء سجلات جلسة الرصد الذكي وتحديث بيانات الطالب والحضور
-- **الصادرات والدوال (15):**
-  - `GREGORIAN_MONTHS` **[Const | L40-L43]**
-  - `ARABIC_DAYS_FULL` **[Const | L45-L45]**
-  - `ARABIC_DAYS_SHORT` **[Const | L46-L46]**
-  - `formatLocalDateIso` **[Function | L48-L50]** · Inputs: `(d: Date)` $\rightarrow$ Output: `string`
-  - `getDisplayDateInfo` **[Function | L52-L83]** · Inputs: `(dateInput: string | Date | undefined)` $\rightarrow$ Output: `DisplayDateInfo`
-  - `resolveTrackBadgeInfo` **[Function | L85-L166]** · Inputs: `(studentPlan: StudentSmartPlan, circleTracks: TrackDefinition[])` $\rightarrow$ Output: `TrackBadgeInfo`
-  - `resolveEffectiveLinesTarget` **[Function | L168-L190]** · Inputs: `(studentPlan: StudentSmartPlan, circleTracks: TrackDefinition[], circleSettings: CircleTrackingSettings)` $\rightarrow$ Output: `number`
-  - `buildCompactCumulativeText` **[Function | L192-L203]** · Inputs: `(segment: CurriculumSegment)` $\rightarrow$ Output: `string`
-  - `computeWeeklyConsolidatedReview` **[Function | L205-L257]** · Inputs: `(isOffDay: boolean, records: DailyProgressRecord[], selectedDateObj: Date, rawDayOfWeek: number, workingDays: number)` $\rightarrow$ Output: `auto`
-  - `buildAutoAttendanceRecord` **[Function | L384-L425]** · Inputs: `(attendanceRecordsList: AttendanceRecord[], studentId: string, selectedDateIso: string, attendanceStatus: AttendanceSessionStatus, curYear: number, curMonth: number, nowIso: string, cycleContext: { cycleId?: string; cycleWeekNum?: number })` $\rightarrow$ Output: `{ newAttRecord: AttendanceRecord; nextList: AttendanceRecord[] }`
-  - `ApproveSessionParams` **[Type/Interface | L427-L463]**
-  - `buildApprovedSessionPayload` **[Function | L465-L575]** · Inputs: `(params: ApproveSessionParams)` $\rightarrow$ Output: `auto`
-  - `EditSessionParams` **[Type/Interface | L577-L606]**
-  - `buildEditedSessionPayload` **[Function | L608-L729]** · Inputs: `(params: EditSessionParams)` $\rightarrow$ Output: `auto`
-  - `buildDeletedSessionPayload` **[Function | L731-L794]** · Inputs: `(student: Student, recordForSelectedDate: DailyProgressRecord, selectedDateIso: string, selectedWeekNum: number, year: number, month: number, now: Date)` $\rightarrow$ Output: `Student`
+- **الصادرات والدوال (18):**
+  - `GREGORIAN_MONTHS` **[Const | L41-L44]**
+  - `ARABIC_DAYS_FULL` **[Const | L46-L46]**
+  - `ARABIC_DAYS_SHORT` **[Const | L47-L47]**
+  - `formatLocalDateIso` **[Function | L49-L51]** · Inputs: `(d: Date)` $\rightarrow$ Output: `string`
+  - `isSmartTrackingOffDate` **[Function | L56-L68]** · Inputs: `(dateIso: string, holidays: HolidayEntry[], circleId: string)` $\rightarrow$ Output: `boolean` — Returns true if the given date (YYYY-MM-DD) is a weekend (Friday/Saturday) or a cycle/global holiday.
+  - `resolveNearestWorkingDateIso` **[Function | L74-L104]** · Inputs: `(dateIso: string, holidays: HolidayEntry[], circleId: string)` $\rightarrow$ Output: `string` — Snaps a date (YYYY-MM-DD) to the nearest valid working day (skipping Fridays, Saturdays, and cycle holidays).
+  - `stepWorkingDateIso` **[Function | L110-L141]** · Inputs: `(fromDateIso: string, direction: -1 | 1, holidays: HolidayEntry[], circleId: string)` $\rightarrow$ Output: `string` — Steps backward (-1) or forward (+1) from `fromDateIso` to the next working day,
+  - `getDisplayDateInfo` **[Function | L143-L174]** · Inputs: `(dateInput: string | Date | undefined)` $\rightarrow$ Output: `DisplayDateInfo`
+  - `resolveTrackBadgeInfo` **[Function | L176-L257]** · Inputs: `(studentPlan: StudentSmartPlan, circleTracks: TrackDefinition[])` $\rightarrow$ Output: `TrackBadgeInfo`
+  - `resolveEffectiveLinesTarget` **[Function | L259-L281]** · Inputs: `(studentPlan: StudentSmartPlan, circleTracks: TrackDefinition[], circleSettings: CircleTrackingSettings)` $\rightarrow$ Output: `number`
+  - `buildCompactCumulativeText` **[Function | L283-L294]** · Inputs: `(segment: CurriculumSegment)` $\rightarrow$ Output: `string`
+  - `computeWeeklyConsolidatedReview` **[Function | L296-L348]** · Inputs: `(isOffDay: boolean, records: DailyProgressRecord[], selectedDateObj: Date, rawDayOfWeek: number, workingDays: number)` $\rightarrow$ Output: `auto`
+  - `buildAutoAttendanceRecord` **[Function | L475-L516]** · Inputs: `(attendanceRecordsList: AttendanceRecord[], studentId: string, selectedDateIso: string, attendanceStatus: AttendanceSessionStatus, curYear: number, curMonth: number, nowIso: string, cycleContext: { cycleId?: string; cycleWeekNum?: number })` $\rightarrow$ Output: `{ newAttRecord: AttendanceRecord; nextList: AttendanceRecord[] }`
+  - `ApproveSessionParams` **[Type/Interface | L518-L554]**
+  - `buildApprovedSessionPayload` **[Function | L556-L678]** · Inputs: `(params: ApproveSessionParams)` $\rightarrow$ Output: `auto`
+  - `EditSessionParams` **[Type/Interface | L680-L709]**
+  - `buildEditedSessionPayload` **[Function | L711-L832]** · Inputs: `(params: EditSessionParams)` $\rightarrow$ Output: `auto`
+  - `buildDeletedSessionPayload` **[Function | L834-L897]** · Inputs: `(student: Student, recordForSelectedDate: DailyProgressRecord, selectedDateIso: string, selectedWeekNum: number, year: number, month: number, now: Date)` $\rightarrow$ Output: `Student`
 
-### `src/features/tracking/SmartTrackingSession.tsx` — `[⚠️ REVIEW_SIZE: 330 lines > 300]`
+### `src/features/tracking/SmartTrackingSession.tsx` — `[⚠️ REVIEW_SIZE: 342 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (1):**
-  - `SmartTrackingSession` **[Component | L15-L329]** · Inputs: `(props: SmartTrackingSessionProps)` $\rightarrow$ Output: `auto`
+  - `SmartTrackingSession` **[Component | L15-L341]** · Inputs: `(props: SmartTrackingSessionProps)` $\rightarrow$ Output: `auto`
 
 ### `src/features/tracking/types.ts` — `(63 lines)`
 - **المسؤولية:** أنواع وواجهات جلسة الرصد الذكي (SmartTrackingSession) دون أي تغيير في عقود البيانات.
@@ -3046,11 +3216,11 @@
   - `PermissionsConfig` **[Type/Interface | L4-L7]**
   - `usePermissions` **[Hook | L9-L42]** · Inputs: `()` $\rightarrow$ Output: `auto`
 
-### `src/hooks/usePrivacyMode.ts` — `(142 lines)`
+### `src/hooks/usePrivacyMode.ts` — `(145 lines)`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (2):**
-  - `updatePrivacySettingsInFirestore` **[Function | L14-L40]** · Inputs: `(settings: { enabled?: boolean; password?: string; duration?: string; })` $\rightarrow$ Output: `auto`
-  - `usePrivacyMode` **[Hook | L42-L141]** · Inputs: `()` $\rightarrow$ Output: `auto`
+  - `updatePrivacySettingsInFirestore` **[Function | L15-L42]** · Inputs: `(settings: { enabled?: boolean; password?: string; duration?: string; })` $\rightarrow$ Output: `auto`
+  - `usePrivacyMode` **[Hook | L44-L144]** · Inputs: `()` $\rightarrow$ Output: `auto`
 
 ### `src/hooks/usePrograms.ts` — `(140 lines)`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
@@ -3162,7 +3332,7 @@
 - **الصادرات والدوال (1):**
   - `apiFetch` **[Function | L9-L119]** · Inputs: `(input: RequestInfo | URL, init: RequestInit)` $\rightarrow$ Output: `Promise<Response>` — 🔒 Safe Network Client wrapper to avoid altering read-only browser properties.
 
-### `src/utils/complexManager.ts` — `[⚠️ REVIEW_SIZE: 1009 lines > 300]`
+### `src/utils/complexManager.ts` — `[⚠️ REVIEW_SIZE: 1063 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (24):**
   - `DEFAULT_PLAN_FEATURES` **[Const | L12-L37]**
@@ -3180,15 +3350,15 @@
   - `isComplexActive` **[Function | L244-L248]** · Inputs: `()` $\rightarrow$ Output: `boolean` — Determines whether the complex has been properly activated with a unique code.
   - `generateUniqueComplexCode` **[Function | L253-L272]** · Inputs: `(prefix: string)` $\rightarrow$ Output: `string` — Generates an unbreakable, cryptographically unique collision-proof code for the complex.
   - `clearLocalComplexData` **[Function | L278-L315]** · Inputs: `()` $\rightarrow$ Output: `Promise<void>` — Wipes all local database collection files on the local server and cleans browser storage,
-  - `submitComplexRegistrationRequest` **[Function | L320-L416]** · Inputs: `(req: ComplexRegistrationRequest)` $\rightarrow$ Output: `Promise<{ complexId: string }>` — Submits a new complex registration request to Firebase with status: 'pending_approval'.
-  - `listenToComplexStatus` **[Function | L421-L484]** · Inputs: `(complexId: string, onUpdate: (complex: ComplexInfo) => void)` $\rightarrow$ Output: `() => void` — Listens for real-time changes to the complex's status (approvals, feature toggles, suspensions).
-  - `activateComplex` **[Function | L489-L589]** · Inputs: `(code: string, siteName: string, options: { plan?: ComplexPlanTier; features?: ComplexFeatures; subscriptionExpiresAt?: string; })` $\rightarrow$ Output: `Promise<{ success: boolean; complexInfo: ComplexInfo }>` — Activates the site directly with a code and metadata.
-  - `verifyAndConnectExistingComplex` **[Function | L594-L717]** · Inputs: `(code: string)` $\rightarrow$ Output: `Promise<{ success: boolean; name?: string; status?: string }>` — Verifies an existing complex code in Firebase and connects this device to it.
-  - `checkComplexExists` **[Function | L722-L769]** · Inputs: `(code: string)` $\rightarrow$ Output: `Promise<{ success: boolean; name: string; status: string; plan?: string; supervisorName?: ` — Checks if a complex exists and is active without immediately linking this device.
-  - `verifyAndConnectWithAccessCode` **[Function | L774-L806]** · Inputs: `(complexCode: string, accessCode: string)` $\rightarrow$ Output: `Promise<{ success: boolean; name: string; status: string }>` — Connects this device to an existing complex ONLY AFTER validating the Supervisor's One-Time Access Code.
-  - `unlinkComplex` **[Function | L811-L852]** · Inputs: `()` $\rightarrow$ Output: `Promise<void>` — Disconnects / unlinks the current device from the complex and resets activation.
-  - `syncComplexInfoFromServer` **[Function | L857-L955]** · Inputs: `()` $\rightarrow$ Output: `Promise<string | null>` — Initializes and synchronizes complex ID on application bootstrap.
-  - `syncComplexStats` **[Function | L963-L1008]** · Inputs: `(complexId: string)` $\rightarrow$ Output: `Promise<{ studentsCount: number; teachersCount: number; circlesCount: number; supervisorsC` — Highly scalable stats synchronizer:
+  - `submitComplexRegistrationRequest` **[Function | L320-L427]** · Inputs: `(req: ComplexRegistrationRequest)` $\rightarrow$ Output: `Promise<{ complexId: string; status: 'active' | 'pending_approval' }>` — Submits a new complex registration request to Firebase with status: 'pending_approval'.
+  - `listenToComplexStatus` **[Function | L432-L495]** · Inputs: `(complexId: string, onUpdate: (complex: ComplexInfo) => void)` $\rightarrow$ Output: `() => void` — Listens for real-time changes to the complex's status (approvals, feature toggles, suspensions).
+  - `activateComplex` **[Function | L500-L600]** · Inputs: `(code: string, siteName: string, options: { plan?: ComplexPlanTier; features?: ComplexFeatures; subscriptionExpiresAt?: string; })` $\rightarrow$ Output: `Promise<{ success: boolean; complexInfo: ComplexInfo }>` — Activates the site directly with a code and metadata.
+  - `verifyAndConnectExistingComplex` **[Function | L605-L744]** · Inputs: `(code: string)` $\rightarrow$ Output: `Promise<{ success: boolean; name?: string; status?: string }>` — Verifies an existing complex code and connects this device to it directly (local-first when CLOUD_SYNC_ENABLED is false).
+  - `checkComplexExists` **[Function | L749-L814]** · Inputs: `(code: string)` $\rightarrow$ Output: `Promise<{ success: boolean; name: string; status: string; plan?: string; supervisorName?: ` — Checks if a complex exists and is active. In local mode (!CLOUD_SYNC_ENABLED), resolves directly from local server/storage.
+  - `verifyAndConnectWithAccessCode` **[Function | L819-L860]** · Inputs: `(complexCode: string, accessCode: string)` $\rightarrow$ Output: `Promise<{ success: boolean; name: string; status: string }>` — Connects this device to an existing complex. When CLOUD_SYNC_ENABLED is false, connects directly without requiring an access code.
+  - `unlinkComplex` **[Function | L865-L906]** · Inputs: `()` $\rightarrow$ Output: `Promise<void>` — Disconnects / unlinks the current device from the complex and resets activation.
+  - `syncComplexInfoFromServer` **[Function | L911-L1009]** · Inputs: `()` $\rightarrow$ Output: `Promise<string | null>` — Initializes and synchronizes complex ID on application bootstrap.
+  - `syncComplexStats` **[Function | L1017-L1062]** · Inputs: `(complexId: string)` $\rightarrow$ Output: `Promise<{ studentsCount: number; teachersCount: number; circlesCount: number; supervisorsC` — Highly scalable stats synchronizer:
 
 ### `src/utils/date.ts` — `(22 lines)`
 - **المسؤولية:** Compatibility Facade for `src/utils/date.ts` -> `src/core/engines/calendar`
@@ -3241,13 +3411,15 @@
   - `recordHeartbeatSuccess` **[Function | L69-L73]** · Inputs: `()` $\rightarrow$ Output: `void` — Records a fresh successful heartbeat timestamp
   - `verifyAppVersionAndHeartbeat` **[Function | L78-L179]** · Inputs: `()` $\rightarrow$ Output: `Promise<VersionCheckResult>` — Performs full version verification and heartbeat checking against Firebase & Server/GitHub
 
-### `src/utils/webPushClient.ts` — `(222 lines)`
-- **المسؤولية:** أداة العميل لتسجيل اشتراك Web Push ومزامنة حالة كتم إشعارات الجوال في الخلفية.
-- **الصادرات والدوال (7):**
+### `src/utils/webPushClient.ts` — `(265 lines)`
+- **المسؤولية:** أداة العميل لتسجيل اشتراك Web Push ومزامنة حالة كتم إشعارات الجوال في الخلفية والعداد الأحمر على أيقونة التطبيق.
+- **الصادرات والدوال (9):**
   - `WebPushSyncStatus` **[Type/Interface | L8-L15]**
   - `WebPushSyncResult` **[Type/Interface | L17-L20]**
-  - `isIosBrowserWithoutStandalone` **[Function | L22-L31]** · Inputs: `()` $\rightarrow$ Output: `boolean`
-  - `isWebPushSupported` **[Function | L33-L41]** · Inputs: `()` $\rightarrow$ Output: `boolean`
-  - `getNotificationPermissionState` **[Function | L43-L46]** · Inputs: `()` $\rightarrow$ Output: `NotificationPermission | 'unsupported'`
-  - `syncPushSubscription` **[Function | L97-L181]** · Inputs: `(params: { userId: string; username?: string; role: 'teacher' | 'supervisor' | 'admin'; muted: bool)` $\rightarrow$ Output: `Promise<WebPushSyncResult>` — يزامن اشتراك Web Push للجهاز الحالي مع الخادم ويطلب إذن الإشعارات عند الحاجة.
-  - `setServerPushMuted` **[Function | L186-L221]** · Inputs: `(params: { userId: string; muted: boolean; })` $\rightarrow$ Output: `Promise<boolean>` — يحدّث حالة كتم إشعارات الجوال الخلفية على الخادم مباشرة عند الضغط على زر الصوت.
+  - `getOrCreatePushDeviceId` **[Function | L27-L43]** · Inputs: `()` $\rightarrow$ Output: `string` — يعيد معرّفاً فريداً للجهاز/المتصفح الحالي حتى تصل إشعارات الخلفية لجوال المستخدم حتى لو أرسل من نفس الحساب على جهاز آخر.
+  - `syncAppIconBadge` **[Function | L48-L60]** · Inputs: `(unreadCount: number)` $\rightarrow$ Output: `Promise<void>` — يحدّث الرقم الأحمر (App Icon Badge) على أيقونة التطبيق الخارجية في شاشة الآيفون والأندرويد والكمبيوتر.
+  - `isIosBrowserWithoutStandalone` **[Function | L62-L71]** · Inputs: `()` $\rightarrow$ Output: `boolean`
+  - `isWebPushSupported` **[Function | L73-L81]** · Inputs: `()` $\rightarrow$ Output: `boolean`
+  - `getNotificationPermissionState` **[Function | L83-L86]** · Inputs: `()` $\rightarrow$ Output: `NotificationPermission | 'unsupported'`
+  - `syncPushSubscription` **[Function | L137-L224]** · Inputs: `(params: { userId: string; username?: string; role: 'teacher' | 'supervisor' | 'admin'; muted: bool)` $\rightarrow$ Output: `Promise<WebPushSyncResult>` — يزامن اشتراك Web Push للجهاز الحالي مع الخادم ويطلب إذن الإشعارات عند الحاجة.
+  - `setServerPushMuted` **[Function | L229-L264]** · Inputs: `(params: { userId: string; muted: boolean; })` $\rightarrow$ Output: `Promise<boolean>` — يحدّث حالة كتم إشعارات الجوال الخلفية على الخادم مباشرة عند الضغط على زر الصوت.

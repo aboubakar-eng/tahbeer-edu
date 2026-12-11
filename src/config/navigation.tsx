@@ -22,6 +22,7 @@ import {
   Trash2,
   TrendingUp,
   Compass,
+  FileText,
 } from 'lucide-react';
 
 export const DEFAULT_CATEGORIES: SidebarCategory[] = [
@@ -36,6 +37,7 @@ export const DEFAULT_CATEGORIES: SidebarCategory[] = [
     views: [
       "students",
       "studentTracking",
+      "studentSheets",
       "curriculumSetup",
       "circleTracks",
       "manualTracking",
@@ -100,19 +102,26 @@ export const VIEWS_INFO: Record<string, ViewInfo> = {
     teacherAllowed: true,
     mobilePriority: 30,
   },
+  studentSheets: {
+    label: "كشوف الطلاب",
+    shortLabel: "كشوف الطلاب",
+    icon: <FileText size={20} />,
+    teacherAllowed: true,
+    mobilePriority: 31,
+  },
   curriculumSetup: {
     label: "إعداد المقررات",
     shortLabel: "إعداد المقررات",
     icon: <Compass size={20} />,
     teacherAllowed: true,
-    mobilePriority: 31,
+    mobilePriority: 32,
   },
   circleTracks: {
     label: "مسارات الأهداف",
     shortLabel: "مسارات الأهداف",
     icon: <Target size={20} />,
     teacherAllowed: true,
-    mobilePriority: 32,
+    mobilePriority: 33,
   },
   manualTracking: {
     label: "المتابعة المتقدمة",

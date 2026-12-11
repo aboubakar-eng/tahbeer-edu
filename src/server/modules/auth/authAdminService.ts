@@ -120,48 +120,26 @@ export async function initiateAdminAccountSetup(params: {
   password: string;
   role?: string;
 }) {
-  const cleanUsername = params.username.trim().toLowerCase();
-  const cleanEmail = params.email.trim();
-  const cleanTeacherId = params.teacherId.trim();
-
-  if (userAccounts.has(cleanUsername)) {
-    const existing = userAccounts.get(cleanUsername);
-    if (existing && existing.teacherId !== cleanTeacherId) {
-      return { status: 400, body: { error: 'اسم المستخدم مأخوذ ومسجل مسبقاً لمستخدم آخر.' } };
-    }
-  }
-
-  for (const [, acc] of userAccounts.entries()) {
-    if (acc.email?.trim().toLowerCase() === cleanEmail.toLowerCase() && acc.teacherId !== cleanTeacherId) {
-      return { status: 400, body: { error: 'هذا البريد الإلكتروني مستخدم لحساب آخر في النظام.' } };
-    }
-  }
-
-  const otpCode = crypto.randomInt(100000, 1000000).toString();
-  const expiresAt = new Date(Date.now() + 5 * 60 * 1000).toISOString();
-
-  adminPendingSetup.set(cleanTeacherId, {
-    username: cleanUsername,
-    email: cleanEmail,
-    passwordHash: bcrypt.hashSync(params.password, 10),
-    passwordPlain: params.password,
-    otpCode,
-    expiresAt,
-    role: params.role || 'teacher'
+  const directRole: 'admin' | 'teacher' =
+    params.role === 'admin' || params.role === 'supervisor' ? 'admin' : 'teacher';
+  const result = createUserAccountDirectly({
+    teacherId: params.teacherId,
+    username: params.username,
+    email: params.email,
+    password: params.password,
+    role: directRole
   });
 
-  try {
-    await sendOtpEmail(cleanEmail, cleanUsername, otpCode);
-  } catch (mailErr) {
-    console.error('[Admin Account Setup] Failed to dispatch real OTP email:', mailErr);
+  if (result.status !== 200) {
+    return result;
   }
 
   return {
     status: 200,
     body: {
       success: true,
-      requiresOtp: true,
-      message: 'تم توليد حساب مؤقت وبث الرمز الثنائي (OTP) بنجاح للإيميل الذي تم إدخاله.'
+      requiresOtp: false,
+      message: 'تم تفعيل وإنشاء حساب الدخول للمعلم أو المشرف مباشرة بنجاح.'
     }
   };
 }

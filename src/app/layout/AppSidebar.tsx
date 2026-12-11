@@ -9,6 +9,7 @@ import {
   LogOut,
   PlusCircle,
   Settings2,
+  Sparkles,
 } from 'lucide-react';
 import { VIEWS_INFO } from '../../config/navigation';
 import { SidebarCategory } from '../../types';
@@ -33,6 +34,7 @@ export interface AppSidebarProps {
   isSidebarCollapsed: boolean;
   toggleSidebar: () => void;
   isViewAllowed: (viewId: string) => boolean;
+  onReplayReleaseTour?: () => void;
   onLogout: () => void;
 }
 
@@ -53,6 +55,7 @@ export function AppSidebar({
   isSidebarCollapsed,
   toggleSidebar,
   isViewAllowed,
+  onReplayReleaseTour,
   onLogout,
 }: AppSidebarProps) {
   const complexPlan =
@@ -180,6 +183,7 @@ export function AppSidebar({
                           return (
                             <NavItem
                               key={viewId}
+                              dataTour={`sidebar-nav-${viewId}`}
                               icon={info.icon}
                               label={info.label}
                               active={currentView === viewId}
@@ -226,6 +230,20 @@ export function AppSidebar({
         <div className="mt-auto pt-3 border-t border-slate-200/80 shrink-0">
           {isSidebarCollapsed && !isMobileMenuOpen ? (
             <div className="flex flex-col items-center gap-2">
+              {onReplayReleaseTour && (
+                <button
+                  type="button"
+                  data-testid="sidebar-replay-tour-btn"
+                  onClick={() => {
+                    setIsMobileMenuOpen(false);
+                    onReplayReleaseTour();
+                  }}
+                  className="w-10 h-10 p-2 flex items-center justify-center text-[#9E7634] hover:text-[#064E3B] bg-amber-50/80 hover:bg-amber-100/80 rounded-xl border border-[#C5A46D]/40 transition-all cursor-pointer"
+                  title="إعادة عرض جولة تحبير"
+                >
+                  <Sparkles size={17} />
+                </button>
+              )}
               <div
                 className="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center shrink-0 border border-indigo-200/60 text-sm shadow-2xs cursor-default"
                 title={`${activeUser?.fullName || 'المستخدم'} (${
@@ -244,6 +262,24 @@ export function AppSidebar({
             </div>
           ) : (
             <>
+              {onReplayReleaseTour && (
+                <button
+                  type="button"
+                  data-testid="sidebar-replay-tour-btn"
+                  onClick={() => {
+                    setIsMobileMenuOpen(false);
+                    onReplayReleaseTour();
+                  }}
+                  className="mb-2 w-full px-2.5 py-2 bg-amber-50/70 hover:bg-amber-50 border border-[#C5A46D]/40 hover:border-[#C5A46D]/70 rounded-xl text-xs font-semibold text-slate-800 flex items-center justify-between gap-2 transition-all cursor-pointer"
+                >
+                  <span className="flex items-center gap-2 min-w-0">
+                    <Sparkles size={14} className="text-[#B68B42] shrink-0" />
+                    <span className="truncate">إعادة عرض جولة تحبير</span>
+                  </span>
+                  <ChevronLeft size={14} className="text-[#9E7634] shrink-0" />
+                </button>
+              )}
+
               <div className="mb-2 px-2.5 py-1.5 bg-slate-50/90 border border-slate-200/80 rounded-xl text-[10px] flex items-center justify-between text-slate-600">
                 <span className="font-bold flex items-center gap-1">
                   <Crown size={12} className="text-amber-500 shrink-0" />
