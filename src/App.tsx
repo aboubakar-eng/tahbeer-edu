@@ -675,6 +675,13 @@ export default function App() {
     const isFreshLogin = consumeFreshLoginForWelcomeCelebration();
     const alreadySeen = hasUserSeenWelcomeReturn(activeUserKey);
     if (isWelcomeReturnCelebrationEnabled() && isFreshLogin && !alreadySeen) {
+      window.dispatchEvent(new CustomEvent('sms-tour-close-a4-preview'));
+      nav.setIsMobileMenuOpen(false);
+      nav.setIsMobileMoreOpen(false);
+      setSelectedCircle(null);
+      setSelectedStudent(null);
+      setSelectedStudentForDetails(null);
+      nav.setCurrentView('dashboard');
       isWelcomePreviewRef.current = false;
       setIsWelcomeCelebrationOpen(true);
     }
@@ -685,6 +692,12 @@ export default function App() {
     auth.isInitialSyncDone,
     auth.showMasterDashboard,
   ]);
+
+  useEffect(() => {
+    if (isWelcomeCelebrationOpen && nav.isMobileMenuOpen) {
+      nav.setIsMobileMenuOpen(false);
+    }
+  }, [isWelcomeCelebrationOpen, nav.isMobileMenuOpen, nav.setIsMobileMenuOpen]);
 
   const handleReplayReleaseTour = React.useCallback(() => {
     window.dispatchEvent(new CustomEvent('sms-tour-close-a4-preview'));

@@ -253,7 +253,10 @@ export function AppSidebar({
                 {(activeUser?.fullName || 'م').charAt(0)}
               </div>
               <button
-                onClick={onLogout}
+                onClick={() => {
+                  setIsMobileMenuOpen(false);
+                  onLogout();
+                }}
                 className="w-10 h-10 p-2 flex items-center justify-center text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-xl border border-rose-100 transition-all cursor-pointer"
                 title="تسجيل الخروج"
               >
@@ -320,7 +323,10 @@ export function AppSidebar({
                 </div>
 
                 <button
-                  onClick={onLogout}
+                  onClick={() => {
+                    setIsMobileMenuOpen(false);
+                    onLogout();
+                  }}
                   className="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-all cursor-pointer shrink-0"
                   title="تسجيل الخروج"
                 >

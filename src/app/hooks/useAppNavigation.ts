@@ -211,6 +211,11 @@ export function useAppNavigation({
   }, [currentView, activeUser, permissions]);
 
   useEffect(() => {
+    setIsMobileMenuOpen(false);
+    setIsMobileMoreOpen(false);
+  }, [activeUser?.id, activeUser?.username]);
+
+  useEffect(() => {
     if (!isViewAllowed('attendance') && circleActiveTab === 'attendance') {
       setCircleActiveTab('students');
     }

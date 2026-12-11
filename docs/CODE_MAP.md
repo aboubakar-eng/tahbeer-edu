@@ -631,10 +631,10 @@
 
 ## النطاق: `Application/Root`
 
-### `src/App.tsx` — `[⚠️ REVIEW_SIZE: 1275 lines > 300]`
+### `src/App.tsx` — `[⚠️ REVIEW_SIZE: 1288 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (1):**
-  - `App` **[Component | L50-L1274]** · Inputs: `()` $\rightarrow$ Output: `auto`
+  - `App` **[Component | L50-L1287]** · Inputs: `()` $\rightarrow$ Output: `auto`
 
 ### `src/AppComponents.tsx` — `(24 lines)`
 - **المسؤولية:** Modular component exports
@@ -1068,11 +1068,11 @@
 - **الصادرات والدوال (1):**
   - `useAppCloudSync` **[Hook | L4-L93]** · Inputs: `(isArchiveMode: any)` $\rightarrow$ Output: `auto`
 
-### `src/app/hooks/useAppNavigation.ts` — `[⚠️ REVIEW_SIZE: 448 lines > 300]`
+### `src/app/hooks/useAppNavigation.ts` — `[⚠️ REVIEW_SIZE: 453 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (2):**
   - `UseAppNavigationOptions` **[Type/Interface | L18-L30]**
-  - `useAppNavigation` **[Hook | L32-L447]** · Inputs: `({
+  - `useAppNavigation` **[Hook | L32-L452]** · Inputs: `({
   activeUser,
   permissions,
   hasFeature,
@@ -1168,11 +1168,11 @@
   activeCircleOverflowItem,
 }: AppMobileNavProps)` $\rightarrow$ Output: `auto`
 
-### `src/app/layout/AppSidebar.tsx` — `[⚠️ REVIEW_SIZE: 337 lines > 300]`
+### `src/app/layout/AppSidebar.tsx` — `[⚠️ REVIEW_SIZE: 343 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (2):**
   - `AppSidebarProps` **[Type/Interface | L20-L39]**
-  - `AppSidebar` **[Component | L41-L336]** · Inputs: `({
+  - `AppSidebar` **[Component | L41-L342]** · Inputs: `({
   siteName,
   siteLogo,
   activeUser,
