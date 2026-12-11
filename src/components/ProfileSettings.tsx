@@ -667,11 +667,46 @@ export default function ProfileSettings({
     }
   };
 
-  const filteredUsers = usersList.filter(u => 
-    u.username.toLowerCase().includes(usersSearch.toLowerCase()) ||
-    u.email.toLowerCase().includes(usersSearch.toLowerCase()) ||
-    u.teacherId.toLowerCase().includes(usersSearch.toLowerCase())
-  );
+  const resolveUserDisplayName = (user: CyberUser): string => {
+    const matchedTeacher = teachers.find(
+      (t) =>
+        (user.teacherId && t.id === user.teacherId) ||
+        (user.username &&
+          t.username &&
+          String(t.username).toLowerCase() === String(user.username).toLowerCase()) ||
+        (user.email &&
+          t.email &&
+          String(t.email).toLowerCase() === String(user.email).toLowerCase()),
+    );
+    if (matchedTeacher?.fullName) return matchedTeacher.fullName;
+
+    if (
+      (activeUser.id && user.teacherId === activeUser.id) ||
+      (activeUser.username &&
+        user.username &&
+        activeUser.username.toLowerCase() === user.username.toLowerCase())
+    ) {
+      if (activeUser.fullName) return activeUser.fullName;
+    }
+
+    if (user.isFounder || user.teacherId === 'admin' || user.role === 'admin') {
+      return 'المشرف العام';
+    }
+
+    return user.username || user.teacherId;
+  };
+
+  const filteredUsers = usersList.filter((u) => {
+    const q = usersSearch.toLowerCase().trim();
+    if (!q) return true;
+    const displayName = resolveUserDisplayName(u).toLowerCase();
+    return (
+      displayName.includes(q) ||
+      u.username.toLowerCase().includes(q) ||
+      u.email.toLowerCase().includes(q) ||
+      u.teacherId.toLowerCase().includes(q)
+    );
+  });
 
   return (
     <motion.div 
@@ -1122,7 +1157,7 @@ export default function ProfileSettings({
               <div className="relative flex-1 max-w-md w-full">
                 <input
                   type="text"
-                  placeholder="البحث باسم المستخدم، المعرف، البريد..."
+                  placeholder="البحث بالاسم، اسم المستخدم، البريد..."
                   value={usersSearch}
                   onChange={(e) => setUsersSearch(e.target.value)}
                   className="w-full bg-slate-50 hover:bg-slate-100/50 focus:bg-white border border-slate-100 hover:border-slate-200 focus:border-indigo-500 rounded-xl sm:rounded-2xl p-2.5 sm:p-3 pr-9 sm:pr-10 text-[11px] sm:text-xs font-semibold outline-none transition-all"
@@ -1166,7 +1201,7 @@ export default function ProfileSettings({
                   <table className="w-full border-collapse text-right min-w-[1000px]">
                     <thead>
                       <tr className="bg-slate-50/70 border-b border-slate-100 text-slate-400 text-[10px] sm:text-[11px] font-black">
-                        <th className="p-3 sm:p-4 w-20 sm:w-28 text-center">المعرف الرقمي</th>
+                        <th className="p-3 sm:p-4 whitespace-nowrap">الاسم</th>
                         <th className="p-3 sm:p-4 whitespace-nowrap">اسم المستخدم</th>
                         <th className="p-3 sm:p-4 whitespace-nowrap">البريد الإلكتروني</th>
                         <th className="p-3 sm:p-4 whitespace-nowrap">الدور الوظيفي</th>
@@ -1178,7 +1213,9 @@ export default function ProfileSettings({
                     <tbody className="divide-y divide-slate-100 text-[11px] sm:text-xs font-semibold text-slate-700">
                       {filteredUsers.map((user) => (
                         <tr key={user.teacherId} className="hover:bg-slate-50/50 transition-colors">
-                          <td className="p-3 sm:p-4 text-center font-mono font-bold text-slate-800 whitespace-nowrap">{user.teacherId}</td>
+                          <td className="p-3 sm:p-4 font-extrabold text-slate-800 whitespace-nowrap">
+                            {resolveUserDisplayName(user)}
+                          </td>
                           <td className="p-3 sm:p-4">
                             <div className="font-extrabold text-slate-800 whitespace-nowrap">@{user.username}</div>
                           </td>

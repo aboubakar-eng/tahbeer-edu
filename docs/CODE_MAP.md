@@ -1746,10 +1746,10 @@
   - `PrivacyUnlockModal` **[Component | L6-L107]** · Inputs: `({ onClose }: { onClose: () => void })` $\rightarrow$ Output: `JSX.Element`
   - `PrivacyWrapper` **[Component | L109-L135]** · Inputs: `({ children }: any)` $\rightarrow$ Output: `JSX.Element`
 
-### `src/components/ProfileSettings.tsx` — `[⚠️ REVIEW_SIZE: 1600 lines > 300]`
+### `src/components/ProfileSettings.tsx` — `[⚠️ REVIEW_SIZE: 1637 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (1):**
-  - `ProfileSettings` **[Component | L78-L1599]** · Inputs: `({ 
+  - `ProfileSettings` **[Component | L78-L1636]** · Inputs: `({ 
   activeUser, 
   teachers = [], 
   onLogout, 
