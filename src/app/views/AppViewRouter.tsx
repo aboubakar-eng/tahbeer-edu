@@ -207,6 +207,7 @@ export interface AppViewRouterProps {
   onOpenCloseCycle?: () => void;
   onOpenCyclesManagement?: () => void;
   liteMode?: boolean;
+  curriculumUnsavedGuardRef?: React.MutableRefObject<(() => boolean) | null>;
 }
 
 export function AppViewRouter(props: AppViewRouterProps) {
@@ -316,6 +317,7 @@ export function AppViewRouter(props: AppViewRouterProps) {
     onOpenCloseCycle,
     onOpenCyclesManagement,
     liteMode = false,
+    curriculumUnsavedGuardRef,
   } = props;
 
   return (
@@ -611,6 +613,7 @@ export function AppViewRouter(props: AppViewRouterProps) {
             activeTrackingYear={activeTrackingYear}
             activeTrackingMonth={activeTrackingMonth}
             isReadOnlyArchive={isArchiveMode}
+            unsavedGuardRef={curriculumUnsavedGuardRef}
             onUpdateStudent={isArchiveMode ? () => {} : updateStudent}
           />
         ) : currentView === 'circleTracks' ? (

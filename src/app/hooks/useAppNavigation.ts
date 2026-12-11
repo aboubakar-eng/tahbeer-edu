@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Activity,
   Calendar,
@@ -27,6 +27,7 @@ export interface UseAppNavigationOptions {
   setIsManageCircleModalOpen: (open: boolean) => void;
   onOpenAddStudent: (circleId?: string) => void;
   onViewChanged?: () => void;
+  canLeaveView?: (fromView: AppViewId, toView: AppViewId) => boolean;
 }
 
 export function useAppNavigation({
@@ -41,8 +42,30 @@ export function useAppNavigation({
   setIsManageCircleModalOpen,
   onOpenAddStudent,
   onViewChanged,
+  canLeaveView,
 }: UseAppNavigationOptions) {
-  const [currentView, setCurrentView] = useState<AppViewId>('dashboard');
+  const [currentView, setCurrentViewRaw] = useState<AppViewId>('dashboard');
+  const currentViewRef = useRef<AppViewId>(currentView);
+  currentViewRef.current = currentView;
+
+  const canLeaveViewRef = useRef(canLeaveView);
+  canLeaveViewRef.current = canLeaveView;
+
+  const setCurrentView = useCallback((nextView: AppViewId) => {
+    const prevView = currentViewRef.current;
+    if (
+      prevView !== nextView &&
+      canLeaveViewRef.current &&
+      !canLeaveViewRef.current(prevView, nextView)
+    ) {
+      return;
+    }
+    setCurrentViewRaw(nextView);
+  }, []);
+
+  const forceSetCurrentView = useCallback((nextView: AppViewId) => {
+    setCurrentViewRaw(nextView);
+  }, []);
 
   const [sidebarCategories, setSidebarCategories] = useState<SidebarCategory[]>(() => {
     const saved = localStorage.getItem('sms_sidebar_categories');
@@ -204,7 +227,7 @@ export function useAppNavigation({
 
   useEffect(() => {
     if (activeUser && currentView !== 'dashboard' && !isViewAllowed(currentView)) {
-      setCurrentView('dashboard');
+      setCurrentViewRaw('dashboard');
     }
     onViewChanged?.();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -240,6 +263,21 @@ export function useAppNavigation({
   // Inside-circle mobile nav items
   const allCircleMobileItems: CircleMobileItem[] = [];
 
+  const navigateToCircleTab = (tab: CircleActiveTab) => {
+    const prevView = currentViewRef.current;
+    if (
+      prevView !== 'dashboard' &&
+      canLeaveViewRef.current &&
+      !canLeaveViewRef.current(prevView, 'dashboard')
+    ) {
+      setIsMobileMoreOpen(false);
+      return;
+    }
+    setCurrentViewRaw('dashboard');
+    setCircleActiveTab(tab);
+    setIsMobileMoreOpen(false);
+  };
+
   if (selectedCircle) {
     if (isViewAllowed('students')) {
       allCircleMobileItems.push({
@@ -248,11 +286,7 @@ export function useAppNavigation({
         shortLabel: 'الطلاب',
         icon: React.createElement(Users, { size: 20 }),
         active: currentView === 'dashboard' && circleActiveTab === 'students',
-        onClick: () => {
-          setCurrentView('dashboard');
-          setCircleActiveTab('students');
-          setIsMobileMoreOpen(false);
-        },
+        onClick: () => navigateToCircleTab('students'),
       });
     }
 
@@ -263,11 +297,7 @@ export function useAppNavigation({
         shortLabel: 'التحضير',
         icon: React.createElement(Calendar, { size: 20 }),
         active: currentView === 'dashboard' && circleActiveTab === 'attendance',
-        onClick: () => {
-          setCurrentView('dashboard');
-          setCircleActiveTab('attendance');
-          setIsMobileMoreOpen(false);
-        },
+        onClick: () => navigateToCircleTab('attendance'),
       });
     }
 
@@ -278,11 +308,7 @@ export function useAppNavigation({
         shortLabel: 'المتابعة',
         icon: React.createElement(Activity, { size: 20 }),
         active: currentView === 'dashboard' && circleActiveTab === 'tracking',
-        onClick: () => {
-          setCurrentView('dashboard');
-          setCircleActiveTab('tracking');
-          setIsMobileMoreOpen(false);
-        },
+        onClick: () => navigateToCircleTab('tracking'),
       });
     }
 
@@ -307,11 +333,7 @@ export function useAppNavigation({
         shortLabel: 'مسارات الأهداف',
         icon: React.createElement(Target, { size: 20 }),
         active: currentView === 'dashboard' && circleActiveTab === 'tracks',
-        onClick: () => {
-          setCurrentView('dashboard');
-          setCircleActiveTab('tracks');
-          setIsMobileMoreOpen(false);
-        },
+        onClick: () => navigateToCircleTab('tracks'),
       });
     }
 
@@ -322,11 +344,7 @@ export function useAppNavigation({
         shortLabel: 'جداول الطلاب',
         icon: React.createElement(Library, { size: 20 }),
         active: currentView === 'dashboard' && circleActiveTab === 'schedules',
-        onClick: () => {
-          setCurrentView('dashboard');
-          setCircleActiveTab('schedules');
-          setIsMobileMoreOpen(false);
-        },
+        onClick: () => navigateToCircleTab('schedules'),
       });
     }
 
@@ -380,8 +398,17 @@ export function useAppNavigation({
         icon: React.createElement(LayoutDashboard, { size: 20 }),
         active: false,
         onClick: () => {
+          const prevView = currentViewRef.current;
+          if (
+            prevView !== 'dashboard' &&
+            canLeaveViewRef.current &&
+            !canLeaveViewRef.current(prevView, 'dashboard')
+          ) {
+            setIsMobileMoreOpen(false);
+            return;
+          }
           setSelectedCircle(null);
-          setCurrentView('dashboard');
+          setCurrentViewRaw('dashboard');
           setIsMobileMoreOpen(false);
         },
       });
@@ -426,6 +453,7 @@ export function useAppNavigation({
   return {
     currentView,
     setCurrentView,
+    forceSetCurrentView,
     sidebarCategories,
     saveSidebarCategories,
     activeSidebarCategory,

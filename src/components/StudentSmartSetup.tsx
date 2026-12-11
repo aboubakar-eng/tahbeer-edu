@@ -27,6 +27,8 @@ import {
   Power,
   PowerOff,
   Ban,
+  AlertTriangle,
+  RotateCcw,
 } from 'lucide-react';
 import {
   StudentSmartPlan,
@@ -58,6 +60,11 @@ interface StudentSmartSetupProps {
   onSave?: (planToSave?: StudentSmartPlan) => void;
   isSaving?: boolean;
   hideSaveButton?: boolean;
+  onDirtyChange?: (isDirty: boolean) => void;
+  onDiscard?: () => void;
+  showDiscardButton?: boolean;
+  unsavedAlertTrigger?: number;
+  unsavedAlertMessage?: string;
 }
 
 interface TrackToggleSwitchProps {
@@ -143,6 +150,11 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
   onSave,
   isSaving = false,
   hideSaveButton = false,
+  onDirtyChange,
+  onDiscard,
+  showDiscardButton = false,
+  unsavedAlertTrigger = 0,
+  unsavedAlertMessage = 'احفظ التغييرات أولاً قبل المغادرة',
 }) => {
   const { getCircleTracks, settings: circleSettings } = useCircleSettings();
 
@@ -225,6 +237,26 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
   const [isSavedRecently, setIsSavedRecently] = useState(false);
   // Track if user has made any unsaved modifications
   const [hasUserModified, setHasUserModified] = useState(false);
+  // Red shake alert state triggered when user attempts to leave/switch with unsaved edits
+  const [isAlertShaking, setIsAlertShaking] = useState(false);
+
+  const prefersReducedMotion =
+    typeof window !== 'undefined' &&
+    Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+
+  useEffect(() => {
+    onDirtyChange?.(hasUserModified);
+    if (!hasUserModified) {
+      setIsAlertShaking(false);
+    }
+  }, [hasUserModified, onDirtyChange]);
+
+  useEffect(() => {
+    if (!unsavedAlertTrigger) return;
+    setIsAlertShaking(true);
+    const timer = window.setTimeout(() => setIsAlertShaking(false), 850);
+    return () => window.clearTimeout(timer);
+  }, [unsavedAlertTrigger]);
 
   // Observer to track if the main bottom save bar is in view
   const mainSaveRef = useRef<HTMLDivElement>(null);
@@ -1139,6 +1171,7 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
               <button
                 type="button"
                 onClick={() => {
+                  if (unit !== 'pages') setHasUserModified(true);
                   setUnit('pages');
                   setPagesDraft(String(pagesInput));
                 }}
@@ -1153,6 +1186,7 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
               <button
                 type="button"
                 onClick={() => {
+                  if (unit !== 'lines') setHasUserModified(true);
                   setUnit('lines');
                   setLinesDraft(String(plan.targetLinesPerDay || 15));
                 }}
@@ -1459,6 +1493,7 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
                 <button
                   type="button"
                   onClick={() => {
+                    if (gapUnit !== 'pages') setHasUserModified(true);
                     setGapUnit('pages');
                     setGapPagesDraft(String(gapPagesInput));
                   }}
@@ -1473,6 +1508,7 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
                 <button
                   type="button"
                   onClick={() => {
+                    if (gapUnit !== 'lines') setHasUserModified(true);
                     setGapUnit('lines');
                     setGapLinesDraft(String(plan.cumulativeGapDailyLines || 15));
                   }}
@@ -1926,100 +1962,261 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
       </div>
       </div>
 
+      {/* Subtle Crimson Screen-Edge Flash when user tries to leave/switch without saving */}
+      <AnimatePresence>
+        {isAlertShaking && hasUserModified && (
+          <motion.div
+            key={`unsaved-screen-pulse-${unsavedAlertTrigger}`}
+            initial={{ opacity: 0.9 }}
+            animate={{ opacity: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: prefersReducedMotion ? 0.25 : 0.72, ease: 'easeOut' }}
+            className="pointer-events-none fixed inset-0 z-40 border-[3px] border-rose-500/80 shadow-[inset_0_0_52px_rgba(225,29,72,0.3)]"
+            aria-hidden="true"
+          />
+        )}
+      </AnimatePresence>
+
       {/* Main Bottom Save Action Bar (In Page Flow) */}
       {!hideSaveButton && onSave && (
         <div ref={mainSaveRef} className="pt-4 -mx-1 sm:-mx-2">
-          <div className="p-3 sm:p-3.5 bg-white/95 backdrop-blur-md border border-slate-200/90 shadow-md rounded-2xl flex items-center justify-between gap-3">
+          <motion.div
+            key={`docked-save-bar-${unsavedAlertTrigger}`}
+            animate={
+              isAlertShaking && hasUserModified && !prefersReducedMotion
+                ? { x: [0, -10, 10, -8, 8, -4, 4, 0] }
+                : { x: 0 }
+            }
+            transition={{ duration: 0.46, ease: 'easeInOut' }}
+            className={`p-3 sm:p-3.5 backdrop-blur-md rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors duration-200 ${
+              isAlertShaking && hasUserModified
+                ? 'bg-rose-600 text-white border-2 border-rose-400 shadow-xl shadow-rose-600/35 ring-4 ring-rose-500/30'
+                : showDiscardButton && hasUserModified
+                  ? 'bg-rose-50/95 text-slate-900 border-2 border-rose-400 shadow-lg shadow-rose-500/15'
+                  : 'bg-white/95 text-slate-900 border border-slate-200/90 shadow-md'
+            }`}
+          >
             <div className="flex items-center gap-2.5 min-w-0 flex-1">
-              <div className="p-2 rounded-xl bg-indigo-50 text-indigo-700 shrink-0">
-                <Compass size={18} />
+              <div
+                className={`p-2 rounded-xl shrink-0 transition-colors ${
+                  isAlertShaking && hasUserModified
+                    ? 'bg-white/20 text-white'
+                    : showDiscardButton && hasUserModified
+                      ? 'bg-rose-100 text-rose-600'
+                      : 'bg-indigo-50 text-indigo-700'
+                }`}
+              >
+                {showDiscardButton && hasUserModified ? (
+                  <AlertTriangle size={18} />
+                ) : (
+                  <Compass size={18} />
+                )}
               </div>
               <div className="min-w-0">
-                <span className="text-xs font-black text-slate-800 block truncate">
-                  {studentName ? `خطة الطالب: ${studentName}` : 'خطة ومقرر الطالب'}
-                </span>
-                <span className="text-[10px] font-bold text-slate-500 block truncate">
-                  {assignedTrackId === 'none' || !assignedTrackId
-                    ? 'بدون مسار (مقرر مخصص حر)'
-                    : `مسار الحلقة: ${circleTracks.find((t) => t.id === assignedTrackId)?.name || 'مسار محدد'}`}
-                </span>
+                {showDiscardButton && hasUserModified ? (
+                  <>
+                    <span
+                      className={`text-xs font-black block truncate ${
+                        isAlertShaking ? 'text-white' : 'text-rose-800'
+                      }`}
+                    >
+                      احفظ أولاً — لديك تعديلات غير محفوظة!
+                    </span>
+                    <span
+                      className={`text-[10px] font-bold block truncate ${
+                        isAlertShaking ? 'text-rose-100' : 'text-rose-600'
+                      }`}
+                    >
+                      {unsavedAlertMessage}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className="text-xs font-black text-slate-800 block truncate">
+                      {studentName ? `خطة الطالب: ${studentName}` : 'خطة ومقرر الطالب'}
+                    </span>
+                    <span className="text-[10px] font-bold text-slate-500 block truncate">
+                      {assignedTrackId === 'none' || !assignedTrackId
+                        ? 'بدون مسار (مقرر مخصص حر)'
+                        : `مسار الحلقة: ${circleTracks.find((t) => t.id === assignedTrackId)?.name || 'مسار محدد'}`}
+                    </span>
+                  </>
+                )}
               </div>
             </div>
 
-            <motion.button
-              type="button"
-              disabled={isSaving}
-              onClick={handleCommitSave}
-              whileTap={{ scale: 0.96 }}
-              className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-black shadow-md transition-all cursor-pointer ${
-                isSavedRecently
-                  ? 'bg-emerald-600 text-white shadow-emerald-500/25 ring-2 ring-emerald-400'
-                  : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-indigo-500/20 active:scale-95'
-              } disabled:opacity-50`}
-            >
-              {isSavedRecently ? (
-                <>
-                  <motion.div
-                    initial={{ scale: 0, rotate: -45 }}
-                    animate={{ scale: 1, rotate: 0 }}
-                    transition={{ type: 'spring', damping: 10 }}
-                  >
-                    <CheckCircle2 size={16} className="text-white" />
-                  </motion.div>
-                  <span>تم حفظ المقرر بنجاح ✓</span>
-                </>
-              ) : (
-                <>
-                  <Save size={15} />
-                  <span>{isSaving ? 'جارٍ الحفظ...' : 'حفظ المقرر'}</span>
-                </>
+            <div className="flex items-center gap-2 shrink-0 justify-end">
+              {showDiscardButton && hasUserModified && onDiscard && (
+                <motion.button
+                  type="button"
+                  disabled={isSaving}
+                  onClick={onDiscard}
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  whileTap={{ scale: 0.96 }}
+                  className={`flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-black transition-all cursor-pointer disabled:opacity-50 ${
+                    isAlertShaking
+                      ? 'bg-white/15 hover:bg-white/25 text-white border border-white/40'
+                      : 'bg-white hover:bg-rose-100 text-rose-700 border border-rose-300 shadow-2xs'
+                  }`}
+                >
+                  <RotateCcw size={14} />
+                  <span>تجاهل التغييرات</span>
+                </motion.button>
               )}
-            </motion.button>
-          </div>
+
+              <motion.button
+                type="button"
+                disabled={isSaving}
+                onClick={handleCommitSave}
+                whileTap={{ scale: 0.96 }}
+                className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-black shadow-md transition-all cursor-pointer ${
+                  isSavedRecently
+                    ? 'bg-emerald-600 text-white shadow-emerald-500/25 ring-2 ring-emerald-400'
+                    : showDiscardButton && hasUserModified
+                      ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-600/30 ring-2 ring-white/30 active:scale-95'
+                      : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-indigo-500/20 active:scale-95'
+                } disabled:opacity-50`}
+              >
+                {isSavedRecently ? (
+                  <>
+                    <motion.div
+                      initial={{ scale: 0, rotate: -45 }}
+                      animate={{ scale: 1, rotate: 0 }}
+                      transition={{ type: 'spring', damping: 10 }}
+                    >
+                      <CheckCircle2 size={16} className="text-white" />
+                    </motion.div>
+                    <span>تم حفظ المقرر بنجاح ✓</span>
+                  </>
+                ) : (
+                  <>
+                    <Save size={15} />
+                    <span>{isSaving ? 'جارٍ الحفظ...' : 'حفظ المقرر'}</span>
+                  </>
+                )}
+              </motion.button>
+            </div>
+          </motion.div>
         </div>
       )}
 
-      {/* Floating Dynamic Save Button (Appears ONLY when changes were made AND main button is scrolled out of view) */}
+      {/* Floating Dynamic Save & Unsaved Alert Bar (Appears when changes exist AND main bottom bar is scrolled out of view) */}
       <AnimatePresence>
         {!hideSaveButton && onSave && !isMainSaveInView && hasUserModified && (
           <motion.div
-            initial={{ opacity: 0, y: 30, scale: 0.85 }}
+            initial={{ opacity: 0, y: 30, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 30, scale: 0.85 }}
-            transition={{ type: 'spring', damping: 18, stiffness: 220 }}
-            className="fixed bottom-24 sm:bottom-28 left-4 sm:left-8 z-50 flex items-center shadow-2xl"
+            exit={{ opacity: 0, y: 30, scale: 0.9 }}
+            transition={{ type: 'spring', damping: 20, stiffness: 260 }}
+            className={
+              showDiscardButton
+                ? 'fixed bottom-24 sm:bottom-28 inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 z-50 flex justify-center pointer-events-none'
+                : 'fixed bottom-24 sm:bottom-28 left-4 sm:left-8 z-50 flex items-center'
+            }
           >
-            <motion.button
-              type="button"
-              disabled={isSaving}
-              onClick={handleCommitSave}
-              whileHover={{ scale: 1.04 }}
-              whileTap={{ scale: 0.95 }}
-              className={`flex items-center gap-2.5 px-5 py-3 rounded-2xl text-xs font-black shadow-2xl transition-all cursor-pointer border ${
-                isSavedRecently
-                  ? 'bg-emerald-600 text-white border-emerald-400 shadow-emerald-600/40 ring-4 ring-emerald-400/30'
-                  : 'bg-indigo-600 hover:bg-indigo-700 text-white border-indigo-400/40 shadow-indigo-600/40 ring-4 ring-indigo-500/20'
-              } disabled:opacity-50 backdrop-blur-md`}
-            >
-              {isSavedRecently ? (
-                <>
-                  <motion.div
-                    initial={{ scale: 0, rotate: -45 }}
-                    animate={{ scale: 1, rotate: 0 }}
-                    transition={{ type: 'spring', damping: 10 }}
+            {showDiscardButton ? (
+              <motion.div
+                key={`floating-alert-bar-${unsavedAlertTrigger}`}
+                animate={
+                  isAlertShaking && !prefersReducedMotion
+                    ? { x: [0, -10, 10, -8, 8, -4, 4, 0] }
+                    : { x: 0 }
+                }
+                transition={{ duration: 0.46, ease: 'easeInOut' }}
+                role="alert"
+                className={`pointer-events-auto w-full sm:w-auto max-w-xl px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-2xl border-2 backdrop-blur-md shadow-2xl flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 sm:gap-4 transition-colors duration-200 ${
+                  isAlertShaking
+                    ? 'bg-rose-600 text-white border-rose-300 shadow-rose-600/50 ring-4 ring-rose-500/35'
+                    : 'bg-[#0F172A]/95 text-white border-rose-500 shadow-rose-600/30 ring-2 ring-rose-500/20'
+                }`}
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <div
+                    className={`p-1.5 rounded-xl shrink-0 ${
+                      isAlertShaking ? 'bg-white/20 text-white' : 'bg-rose-500/20 text-rose-400'
+                    }`}
                   >
-                    <CheckCircle2 size={18} className="text-white" />
-                  </motion.div>
-                  <span>تم حفظ المقرر بنجاح ✓</span>
-                </>
-              ) : (
-                <>
-                  <Save size={16} />
-                  <span>{isSaving ? 'جارٍ الحفظ...' : 'حفظ المقرر'}</span>
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                </>
-              )}
-            </motion.button>
+                    <AlertTriangle size={16} />
+                  </div>
+                  <div className="min-w-0 text-right">
+                    <span className="text-xs font-black block leading-tight">
+                      احفظ أولاً!
+                    </span>
+                    <span
+                      className={`text-[11px] font-bold block truncate ${
+                        isAlertShaking ? 'text-rose-100' : 'text-slate-300'
+                      }`}
+                    >
+                      {unsavedAlertMessage}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0 justify-end">
+                  {onDiscard && (
+                    <motion.button
+                      type="button"
+                      disabled={isSaving}
+                      onClick={onDiscard}
+                      whileTap={{ scale: 0.95 }}
+                      className={`flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-black transition-all cursor-pointer disabled:opacity-50 ${
+                        isAlertShaking
+                          ? 'bg-white/15 hover:bg-white/25 text-white border border-white/40'
+                          : 'bg-white/10 hover:bg-rose-500/25 text-rose-200 hover:text-white border border-rose-400/40'
+                      }`}
+                    >
+                      <RotateCcw size={14} />
+                      <span>تجاهل التغييرات</span>
+                    </motion.button>
+                  )}
+
+                  <motion.button
+                    type="button"
+                    disabled={isSaving}
+                    onClick={handleCommitSave}
+                    whileHover={{ scale: 1.03 }}
+                    whileTap={{ scale: 0.95 }}
+                    className="flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/35 border border-emerald-400/50 transition-all cursor-pointer disabled:opacity-50"
+                  >
+                    <Save size={15} />
+                    <span>{isSaving ? 'جارٍ الحفظ...' : 'حفظ المقرر'}</span>
+                  </motion.button>
+                </div>
+              </motion.div>
+            ) : (
+              <motion.button
+                type="button"
+                disabled={isSaving}
+                onClick={handleCommitSave}
+                whileHover={{ scale: 1.04 }}
+                whileTap={{ scale: 0.95 }}
+                className={`flex items-center gap-2.5 px-5 py-3 rounded-2xl text-xs font-black shadow-2xl transition-all cursor-pointer border ${
+                  isSavedRecently
+                    ? 'bg-emerald-600 text-white border-emerald-400 shadow-emerald-600/40 ring-4 ring-emerald-400/30'
+                    : 'bg-indigo-600 hover:bg-indigo-700 text-white border-indigo-400/40 shadow-indigo-600/40 ring-4 ring-indigo-500/20'
+                } disabled:opacity-50 backdrop-blur-md`}
+              >
+                {isSavedRecently ? (
+                  <>
+                    <motion.div
+                      initial={{ scale: 0, rotate: -45 }}
+                      animate={{ scale: 1, rotate: 0 }}
+                      transition={{ type: 'spring', damping: 10 }}
+                    >
+                      <CheckCircle2 size={18} className="text-white" />
+                    </motion.div>
+                    <span>تم حفظ المقرر بنجاح ✓</span>
+                  </>
+                ) : (
+                  <>
+                    <Save size={16} />
+                    <span>{isSaving ? 'جارٍ الحفظ...' : 'حفظ المقرر'}</span>
+                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                  </>
+                )}
+              </motion.button>
+            )}
           </motion.div>
         )}
       </AnimatePresence>

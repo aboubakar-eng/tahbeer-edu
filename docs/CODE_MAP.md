@@ -1,4 +1,4 @@
-<!-- CODEMAP_FINGERPRINT: 778c565723106c3dd4242889 -->
+<!-- CODEMAP_FINGERPRINT: 83baa99cc3ee2fb47996ada3 -->
 # الخريطة الهندسية الذكية لمنصة تحبير 2.0 (CODE_MAP.md)
 
 > **مستند مولّد آلياً عبر `ts-morph` (`npm run codemap`).**
@@ -8,7 +8,7 @@
 - **إجمالي الملفات المفهرسة:** `303`
 - **إجمالي الدوال والمكونات والأنواع المصدّرة:** `885`
 - **ملفات تتجاوز مؤشر المراجعة (> 300 سطر):** `126` *(تنبيه لمراجعة وحدة المسؤولية SRP وليس تفكيكاً إجبارياً)*
-- **البصمة الهيكلية (AST Fingerprint):** `778c565723106c3dd4242889`
+- **البصمة الهيكلية (AST Fingerprint):** `83baa99cc3ee2fb47996ada3`
 
 ## فهرس النطاقات السريع
 - **DesignSystem/Core:** 1 ملف
@@ -631,10 +631,10 @@
 
 ## النطاق: `Application/Root`
 
-### `src/App.tsx` — `[⚠️ REVIEW_SIZE: 1288 lines > 300]`
+### `src/App.tsx` — `[⚠️ REVIEW_SIZE: 1320 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (1):**
-  - `App` **[Component | L50-L1287]** · Inputs: `()` $\rightarrow$ Output: `auto`
+  - `App` **[Component | L50-L1319]** · Inputs: `()` $\rightarrow$ Output: `auto`
 
 ### `src/AppComponents.tsx` — `(24 lines)`
 - **المسؤولية:** Modular component exports
@@ -1068,11 +1068,11 @@
 - **الصادرات والدوال (1):**
   - `useAppCloudSync` **[Hook | L4-L93]** · Inputs: `(isArchiveMode: any)` $\rightarrow$ Output: `auto`
 
-### `src/app/hooks/useAppNavigation.ts` — `[⚠️ REVIEW_SIZE: 453 lines > 300]`
+### `src/app/hooks/useAppNavigation.ts` — `[⚠️ REVIEW_SIZE: 481 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (2):**
-  - `UseAppNavigationOptions` **[Type/Interface | L18-L30]**
-  - `useAppNavigation` **[Hook | L32-L452]** · Inputs: `({
+  - `UseAppNavigationOptions` **[Type/Interface | L18-L31]**
+  - `useAppNavigation` **[Hook | L33-L480]** · Inputs: `({
   activeUser,
   permissions,
   hasFeature,
@@ -1084,6 +1084,7 @@
   setIsManageCircleModalOpen,
   onOpenAddStudent,
   onViewChanged,
+  canLeaveView,
 }: UseAppNavigationOptions)` $\rightarrow$ Output: `auto`
 
 ### `src/app/hooks/useAppStudentsDirectory.ts` — `[⚠️ REVIEW_SIZE: 659 lines > 300]`
@@ -1219,11 +1220,11 @@
   - `MobileNavViewItem` **[Type/Interface | L72-L79]**
   - `CircleMobileItem` **[Type/Interface | L81-L88]**
 
-### `src/app/views/AppViewRouter.tsx` — `[⚠️ REVIEW_SIZE: 798 lines > 300]`
+### `src/app/views/AppViewRouter.tsx` — `[⚠️ REVIEW_SIZE: 801 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (2):**
-  - `AppViewRouterProps` **[Type/Interface | L60-L210]**
-  - `AppViewRouter` **[Component | L212-L797]** · Inputs: `(props: AppViewRouterProps)` $\rightarrow$ Output: `auto`
+  - `AppViewRouterProps` **[Type/Interface | L60-L211]**
+  - `AppViewRouter` **[Component | L213-L800]** · Inputs: `(props: AppViewRouterProps)` $\rightarrow$ Output: `auto`
 
 ### `src/app/views/DashboardCirclesView.tsx` — `[⚠️ REVIEW_SIZE: 530 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
@@ -1882,10 +1883,10 @@
   onSave,
 }: { student: Student; onSave: (updatedStudent: Student) => void; })` $\rightarrow$ Output: `auto`
 
-### `src/components/StudentSmartSetup.tsx` — `[⚠️ REVIEW_SIZE: 2045 lines > 300]`
+### `src/components/StudentSmartSetup.tsx` — `[⚠️ REVIEW_SIZE: 2242 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (1):**
-  - `StudentSmartSetup` **[Component | L138-L2044]** · Inputs: `({
+  - `StudentSmartSetup` **[Component | L145-L2241]** · Inputs: `({
   plan,
   onChange,
   circleId,
@@ -1893,6 +1894,11 @@
   onSave,
   isSaving = false,
   hideSaveButton = false,
+  onDirtyChange,
+  onDiscard,
+  showDiscardButton = false,
+  unsavedAlertTrigger = 0,
+  unsavedAlertMessage = 'احفظ التغييرات أولاً قبل المغادرة',
 }: any)` $\rightarrow$ Output: `JSX.Element`
 
 ### `src/components/StudentTrackingWrapper.tsx` — `(52 lines)`
@@ -2736,11 +2742,11 @@
 
 ## النطاق: `Features/Students`
 
-### `src/features/students/components/CurriculumQuickSetupView.tsx` — `[⚠️ REVIEW_SIZE: 330 lines > 300]`
+### `src/features/students/components/CurriculumQuickSetupView.tsx` — `[⚠️ REVIEW_SIZE: 479 lines > 300]`
 - **المسؤولية:** شاشة الاختصار السريع لـ "إعداد المقررات" للطلبة مع التنقل الفوري بين الطلاب بالأسهم (يمين / يسار).
 - **الصادرات والدوال (2):**
-  - `CurriculumQuickSetupViewProps` **[Type/Interface | L22-L31]**
-  - `CurriculumQuickSetupView` **[Component | L61-L329]** · Inputs: `({
+  - `CurriculumQuickSetupViewProps` **[Type/Interface | L23-L33]**
+  - `CurriculumQuickSetupView` **[Component | L63-L478]** · Inputs: `({
   students,
   circles,
   selectedCircle = null,
@@ -2748,6 +2754,7 @@
   activeTrackingYear,
   activeTrackingMonth,
   isReadOnlyArchive = false,
+  unsavedGuardRef,
   onUpdateStudent,
 }: any)` $\rightarrow$ Output: `JSX.Element`
 

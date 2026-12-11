@@ -6,9 +6,10 @@
  * شاشة الاختصار السريع لـ "إعداد المقررات" للطلبة مع التنقل الفوري بين الطلاب بالأسهم (يمين / يسار).
  */
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
+  AlertTriangle,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -27,6 +28,7 @@ export interface CurriculumQuickSetupViewProps {
   activeTrackingYear?: number;
   activeTrackingMonth?: number;
   isReadOnlyArchive?: boolean;
+  unsavedGuardRef?: React.MutableRefObject<(() => boolean) | null>;
   onUpdateStudent: (student: Student) => void;
 }
 
@@ -66,6 +68,7 @@ export const CurriculumQuickSetupView: React.FC<CurriculumQuickSetupViewProps> =
   activeTrackingYear,
   activeTrackingMonth,
   isReadOnlyArchive = false,
+  unsavedGuardRef,
   onUpdateStudent,
 }) => {
   const [circleFilterId, setCircleFilterId] = useState<string>(() =>
@@ -121,12 +124,103 @@ export const CurriculumQuickSetupView: React.FC<CurriculumQuickSetupViewProps> =
   );
   const [isSavedToast, setIsSavedToast] = useState(false);
 
+  // Unsaved-changes guard state
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const hasUnsavedChangesRef = useRef(false);
+  hasUnsavedChangesRef.current = hasUnsavedChanges;
+
+  const [showDiscardAction, setShowDiscardAction] = useState(false);
+  const [unsavedAlertTrigger, setUnsavedAlertTrigger] = useState(0);
+  const [unsavedAlertMessage, setUnsavedAlertMessage] = useState<string>(
+    'احفظ التغييرات أولاً قبل المغادرة',
+  );
+  const [isHeaderAlertFlashing, setIsHeaderAlertFlashing] = useState(false);
+  const [discardResetKey, setDiscardResetKey] = useState(0);
+  const headerFlashTimerRef = useRef<number | null>(null);
+
+  const triggerUnsavedWarning = useCallback((reason: 'leave' | 'student' | 'circle') => {
+    setShowDiscardAction(true);
+    setUnsavedAlertMessage(
+      reason === 'student'
+        ? 'احفظ التغييرات أولاً قبل تبديل الطالب'
+        : reason === 'circle'
+          ? 'احفظ التغييرات أولاً قبل تغيير الحلقة'
+          : 'احفظ التغييرات أولاً قبل المغادرة',
+    );
+    setUnsavedAlertTrigger((prev) => prev + 1);
+    setIsHeaderAlertFlashing(true);
+    if (headerFlashTimerRef.current) {
+      window.clearTimeout(headerFlashTimerRef.current);
+    }
+    headerFlashTimerRef.current = window.setTimeout(() => {
+      setIsHeaderAlertFlashing(false);
+      headerFlashTimerRef.current = null;
+    }, 850);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (headerFlashTimerRef.current) {
+        window.clearTimeout(headerFlashTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Register synchronous navigation guard with App shell
+  useEffect(() => {
+    if (!unsavedGuardRef) return;
+    unsavedGuardRef.current = () => {
+      if (isReadOnlyArchive || !hasUnsavedChangesRef.current) {
+        return true;
+      }
+      triggerUnsavedWarning('leave');
+      return false;
+    };
+    return () => {
+      if (unsavedGuardRef) {
+        unsavedGuardRef.current = null;
+      }
+    };
+  }, [unsavedGuardRef, isReadOnlyArchive, triggerUnsavedWarning]);
+
+  // Warn on browser refresh/close if there are unsaved curriculum edits
+  useEffect(() => {
+    if (!hasUnsavedChanges || isReadOnlyArchive) return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [hasUnsavedChanges, isReadOnlyArchive]);
+
   // Sync plan when switching between students
   useEffect(() => {
     if (currentStudent) {
       setCurrentPlan(buildDefaultSmartPlan(currentStudent));
+      setHasUnsavedChanges(false);
+      setShowDiscardAction(false);
+      setIsHeaderAlertFlashing(false);
     }
   }, [currentStudent?.id, currentStudent?.smartPlan]);
+
+  const handleDirtyChange = useCallback((isDirty: boolean) => {
+    setHasUnsavedChanges(isDirty);
+    if (!isDirty) {
+      setShowDiscardAction(false);
+      setIsHeaderAlertFlashing(false);
+    }
+  }, []);
+
+  const handleDiscardChanges = useCallback(() => {
+    if (!currentStudent) return;
+    setCurrentPlan(buildDefaultSmartPlan(currentStudent));
+    setHasUnsavedChanges(false);
+    setShowDiscardAction(false);
+    setIsHeaderAlertFlashing(false);
+    setUnsavedAlertTrigger(0);
+    setDiscardResetKey((prev) => prev + 1);
+  }, [currentStudent]);
 
   const totalStudents = activeStudentsPool.length;
   const hasPrev = currentIndex > 0;
@@ -138,18 +232,26 @@ export const CurriculumQuickSetupView: React.FC<CurriculumQuickSetupViewProps> =
     }
   };
 
-  const handleGoPrev = () => {
-    if (hasPrev) {
-      setCurrentStudentId(activeStudentsPool[currentIndex - 1].id);
-      notifyTourStudentSwitched();
+  const guardStudentSwitch = (reason: 'student' | 'circle' = 'student'): boolean => {
+    if (!isReadOnlyArchive && hasUnsavedChangesRef.current) {
+      triggerUnsavedWarning(reason);
+      return false;
     }
+    return true;
+  };
+
+  const handleGoPrev = () => {
+    if (!hasPrev) return;
+    if (!guardStudentSwitch('student')) return;
+    setCurrentStudentId(activeStudentsPool[currentIndex - 1].id);
+    notifyTourStudentSwitched();
   };
 
   const handleGoNext = () => {
-    if (hasNext) {
-      setCurrentStudentId(activeStudentsPool[currentIndex + 1].id);
-      notifyTourStudentSwitched();
-    }
+    if (!hasNext) return;
+    if (!guardStudentSwitch('student')) return;
+    setCurrentStudentId(activeStudentsPool[currentIndex + 1].id);
+    notifyTourStudentSwitched();
   };
 
   const circleNameMap = useMemo(
@@ -160,24 +262,56 @@ export const CurriculumQuickSetupView: React.FC<CurriculumQuickSetupViewProps> =
   const currentCircleName =
     (currentStudent?.circleId && circleNameMap.get(currentStudent.circleId)) || 'غير محدد';
 
+  const prefersReducedMotion =
+    typeof window !== 'undefined' &&
+    Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+
   return (
-    <div className="space-y-4 pb-24 lg:pb-8 animate-in fade-in duration-200" dir="rtl">
+    <div className="space-y-4 pb-28 lg:pb-10 animate-in fade-in duration-200" dir="rtl">
       {/* شريط التنقل السريع بين الطلاب بالأسهم يمين ويسار */}
-      <div
+      <motion.div
         data-tour="curriculum-quick-setup-card"
-        className="sticky top-2 z-30 bg-white/95 backdrop-blur-md rounded-2xl sm:rounded-3xl p-3 sm:p-4 border border-slate-200/90 shadow-md space-y-3"
+        animate={
+          isHeaderAlertFlashing && !prefersReducedMotion
+            ? { x: [0, -7, 7, -5, 5, -2, 2, 0] }
+            : { x: 0 }
+        }
+        transition={{ duration: 0.42, ease: 'easeInOut' }}
+        className={`sticky top-2 z-30 backdrop-blur-md rounded-2xl sm:rounded-3xl p-3 sm:p-4 shadow-md space-y-3 transition-colors duration-200 ${
+          isHeaderAlertFlashing
+            ? 'bg-rose-50/95 border-2 border-rose-500 ring-4 ring-rose-500/20'
+            : showDiscardAction && hasUnsavedChanges
+              ? 'bg-white/95 border-2 border-rose-400/90'
+              : 'bg-white/95 border border-slate-200/90'
+        }`}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <div className="p-2 rounded-xl bg-emerald-50 text-[#064E3B] border border-emerald-200/60 shrink-0">
-              <Compass size={20} />
+            <div
+              className={`p-2 rounded-xl border shrink-0 transition-colors ${
+                showDiscardAction && hasUnsavedChanges
+                  ? 'bg-rose-100 text-rose-700 border-rose-300'
+                  : 'bg-emerald-50 text-[#064E3B] border-emerald-200/60'
+              }`}
+            >
+              {showDiscardAction && hasUnsavedChanges ? (
+                <AlertTriangle size={20} />
+              ) : (
+                <Compass size={20} />
+              )}
             </div>
             <div>
               <h2 className="text-sm sm:text-base font-black text-slate-900">
                 إعداد المقررات السريع
               </h2>
-              <p className="text-[11px] font-bold text-slate-500">
-                تنقّل بين الطلاب بالأسهم لإعداد وتحديث مقرراتهم مباشرة
+              <p
+                className={`text-[11px] font-bold transition-colors ${
+                  showDiscardAction && hasUnsavedChanges ? 'text-rose-700' : 'text-slate-500'
+                }`}
+              >
+                {showDiscardAction && hasUnsavedChanges
+                  ? unsavedAlertMessage
+                  : 'تنقّل بين الطلاب بالأسهم لإعداد وتحديث مقرراتهم مباشرة'}
               </p>
             </div>
           </div>
@@ -188,7 +322,12 @@ export const CurriculumQuickSetupView: React.FC<CurriculumQuickSetupViewProps> =
               <Filter size={13} className="text-[#064E3B] shrink-0" />
               <select
                 value={circleFilterId}
-                onChange={(e) => setCircleFilterId(e.target.value)}
+                onChange={(e) => {
+                  const nextCircleId = e.target.value;
+                  if (nextCircleId === circleFilterId) return;
+                  if (!guardStudentSwitch('circle')) return;
+                  setCircleFilterId(nextCircleId);
+                }}
                 aria-label="تصفية حسب الحلقة"
                 className="bg-transparent text-xs font-extrabold text-slate-800 outline-none cursor-pointer max-w-[160px] sm:max-w-[220px] truncate"
               >
@@ -233,6 +372,7 @@ export const CurriculumQuickSetupView: React.FC<CurriculumQuickSetupViewProps> =
                   value={currentStudent.id}
                   onChange={(e) => {
                     if (e.target.value !== currentStudent.id) {
+                      if (!guardStudentSwitch('student')) return;
                       setCurrentStudentId(e.target.value);
                       notifyTourStudentSwitched();
                     }
@@ -272,7 +412,7 @@ export const CurriculumQuickSetupView: React.FC<CurriculumQuickSetupViewProps> =
             </button>
           </div>
         ) : null}
-      </div>
+      </motion.div>
 
       {/* إشعار الحفظ */}
       <AnimatePresence>
@@ -301,9 +441,14 @@ export const CurriculumQuickSetupView: React.FC<CurriculumQuickSetupViewProps> =
       ) : (
         <div className="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200/80 shadow-2xs space-y-4">
           <StudentSmartSetup
-            key={currentStudent.id}
+            key={`${currentStudent.id}-${discardResetKey}`}
             plan={currentPlan}
             hideSaveButton={isReadOnlyArchive}
+            onDirtyChange={handleDirtyChange}
+            onDiscard={handleDiscardChanges}
+            showDiscardButton={showDiscardAction}
+            unsavedAlertTrigger={unsavedAlertTrigger}
+            unsavedAlertMessage={unsavedAlertMessage}
             onChange={(updatedPlan) => {
               if (isReadOnlyArchive) return;
               setCurrentPlan(updatedPlan);
@@ -314,6 +459,10 @@ export const CurriculumQuickSetupView: React.FC<CurriculumQuickSetupViewProps> =
               if (isReadOnlyArchive) return;
               const finalPlan = planToSave || currentPlan;
               setCurrentPlan(finalPlan);
+              setHasUnsavedChanges(false);
+              setShowDiscardAction(false);
+              setIsHeaderAlertFlashing(false);
+              setUnsavedAlertTrigger(0);
               onUpdateStudent({
                 ...currentStudent,
                 smartPlan: finalPlan,

@@ -457,6 +457,8 @@ export default function App() {
 
   const cloudSync = useAppCloudSync(isArchiveMode);
 
+  const curriculumUnsavedGuardRef = useRef<(() => boolean) | null>(null);
+
   const nav = useAppNavigation({
     activeUser: auth.activeUser,
     permissions,
@@ -469,11 +471,21 @@ export default function App() {
     setIsManageCircleModalOpen,
     onOpenAddStudent: handleOpenAddModal,
     onViewChanged: () => setSelectedStudentForDetails(null),
+    canLeaveView: (fromView, toView) => {
+      if (
+        fromView === 'curriculumSetup' &&
+        toView !== 'curriculumSetup' &&
+        curriculumUnsavedGuardRef.current
+      ) {
+        return curriculumUnsavedGuardRef.current();
+      }
+      return true;
+    },
   });
 
   resetViewRef.current = () => {
     setViewingArchiveId(null);
-    nav.setCurrentView('dashboard');
+    nav.forceSetCurrentView('dashboard');
   };
 
   const academic = useAppAcademicState({
@@ -700,6 +712,15 @@ export default function App() {
   }, [isWelcomeCelebrationOpen, nav.isMobileMenuOpen, nav.setIsMobileMenuOpen]);
 
   const handleReplayReleaseTour = React.useCallback(() => {
+    if (
+      nav.currentView === 'curriculumSetup' &&
+      curriculumUnsavedGuardRef.current &&
+      !curriculumUnsavedGuardRef.current()
+    ) {
+      nav.setIsMobileMenuOpen(false);
+      nav.setIsMobileMoreOpen(false);
+      return;
+    }
     window.dispatchEvent(new CustomEvent('sms-tour-close-a4-preview'));
     nav.setIsMobileMenuOpen(false);
     nav.setIsMobileMoreOpen(false);
@@ -837,7 +858,17 @@ export default function App() {
           activeTrackingYear={academic.activeTrackingYear}
           activeTrackingMonth={academic.activeTrackingMonth}
           globalPeriodFilter={globalPeriodFilter}
-          setGlobalPeriodFilter={setGlobalPeriodFilter}
+          setGlobalPeriodFilter={(nextPeriod) => {
+            if (
+              nav.currentView === 'curriculumSetup' &&
+              nextPeriod !== globalPeriodFilter &&
+              curriculumUnsavedGuardRef.current &&
+              !curriculumUnsavedGuardRef.current()
+            ) {
+              return;
+            }
+            setGlobalPeriodFilter(nextPeriod);
+          }}
           liteMode={nav.liteMode}
           toggleLiteMode={nav.toggleLiteMode}
           syncSuccessMsg={cloudSync.syncSuccessMsg}
@@ -876,6 +907,7 @@ export default function App() {
           <AppViewRouter
             currentView={nav.currentView}
             setCurrentView={nav.setCurrentView}
+            curriculumUnsavedGuardRef={curriculumUnsavedGuardRef}
             activeUser={auth.activeUser}
             setActiveUser={auth.setActiveUser}
             isViewAllowed={nav.isViewAllowed}
