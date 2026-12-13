@@ -4,6 +4,7 @@ export type AppViewId =
   | 'dashboard'
   | 'students'
   | 'studentTracking'
+  | 'studentMushaf'
   | 'studentSheets'
   | 'studentTrackingDetail'
   | 'manualTracking'
@@ -39,7 +40,7 @@ export type CommCenterTab =
   | 'settings'
   | 'logs';
 
-export type StudentDetailsTab = 'info' | 'curriculum' | 'attendance' | 'tracking' | 'notes' | 'evaluation';
+export type StudentDetailsTab = 'info' | 'curriculum' | 'attendance' | 'tracking' | 'mushaf' | 'notes' | 'evaluation';
 
 export interface ActiveUser {
   id: string;

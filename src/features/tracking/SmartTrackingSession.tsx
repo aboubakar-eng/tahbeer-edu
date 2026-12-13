@@ -321,10 +321,12 @@ export function SmartTrackingSession(props: SmartTrackingSessionProps) {
         isReadOnlyArchive={session.isReadOnlyArchive}
       />
 
-      {/* 4. Overlays (Toast, Delete Confirm Modal, Mushaf Viewer Modal) */}
+      {/* 4. Overlays (Toast, Delete Confirm Modal, Interactive Mushaf Modal) */}
       <SessionOverlays
         studentName={student.fullName}
         selectedDateIso={session.selectedDateIso}
+        activeCycleId={session.dateCycleContext.cycleId ?? props.activeCycle?.id}
+        isReadOnlyArchive={session.isReadOnlyArchive}
         isSubmitting={session.isSubmitting}
         toastMessage={session.toastMessage}
         onCloseToast={() => session.setToastMessage(null)}
@@ -335,6 +337,10 @@ export function SmartTrackingSession(props: SmartTrackingSessionProps) {
         onCloseMushafModal={() =>
           session.setMushafModalState((prev) => ({ ...prev, isOpen: false }))
         }
+        mushafNotes={session.activeCycleMushafNotes}
+        onAddMushafNote={session.handleAddMushafNote}
+        onDeleteMushafNote={session.handleDeleteMushafNote}
+        onAdjustMushafTargetRange={session.handleAdjustMushafTargetRange}
       />
     </div>
   );

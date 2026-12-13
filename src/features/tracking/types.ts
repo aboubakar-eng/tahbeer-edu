@@ -34,6 +34,7 @@ export interface MushafModalState {
   highlightFromAyah?: number;
   highlightToSurah?: number;
   highlightToAyah?: number;
+  direction?: 'forward' | 'backward';
   highlightText?: string;
   overallText?: string;
 }

@@ -3,13 +3,15 @@
  * الخطاف الرئيسي لإدارة حالة ومنطق جلسة الرصد الذكي (الحفظ، التراكمي، المراجعة، التقويم، الاعتماد، والتعديل).
  */
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CurriculumSegment,
   DailyProgressRecord,
+  MushafNoteItem,
   QuranBlock,
   StudentSmartPlan,
 } from '../../../types';
+import { filterMushafNotesForCycle } from '../../mushaf';
 import { useAttendance } from '../../../hooks/useAttendance';
 import { useCircleSettings } from '../../../context/CircleSettingsContext';
 import {
@@ -171,6 +173,12 @@ export function useSmartTrackingSession({
     endPage: 1,
     trackType: 'memorization',
   });
+  const skipNextMemMistakesResetRef = useRef(false);
+
+  const activeCycleMushafNotes = useMemo(
+    () => filterMushafNotesForCycle(student.mushafNotes, activeCycle),
+    [student.mushafNotes, activeCycle],
+  );
 
   const workingDays = circleGeneral?.workingDaysPerWeek || 5;
   const enableWeeklyConsolidation = Boolean(circleGeneral?.enableWeeklyConsolidation);
@@ -233,7 +241,11 @@ export function useSmartTrackingSession({
 
     setMemEditMode(false);
     setQuickMemEndAyah(null);
-    setMemMistakes(0);
+    if (skipNextMemMistakesResetRef.current) {
+      skipNextMemMistakesResetRef.current = false;
+    } else {
+      setMemMistakes(0);
+    }
     setMemRating('excellent');
     setMemApproved(!isOffDay);
   }, [
@@ -717,18 +729,22 @@ export function useSmartTrackingSession({
   const handleOpenMemorizationMushaf = () => {
     const startCoord = getAyahCoordinate(currentMemorizationSegment.fromSurah, currentMemorizationSegment.fromAyah);
     const endCoord = getAyahCoordinate(currentMemorizationSegment.toSurah, currentMemorizationSegment.toAyah);
+    const memDir =
+      studentPlan.memorizationDirection ||
+      (currentMemorizationSegment.fromSurah > currentMemorizationSegment.toSurah ? 'backward' : 'forward');
     setMushafModalState({
       isOpen: true,
-      title: 'مصحف مجمع الملك فهد - مقرر الحفظ الجديد',
+      title: 'مصحف التسميع — الحفظ الجديد',
       displayText: currentMemorizationSegment.displayText,
-      startPage: startCoord.page,
-      endPage: endCoord.page,
+      startPage: Math.min(startCoord.page, endCoord.page),
+      endPage: Math.max(startCoord.page, endCoord.page),
       initialPage: startCoord.page,
       trackType: 'memorization',
       highlightFromSurah: currentMemorizationSegment.fromSurah,
       highlightFromAyah: currentMemorizationSegment.fromAyah,
       highlightToSurah: currentMemorizationSegment.toSurah,
       highlightToAyah: currentMemorizationSegment.toAyah,
+      direction: memDir,
       highlightText: `مقدار الحفظ الجديد: ${currentMemorizationSegment.displayText}`,
     });
   };
@@ -736,9 +752,13 @@ export function useSmartTrackingSession({
   const handleOpenCumulativeMushaf = () => {
     const startCoord = getAyahCoordinate(currentCumulativeSegment.fromSurah, currentCumulativeSegment.fromAyah);
     const endCoord = getAyahCoordinate(currentCumulativeSegment.toSurah, currentCumulativeSegment.toAyah);
+    const cumDir =
+      studentPlan.cumulativeDirection ||
+      studentPlan.memorizationDirection ||
+      (currentCumulativeSegment.fromSurah > currentCumulativeSegment.toSurah ? 'backward' : 'forward');
     setMushafModalState({
       isOpen: true,
-      title: 'مصحف مجمع الملك فهد - مقرر التراكمي والتثبيت',
+      title: 'مصحف التسميع — التراكمي والتثبيت',
       displayText: currentCumulativeSegment.displayText,
       startPage: Math.min(startCoord.page, endCoord.page),
       endPage: Math.max(startCoord.page, endCoord.page),
@@ -748,6 +768,7 @@ export function useSmartTrackingSession({
       highlightFromAyah: currentCumulativeSegment.fromAyah,
       highlightToSurah: currentCumulativeSegment.toSurah,
       highlightToAyah: currentCumulativeSegment.toAyah,
+      direction: cumDir,
       highlightText: `مقرر التراكمي والتثبيت: ${currentCumulativeSegment.displayText}`,
       overallText: `نطاق التراكمي الكامل: ${currentCumulativeSegment.displayText}`,
     });
@@ -759,14 +780,241 @@ export function useSmartTrackingSession({
     const endPage = currentReviewBlock.endPage || 1;
     setMushafModalState({
       isOpen: true,
-      title: 'مصحف مجمع الملك فهد - مقرر المراجعة القديمة',
+      title: 'مصحف التسميع — المراجعة القديمة',
       displayText: currentReviewBlock.name,
-      startPage,
-      endPage,
+      startPage: Math.min(startPage, endPage),
+      endPage: Math.max(startPage, endPage),
       initialPage: startPage,
       trackType: 'review',
+      highlightFromSurah: currentReviewBlock.startSurah,
+      highlightFromAyah: currentReviewBlock.startAyah,
+      highlightToSurah: currentReviewBlock.endSurah,
+      highlightToAyah: currentReviewBlock.endAyah,
+      direction: cumulativeReviewStatus.direction,
       highlightText: currentReviewBlock.name,
     });
+  };
+
+  const handleAddMushafNote = (notePayload: Omit<MushafNoteItem, 'id' | 'timestamp'>) => {
+    if (isReadOnlyArchive) return;
+    const nowIso = new Date().toISOString();
+    const newNote: MushafNoteItem = {
+      ...notePayload,
+      id: `mn-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      cycleId: notePayload.cycleId ?? dateCycleContext.cycleId ?? activeCycle?.id,
+      timestamp: nowIso,
+    };
+    const nextNotes = [...(student.mushafNotes || []), newNote];
+    onUpdateStudent({
+      ...student,
+      mushafNotes: nextNotes,
+      updatedAt: nowIso,
+    });
+
+    // الخطأ فقط يُحسب في عدّاد الأخطاء؛ أما التردد والتنبيه فهما للعرض في مصحف الطالب فقط
+    if (newNote.type === 'error') {
+      if (newNote.trackType === 'memorization') {
+        setMemMistakes((prev) => prev + 1);
+      } else if (newNote.trackType === 'cumulative') {
+        setCumMistakes((prev) => prev + 1);
+      } else if (newNote.trackType === 'review') {
+        setRevMistakes((prev) => prev + 1);
+      }
+    }
+  };
+
+  const handleDeleteMushafNote = (noteId: string) => {
+    if (isReadOnlyArchive) return;
+    const existingNotes = student.mushafNotes || [];
+    const target = existingNotes.find((n) => n.id === noteId);
+    if (!target) return;
+
+    const nowIso = new Date().toISOString();
+    const nextNotes = existingNotes.filter((n) => n.id !== noteId);
+    onUpdateStudent({
+      ...student,
+      mushafNotes: nextNotes,
+      updatedAt: nowIso,
+    });
+
+    if (target.type === 'error' && target.date === selectedDateIso) {
+      if (target.trackType === 'memorization') {
+        setMemMistakes((prev) => Math.max(0, prev - 1));
+      } else if (target.trackType === 'cumulative') {
+        setCumMistakes((prev) => Math.max(0, prev - 1));
+      } else if (target.trackType === 'review') {
+        setRevMistakes((prev) => Math.max(0, prev - 1));
+      }
+    }
+  };
+
+  const handleAdjustMushafTargetRange = (
+    targetSurah: number,
+    targetAyah: number,
+    kind: 'expand' | 'shrink',
+  ) => {
+    if (isReadOnlyArchive || isOffDay) return;
+    const nowIso = new Date().toISOString();
+
+    if (mushafModalState.trackType === 'memorization') {
+      const fromSurah = currentMemorizationSegment.fromSurah;
+      const fromAyah = currentMemorizationSegment.fromAyah;
+      const memDir =
+        studentPlan.memorizationDirection ||
+        (fromSurah > targetSurah ? 'backward' : 'forward');
+      const lines = calculateSegmentLines(fromSurah, fromAyah, targetSurah, targetAyah, memDir);
+      const pages = linesToPages(lines);
+      const displayText = formatQuranSegmentText(fromSurah, fromAyah, targetSurah, targetAyah);
+
+      const customSeg: CurriculumSegment = {
+        fromSurah,
+        fromAyah,
+        toSurah: targetSurah,
+        toAyah: targetAyah,
+        linesCount: lines,
+        pagesCount: pages,
+        displayText,
+        note:
+          kind === 'expand'
+            ? 'تم توسيع نطاق التسميع مباشرة من المصحف'
+            : 'تم تقليص نطاق التسميع مباشرة من المصحف',
+      };
+
+      const updatedPlan: StudentSmartPlan = {
+        ...studentPlan,
+        currentSurah: fromSurah,
+        currentAyah: fromAyah,
+        customMemorizationSegment: customSeg,
+        updatedAt: nowIso,
+      };
+
+      skipNextMemMistakesResetRef.current = true;
+      setManualStartSurah(fromSurah);
+      setManualStartAyah(fromAyah);
+      setManualEndSurah(targetSurah);
+      setManualEndAyah(targetAyah);
+      setQuickMemEndAyah(null);
+      setMemEditMode(false);
+
+      onUpdateStudent({
+        ...student,
+        smartPlan: updatedPlan,
+        updatedAt: nowIso,
+      });
+
+      const startCoord = getAyahCoordinate(fromSurah, fromAyah);
+      const endCoord = getAyahCoordinate(targetSurah, targetAyah);
+      setMushafModalState((prev) => ({
+        ...prev,
+        displayText,
+        startPage: Math.min(startCoord.page, endCoord.page),
+        endPage: Math.max(startCoord.page, endCoord.page),
+        highlightFromSurah: fromSurah,
+        highlightFromAyah: fromAyah,
+        highlightToSurah: targetSurah,
+        highlightToAyah: targetAyah,
+        direction: memDir,
+        highlightText: `مقدار الحفظ الجديد: ${displayText}`,
+      }));
+
+      setToastMessage({
+        text:
+          kind === 'expand'
+            ? 'تمت زيادة نطاق الحفظ من المصحف ✓'
+            : 'تم تقليص مقرر الحفظ من المصحف ✓',
+        subtext: `${displayText} (${pages} وجه)`,
+        type: 'success',
+      });
+      return;
+    }
+
+    if (mushafModalState.trackType === 'cumulative') {
+      const fromSurah = currentCumulativeSegment.fromSurah;
+      const fromAyah = currentCumulativeSegment.fromAyah;
+      const cumDir =
+        studentPlan.cumulativeDirection ||
+        studentPlan.memorizationDirection ||
+        (fromSurah > targetSurah ? 'backward' : 'forward');
+      const lines = calculateSegmentLines(fromSurah, fromAyah, targetSurah, targetAyah, cumDir);
+      const pages = linesToPages(lines);
+      const displayText = formatQuranSegmentText(fromSurah, fromAyah, targetSurah, targetAyah);
+
+      const customSeg: CurriculumSegment = {
+        fromSurah,
+        fromAyah,
+        toSurah: targetSurah,
+        toAyah: targetAyah,
+        linesCount: lines,
+        pagesCount: pages,
+        displayText,
+        note:
+          kind === 'expand'
+            ? 'تم توسيع نطاق التراكمي مباشرة من المصحف'
+            : 'تم تقليص نطاق التراكمي مباشرة من المصحف',
+      };
+
+      const updatedPlan: StudentSmartPlan = {
+        ...studentPlan,
+        cumulativeStartSurah: fromSurah,
+        cumulativeStartAyah: fromAyah,
+        cumulativeEndSurah: targetSurah,
+        cumulativeEndAyah: targetAyah,
+        cumulativeCurrentEndSurah: targetSurah,
+        cumulativeCurrentEndAyah: targetAyah,
+        customCumulativeSegment: customSeg,
+        updatedAt: nowIso,
+      };
+
+      const cumStatus = resolveCumulativeReviewStatus(updatedPlan);
+      const mergedMasteredBlocks = Array.from(
+        new Set([...(studentPlan.masteredReviewBlocks || []), ...cumStatus.masteredReviewBlocks]),
+      );
+      const finalizedPlan: StudentSmartPlan = {
+        ...updatedPlan,
+        currentCumulativeBlockId: cumStatus.currentCumulativeBlockId,
+        currentCumulativeBlockName: cumStatus.currentCumulativeBlockName,
+        masteredReviewBlocks: mergedMasteredBlocks,
+        currentReviewBlockId:
+          studentPlan.currentReviewBlockId || cumStatus.masteredReviewBlocks[0] || undefined,
+      };
+
+      setManualCumStartSurah(fromSurah);
+      setManualCumStartAyah(fromAyah);
+      setManualCumEndSurah(targetSurah);
+      setManualCumEndAyah(targetAyah);
+      setQuickCumEndAyah(null);
+      setCumEditMode(false);
+
+      onUpdateStudent({
+        ...student,
+        smartPlan: finalizedPlan,
+        updatedAt: nowIso,
+      });
+
+      const startCoord = getAyahCoordinate(fromSurah, fromAyah);
+      const endCoord = getAyahCoordinate(targetSurah, targetAyah);
+      setMushafModalState((prev) => ({
+        ...prev,
+        displayText,
+        startPage: Math.min(startCoord.page, endCoord.page),
+        endPage: Math.max(startCoord.page, endCoord.page),
+        highlightFromSurah: fromSurah,
+        highlightFromAyah: fromAyah,
+        highlightToSurah: targetSurah,
+        highlightToAyah: targetAyah,
+        direction: cumDir,
+        highlightText: `مقرر التراكمي والتثبيت: ${displayText}`,
+      }));
+
+      setToastMessage({
+        text:
+          kind === 'expand'
+            ? 'تمت زيادة نطاق التراكمي من المصحف ✓'
+            : 'تم تقليص مقرر التراكمي من المصحف ✓',
+        subtext: `${displayText} (${pages} وجه)`,
+        type: 'success',
+      });
+    }
   };
 
   const handleSaveMemorizationEdit = () => {
@@ -1483,6 +1731,10 @@ export function useSmartTrackingSession({
     handleOpenMemorizationMushaf,
     handleOpenCumulativeMushaf,
     handleOpenReviewMushaf,
+    activeCycleMushafNotes,
+    handleAddMushafNote,
+    handleDeleteMushafNote,
+    handleAdjustMushafTargetRange,
     handleSaveMemorizationEdit,
     handleCancelMemorizationEdit,
     handleRestoreAutoMemorization,

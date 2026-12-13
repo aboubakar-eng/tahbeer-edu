@@ -116,9 +116,29 @@ export interface Student {
   complexId?: string;
   smartPlan?: StudentSmartPlan;
   dailyProgressRecords?: DailyProgressRecord[];
+  mushafNotes?: MushafNoteItem[];
   enrollmentStatus?: 'regular' | 'discontinued' | 'on_leave';
   onLeaveStartDate?: string;
   onLeaveEndDate?: string;
+}
+
+export type MushafNoteType = 'error' | 'hesitation' | 'warning';
+export type MushafTrackType = 'memorization' | 'cumulative' | 'review';
+
+export interface MushafNoteItem {
+  id: string;
+  surah: string;
+  surahNumber: number;
+  ayah: number;
+  ayahText: string;
+  selectedWords: string[]; // مفتاح فريد لكل كلمة: `${idx}:${word}`
+  teacherComment: string;
+  pageNumber: number;
+  type: MushafNoteType;
+  trackType: MushafTrackType;
+  date: string; // YYYY-MM-DD
+  cycleId?: string;
+  timestamp: string;
 }
 
 export type TrackingMode = 'classic' | 'smart';

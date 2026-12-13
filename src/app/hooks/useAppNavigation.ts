@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Activity,
+  BookOpen,
   Calendar,
   Compass,
   FileText,
@@ -140,6 +141,24 @@ export function useAppNavigation({
             modified = true;
           }
         }
+        const hasStudentMushaf = parsed.some((cat: any) =>
+          cat.views.includes('studentMushaf'),
+        );
+        if (!hasStudentMushaf) {
+          const targetCat =
+            parsed.find((cat: any) => cat.id === 'cat_students') ||
+            parsed.find((cat: any) => Array.isArray(cat.views) && cat.views.includes('studentTracking')) ||
+            parsed[0];
+          if (targetCat && !targetCat.views.includes('studentMushaf')) {
+            const trackIdx = targetCat.views.indexOf('studentTracking');
+            if (trackIdx >= 0) {
+              targetCat.views.splice(trackIdx + 1, 0, 'studentMushaf');
+            } else {
+              targetCat.views.push('studentMushaf');
+            }
+            modified = true;
+          }
+        }
         if (modified) {
           localStorage.setItem('sms_sidebar_categories', JSON.stringify(parsed));
         }
@@ -198,7 +217,8 @@ export function useAppNavigation({
       const mappedViewId =
         viewId === 'studentTrackingDetail' ||
         viewId === 'curriculumSetup' ||
-        viewId === 'studentSheets'
+        viewId === 'studentSheets' ||
+        viewId === 'studentMushaf'
           ? 'studentTracking'
           : viewId;
 
@@ -312,6 +332,20 @@ export function useAppNavigation({
       });
     }
 
+    if (isViewAllowed('studentMushaf')) {
+      allCircleMobileItems.push({
+        id: 'c_student_mushaf',
+        label: 'مصحف الطالب',
+        shortLabel: 'مصحف الطالب',
+        icon: React.createElement(BookOpen, { size: 20 }),
+        active: currentView === 'studentMushaf',
+        onClick: () => {
+          setCurrentView('studentMushaf');
+          setIsMobileMoreOpen(false);
+        },
+      });
+    }
+
     if (isViewAllowed('studentSheets')) {
       allCircleMobileItems.push({
         id: 'c_student_sheets',
@@ -421,6 +455,7 @@ export function useAppNavigation({
             'students',
             'attendance',
             'studentTracking',
+            'studentMushaf',
             'studentSheets',
             'curriculumSetup',
             'circleTracks',

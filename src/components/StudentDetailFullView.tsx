@@ -3,7 +3,7 @@ import {
   Users, User, Compass, Calendar, Star, MessageSquare, BarChart, Award,
   ArrowRight, Download, FileText, CheckCircle2, CheckCircle, XCircle,
   PlusCircle, Edit, Trash2, Clock, Timer, UserCheck, UserX, Settings,
-  ChevronUp, ChevronDown, Save, MoreHorizontal, X, Share2
+  ChevronUp, ChevronDown, Save, MoreHorizontal, X, Share2, BookOpen
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import {
@@ -25,6 +25,10 @@ import {
   exportDomElementToPdf,
   StudentFollowupSheetView,
 } from "../features/reports";
+import {
+  filterMushafNotesForCycle,
+  StudentMushafReview,
+} from "../features/mushaf";
 
 export type StudentDetailTab =
   | "info"
@@ -32,6 +36,7 @@ export type StudentDetailTab =
   | "followupSheet"
   | "attendance"
   | "tracking"
+  | "mushaf"
   | "notes"
   | "evaluation";
 
@@ -346,6 +351,16 @@ export const StudentDetailFullView: React.FC<StudentDetailFullViewProps> = ({
       shortLabel: "المتابعة",
       icon: <Star size={18} />,
       badge: null,
+    },
+    {
+      id: "mushaf" as StudentDetailTab,
+      label: "مصحف الطالب",
+      shortLabel: "المصحف",
+      icon: <BookOpen size={18} />,
+      badge: (() => {
+        const count = filterMushafNotesForCycle(student.mushafNotes, activeCycle).length;
+        return count > 0 ? `${count}` : null;
+      })(),
     },
     {
       id: "notes" as StudentDetailTab,
@@ -1285,6 +1300,29 @@ export const StudentDetailFullView: React.FC<StudentDetailFullViewProps> = ({
               }
               customCircleTracks={
                 student.circleId ? getCircleTracks(student.circleId) : undefined
+              }
+            />
+          )}
+
+          {/* TAB 8: STUDENT MUSHAF (مصحف الطالب) */}
+          {activeTab === "mushaf" && (
+            <StudentMushafReview
+              student={student}
+              activeCycle={activeCycle}
+              isReadOnly={isReadOnlyArchive}
+              onDeleteNote={
+                !isReadOnlyArchive && onUpdateStudent
+                  ? (noteId) => {
+                      const nextNotes = (student.mushafNotes || []).filter(
+                        (n) => n.id !== noteId,
+                      );
+                      onUpdateStudent({
+                        ...student,
+                        mushafNotes: nextNotes,
+                        updatedAt: new Date().toISOString(),
+                      });
+                    }
+                  : undefined
               }
             />
           )}

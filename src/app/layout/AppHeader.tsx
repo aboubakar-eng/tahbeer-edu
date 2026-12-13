@@ -123,6 +123,8 @@ export function AppHeader({
                 'الغياب العام'
               ) : currentView === 'studentTracking' || currentView === 'studentTrackingDetail' ? (
                 'متابعة الطلبة'
+              ) : currentView === 'studentMushaf' ? (
+                'مصحف الطالب'
               ) : currentView === 'studentSheets' ? (
                 'كشوف الطلاب'
               ) : currentView === 'curriculumSetup' ? (

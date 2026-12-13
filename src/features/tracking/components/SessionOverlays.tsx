@@ -1,12 +1,15 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { CheckCircle2, Info, Trash2, X } from 'lucide-react';
-import { MushafViewerModal } from '../../../components/MushafViewerModal';
+import { MushafNoteItem } from '../../../types';
+import { InteractiveMushafModal, MushafTargetRange } from '../../mushaf';
 import { MushafModalState, SessionToastMessage } from '../types';
 
 export interface SessionOverlaysProps {
   studentName: string;
   selectedDateIso: string;
+  activeCycleId?: string;
+  isReadOnlyArchive?: boolean;
   isSubmitting: boolean;
   toastMessage: SessionToastMessage | null;
   onCloseToast: () => void;
@@ -15,11 +18,21 @@ export interface SessionOverlaysProps {
   onConfirmDelete: () => void;
   mushafModalState: MushafModalState;
   onCloseMushafModal: () => void;
+  mushafNotes: MushafNoteItem[];
+  onAddMushafNote: (note: Omit<MushafNoteItem, 'id' | 'timestamp'>) => void;
+  onDeleteMushafNote: (noteId: string) => void;
+  onAdjustMushafTargetRange?: (
+    surahNumber: number,
+    ayahNumber: number,
+    kind: 'expand' | 'shrink',
+  ) => void;
 }
 
 export function SessionOverlays({
   studentName,
   selectedDateIso,
+  activeCycleId,
+  isReadOnlyArchive = false,
   isSubmitting,
   toastMessage,
   onCloseToast,
@@ -28,7 +41,29 @@ export function SessionOverlays({
   onConfirmDelete,
   mushafModalState,
   onCloseMushafModal,
+  mushafNotes,
+  onAddMushafNote,
+  onDeleteMushafNote,
+  onAdjustMushafTargetRange,
 }: SessionOverlaysProps) {
+  const targetRange: MushafTargetRange | null =
+    mushafModalState.highlightFromSurah &&
+    mushafModalState.highlightFromAyah &&
+    mushafModalState.highlightToSurah &&
+    mushafModalState.highlightToAyah
+      ? {
+          fromSurah: mushafModalState.highlightFromSurah,
+          fromAyah: mushafModalState.highlightFromAyah,
+          toSurah: mushafModalState.highlightToSurah,
+          toAyah: mushafModalState.highlightToAyah,
+          direction:
+            mushafModalState.direction ||
+            (mushafModalState.highlightFromSurah > mushafModalState.highlightToSurah
+              ? 'backward'
+              : 'forward'),
+        }
+      : null;
+
   return (
     <>
       {/* Floating Success Toast / Notification */}
@@ -140,22 +175,27 @@ export function SessionOverlays({
         )}
       </AnimatePresence>
 
-      {/* King Fahd Mushaf Viewer Modal */}
-      <MushafViewerModal
+      {/* Interactive Offline Uthmani Mushaf Modal */}
+      <InteractiveMushafModal
         isOpen={mushafModalState.isOpen}
         onClose={onCloseMushafModal}
+        studentName={studentName}
         title={mushafModalState.title}
-        displayText={mushafModalState.displayText}
-        startPage={mushafModalState.startPage}
-        endPage={mushafModalState.endPage}
-        initialPage={mushafModalState.initialPage}
+        subtitle={mushafModalState.displayText || mushafModalState.highlightText}
         trackType={mushafModalState.trackType}
-        highlightFromSurah={mushafModalState.highlightFromSurah}
-        highlightFromAyah={mushafModalState.highlightFromAyah}
-        highlightToSurah={mushafModalState.highlightToSurah}
-        highlightToAyah={mushafModalState.highlightToAyah}
-        highlightText={mushafModalState.highlightText}
-        overallText={mushafModalState.overallText}
+        initialPage={mushafModalState.initialPage || mushafModalState.startPage || 1}
+        rangeStartPage={mushafModalState.startPage}
+        rangeEndPage={mushafModalState.endPage}
+        targetRange={targetRange}
+        notes={mushafNotes}
+        todayIsoDate={selectedDateIso}
+        activeCycleId={activeCycleId}
+        isReadOnly={isReadOnlyArchive}
+        onAddNote={onAddMushafNote}
+        onDeleteNote={onDeleteMushafNote}
+        onAdjustTargetRange={
+          mushafModalState.trackType !== 'review' ? onAdjustMushafTargetRange : undefined
+        }
       />
     </>
   );

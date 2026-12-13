@@ -1,14 +1,14 @@
-<!-- CODEMAP_FINGERPRINT: 83baa99cc3ee2fb47996ada3 -->
+<!-- CODEMAP_FINGERPRINT: 52dc0ba901ed24b7c9117190 -->
 # الخريطة الهندسية الذكية لمنصة تحبير 2.0 (CODE_MAP.md)
 
 > **مستند مولّد آلياً عبر `ts-morph` (`npm run codemap`).**
 > يُستخدم كفهرس مركزي سريع للبحث عن الملفات والدوال والمكونات ومدخلاتها ومخرجاتها قبل إضافة أو تعديل أي كود.
 
 ## ملخص المؤشرات الهندسية
-- **إجمالي الملفات المفهرسة:** `303`
-- **إجمالي الدوال والمكونات والأنواع المصدّرة:** `885`
-- **ملفات تتجاوز مؤشر المراجعة (> 300 سطر):** `126` *(تنبيه لمراجعة وحدة المسؤولية SRP وليس تفكيكاً إجبارياً)*
-- **البصمة الهيكلية (AST Fingerprint):** `83baa99cc3ee2fb47996ada3`
+- **إجمالي الملفات المفهرسة:** `312`
+- **إجمالي الدوال والمكونات والأنواع المصدّرة:** `920`
+- **ملفات تتجاوز مؤشر المراجعة (> 300 سطر):** `130` *(تنبيه لمراجعة وحدة المسؤولية SRP وليس تفكيكاً إجبارياً)*
+- **البصمة الهيكلية (AST Fingerprint):** `52dc0ba901ed24b7c9117190`
 
 ## فهرس النطاقات السريع
 - **DesignSystem/Core:** 1 ملف
@@ -17,7 +17,7 @@
 - **DesignSystem/Tokens:** 1 ملف
 - **Tooling & Verification:** 16 ملف
 - **Server/Backend:** 34 ملف
-- **Application/Root:** 32 ملف
+- **Application/Root:** 41 ملف
 - **Application/Shell:** 17 ملف
 - **Features/Components:** 54 ملف
 - **Features/MasterPortal:** 2 ملف
@@ -646,12 +646,12 @@
   - `CLOUD_SYNC_ENABLED` **[Const | L8-L8]** — Global Configuration for Tahbeer SMS Platform
   - `FIREBASE_ENABLED` **[Const | L9-L9]**
 
-### `src/config/navigation.tsx` — `(253 lines)`
+### `src/config/navigation.tsx` — `(262 lines)`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (3):**
-  - `DEFAULT_CATEGORIES` **[Const | L28-L66]**
-  - `ViewInfo` **[Type/Interface | L68-L74]**
-  - `VIEWS_INFO` **[Const | L76-L252]**
+  - `DEFAULT_CATEGORIES` **[Const | L29-L68]**
+  - `ViewInfo` **[Type/Interface | L70-L76]**
+  - `VIEWS_INFO` **[Const | L78-L261]**
 
 ### `src/features/communication/PortableDispatchPortal.tsx` — `[⚠️ REVIEW_SIZE: 478 lines > 300]`
 - **المسؤولية:** واجهة إرسال الرسائل المحمولة عبر المتصفح (?dispatch=<token>) بهوية Tahbeer Emerald.
@@ -746,6 +746,124 @@
 ### `src/features/cycles/index.ts` — `(7 lines)`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات (Exports):** *(ملف تنفيذي داخلي بدون صادرات مباشرة)*
+
+### `src/features/mushaf/components/AyahNoteSheet.tsx` — `[⚠️ REVIEW_SIZE: 451 lines > 300]`
+- **المسؤولية:** نافذة التفاعل مع الآية المختارة: تحديد الكلمات، إضافة خطأ/تردد/تنبيه وملاحظة المعلم،
+- **الصادرات والدوال (1):**
+  - `AyahNoteSheet` **[Component | L124-L450]** · Inputs: `({
+  ayah,
+  pageNumber,
+  targetRange,
+  existingNotes,
+  isReadOnly = false,
+  onClose,
+  onSaveNote,
+  onDeleteNote,
+  onAdjustTargetRange,
+}: any)` $\rightarrow$ Output: `JSX.Element`
+
+### `src/features/mushaf/components/InteractiveMushafModal.tsx` — `[⚠️ REVIEW_SIZE: 573 lines > 300]`
+- **المسؤولية:** نافذة المصحف التفاعلي للمعلم أثناء التسميع (متاحة دون إنترنت، تدعم 604 صفحات، تظليل المقرر،
+- **الصادرات والدوال (2):**
+  - `InteractiveMushafModalProps` **[Type/Interface | L44-L66]**
+  - `InteractiveMushafModal` **[Component | L91-L572]** · Inputs: `({
+  isOpen,
+  onClose,
+  studentName,
+  title,
+  subtitle,
+  trackType,
+  initialPage,
+  rangeStartPage,
+  rangeEndPage,
+  targetRange,
+  notes,
+  todayIsoDate,
+  activeCycleId,
+  isReadOnly = false,
+  onAddNote,
+  onDeleteNote,
+  onAdjustTargetRange,
+}: any)` $\rightarrow$ Output: `JSX.Element`
+
+### `src/features/mushaf/components/MushafPageCanvas.tsx` — `(291 lines)`
+- **المسؤولية:** مكون عرض صفحة المصحف العثماني بنمط مصحف المدينة المتصل (RTL) مع تظليل نطاق المقرر وألوان الملاحظات.
+- **الصادرات والدوال (2):**
+  - `MushafFontSizeLevel` **[Type/Interface | L27-L27]**
+  - `MushafPageCanvas` **[Component | L131-L290]** · Inputs: `({
+  page,
+  theme,
+  fontSizeLevel,
+  targetRange,
+  notes,
+  onSelectAyah,
+}: any)` $\rightarrow$ Output: `JSX.Element`
+
+### `src/features/mushaf/components/StudentMushafDirectoryView.tsx` — `(281 lines)`
+- **المسؤولية:** شاشة اختصار «مصحف الطالب» من القائمة الجانبية و«المزيد»:
+- **الصادرات والدوال (1):**
+  - `StudentMushafDirectoryView` **[Component | L35-L280]** · Inputs: `({
+  students,
+  circles,
+  selectedCircle,
+  activeCycle,
+  isReadOnly = false,
+  onUpdateStudent,
+}: any)` $\rightarrow$ Output: `JSX.Element`
+
+### `src/features/mushaf/components/StudentMushafReview.tsx` — `[⚠️ REVIEW_SIZE: 523 lines > 300]`
+- **المسؤولية:** شاشة «مصحف الطالب» بنظام المراجعة على خطوتين (فهرس السور -> آيات السورة -> نافذة تفاصيل الملاحظات)،
+- **الصادرات والدوال (1):**
+  - `StudentMushafReview` **[Component | L94-L522]** · Inputs: `({
+  student,
+  activeCycle,
+  isReadOnly = false,
+  onDeleteNote,
+}: any)` $\rightarrow$ Output: `JSX.Element`
+
+### `src/features/mushaf/engine/mushafEngine.ts` — `[⚠️ REVIEW_SIZE: 365 lines > 300]`
+- **المسؤولية:** محرك دوال نقية للمصحف: تنسيق الأرقام والأسطر، تجميع السور، تحديد نطاق المقرر وتوسيعه/تقليصه،
+- **الصادرات والدوال (14):**
+  - `BASMALAH_TEXT` **[Const | L23-L23]**
+  - `toArabicIndicDigits` **[Function | L30-L32]** · Inputs: `(value: number | string)` $\rightarrow$ Output: `string` — يحوّل الأرقام الإنجليزية إلى أرقام عربية هندية.
+  - `formatAyahMarker` **[Function | L37-L39]** · Inputs: `(ayahNumber: number)` $\rightarrow$ Output: `string` — يعيد رقم الآية داخل قوس قرآني مزخرف مثل ﴿١﴾.
+  - `formatAyahInlineParts` **[Function | L53-L84]** · Inputs: `(ayah: MushafAyah)` $\rightarrow$ Output: `{ bodyText: string; lastWordWithMarker: string; }` — يبني نص الآية المنسّق مع معالجة كسر الأسطر:
+  - `groupPageAyahsBySurah` **[Function | L89-L109]** · Inputs: `(page: MushafPageData)` $\rightarrow$ Output: `MushafSurahGroup[]` — يجمّع آيات الصفحة الواحدة في مجموعات متتالية حسب السورة مع تحديد موضع شريط السورة والبسملة.
+  - `compareAyahInDirection` **[Function | L114-L125]** · Inputs: `(aSurah: number, aAyah: number, bSurah: number, bAyah: number, direction: 'forward' | 'backward')` $\rightarrow$ Output: `number` — مقارنة ترتيب آيتين وفق اتجاه السير (تصاعدي 1->114، أو تنازلي بالسور 114->1 مع تصاعد الآيات داخل السورة).
+  - `isAyahInTargetRange` **[Function | L130-L151]** · Inputs: `(surahNumber: number, ayahNumber: number, range: MushafTargetRange | null)` $\rightarrow$ Output: `boolean` — يتحقق هل الآية تقع ضمن نطاق مقرر الطالب المحدد لليوم.
+  - `getTargetRangeAdjustmentInfo` **[Function | L159-L216]** · Inputs: `(surahNumber: number, ayahNumber: number, range: MushafTargetRange | null)` $\rightarrow$ Output: `TargetRangeAdjustmentInfo` — يحدد الإجراء الذكي لتعديل نطاق التسميع عند النقر على آية في المصحف:
+  - `getDominantNoteType` **[Function | L227-L236]** · Inputs: `(notes: MushafNoteItem[])` $\rightarrow$ Output: `MushafNoteType | null`
+  - `filterMushafNotesForCycle` **[Function | L241-L263]** · Inputs: `(notes: MushafNoteItem[] | undefined, activeCycle: AcademicCycle | null)` $\rightarrow$ Output: `MushafNoteItem[]` — يعزل ملاحظات المصحف بحيث لا تظهر إلا الملاحظات المنتمية للدورة النشطة الحالية فقط.
+  - `buildWordKey` **[Function | L268-L270]** · Inputs: `(index: number, word: string)` $\rightarrow$ Output: `string` — يبني مفتاحاً فريداً للكلمة داخل الآية `${idx}:${word}` ويستخرج نص الكلمة منه.
+  - `extractWordFromKey` **[Function | L272-L275]** · Inputs: `(wordKey: string)` $\rightarrow$ Output: `string`
+  - `buildStudentMushafSummary` **[Function | L280-L357]** · Inputs: `(notes: MushafNoteItem[])` $\rightarrow$ Output: `StudentSurahNotesSummary[]` — يفهرس ملاحظات الطالب حسب السورة ثم يرتب مواضع الأخطاء تصاعدياً برقم الصفحة ثم رقم الآية.
+  - `countScoringErrors` **[Function | L362-L364]** · Inputs: `(notes: MushafNoteItem[])` $\rightarrow$ Output: `number` — يحسب عدّاد الأخطاء الفعلية (`error` فقط) ضمن قائمة ملاحظات، بينما التردد والتنبيه للعرض فقط.
+
+### `src/features/mushaf/index.ts` — `(18 lines)`
+- **المسؤولية:** نقطة التصدير العامة لميزة المصحف التفاعلي ومصحف الطالب.
+- **الصادرات (Exports):** *(ملف تنفيذي داخلي بدون صادرات مباشرة)*
+
+### `src/features/mushaf/services/mushafDataStore.ts` — `(146 lines)`
+- **المسؤولية:** مخزن بيانات المصحف العثماني المحلي (604 صفحات) مع التحميل الكسول والفهرسة الفورية داخل Map.
+- **الصادرات والدوال (5):**
+  - `loadMushafPagesMap` **[Function | L51-L75]** · Inputs: `()` $\rightarrow$ Output: `Promise<Map<number, MushafPageData>>` — يحمّل ملف الـ 604 صفحات محلياً (مرة واحدة فقط) ويفهرسه داخل Map<number, MushafPageData>.
+  - `getMushafPageSync` **[Function | L80-L84]** · Inputs: `(pageNumber: number)` $\rightarrow$ Output: `MushafPageData | undefined` — استرجاع صفحة مفردة (1 إلى 604) من الفهرس المحمّل في الذاكرة.
+  - `getMushafPagesInRange` **[Function | L89-L102]** · Inputs: `(pagesMap: Map<number, MushafPageData>, startPage: number, endPage: number)` $\rightarrow$ Output: `MushafPageData[]` — استخراج نطاق صفحات محدد [startPage, endPage] من المصحف المفهرس.
+  - `findAyahInMushaf` **[Function | L107-L121]** · Inputs: `(pagesMap: Map<number, MushafPageData>, surahNumber: number, ayahNumber: number)` $\rightarrow$ Output: `{ pageNumber: number; ayah: MushafAyah } | null` — البحث عن آية محددة برقم السورة ورقم الآية وإرجاع الصفحة والآية.
+  - `getSurahsInPageRange` **[Function | L126-L145]** · Inputs: `(pagesMap: Map<number, MushafPageData>, minPage: number, maxPage: number)` $\rightarrow$ Output: `Array<{ surahNumber: number; surahName: string; firstPage: number }>` — استخراج قائمة السور المتوفرة داخل نطاق صفحات محدد مع أول صفحة لكل سورة في النطاق.
+
+### `src/features/mushaf/types.ts` — `(75 lines)`
+- **المسؤولية:** أنواع بيانات المصحف التفاعلي وملاحظات التسميع ومصحف الطالب.
+- **الصادرات والدوال (9):**
+  - `MushafThemeMode` **[Type/Interface | L13-L13]**
+  - `MushafAyah` **[Type/Interface | L15-L21]**
+  - `MushafPageData` **[Type/Interface | L23-L28]**
+  - `MushafSurahGroup` **[Type/Interface | L30-L36]**
+  - `MushafTargetRange` **[Type/Interface | L38-L44]**
+  - `TargetRangeAdjustmentKind` **[Type/Interface | L46-L46]**
+  - `TargetRangeAdjustmentInfo` **[Type/Interface | L48-L53]**
+  - `StudentSurahNotesSummary` **[Type/Interface | L55-L63]**
+  - `StudentAyahNoteGroup` **[Type/Interface | L65-L74]**
 
 ### `src/features/statistics/components/AcademicMonitoringChart.tsx` — `[⚠️ REVIEW_SIZE: 387 lines > 300]`
 - **المسؤولية:** متابعة الأداء الأكاديمي:
@@ -1017,7 +1135,7 @@
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات (Exports):** *(ملف تنفيذي داخلي بدون صادرات مباشرة)*
 
-### `src/types.ts` — `[⚠️ REVIEW_SIZE: 758 lines > 300]`
+### `src/types.ts` — `[⚠️ REVIEW_SIZE: 778 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (15):**
   - `SidebarCategory` **[Type/Interface | L6-L10]**
@@ -1025,16 +1143,16 @@
   - `CloseMonthModalProps` **[Type/Interface | L34-L51]**
   - `StudentModalProps` **[Type/Interface | L53-L58]**
   - `StudentCircleHistoryEntry` **[Type/Interface | L62-L73]**
-  - `Student` **[Type/Interface | L75-L122]**
-  - `QuranBlock` **[Type/Interface | L128-L141]**
-  - `CurriculumSegment` **[Type/Interface | L143-L154]**
-  - `TrackDefinition` **[Type/Interface | L158-L173]**
-  - `CircleTracksConfig` **[Type/Interface | L175-L180]**
-  - `StudentSmartPlan` **[Type/Interface | L182-L243]**
-  - `CircleTrackingSettings` **[Type/Interface | L245-L255]**
-  - `VerseRangeRef` **[Type/Interface | L257-L267]**
-  - `UnifiedTrackSnapshot` **[Type/Interface | L269-L280]**
-  - `UnifiedTrackingTracks` **[Type/Interface | L282-L286]**
+  - `Student` **[Type/Interface | L75-L123]**
+  - `MushafNoteItem` **[Type/Interface | L128-L142]**
+  - `QuranBlock` **[Type/Interface | L148-L161]**
+  - `CurriculumSegment` **[Type/Interface | L163-L174]**
+  - `TrackDefinition` **[Type/Interface | L178-L193]**
+  - `CircleTracksConfig` **[Type/Interface | L195-L200]**
+  - `StudentSmartPlan` **[Type/Interface | L202-L263]**
+  - `CircleTrackingSettings` **[Type/Interface | L265-L275]**
+  - `VerseRangeRef` **[Type/Interface | L277-L287]**
+  - `UnifiedTrackSnapshot` **[Type/Interface | L289-L300]**
 
 ### `src/vite-env.d.ts` — `(11 lines)`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
@@ -1068,11 +1186,11 @@
 - **الصادرات والدوال (1):**
   - `useAppCloudSync` **[Hook | L4-L93]** · Inputs: `(isArchiveMode: any)` $\rightarrow$ Output: `auto`
 
-### `src/app/hooks/useAppNavigation.ts` — `[⚠️ REVIEW_SIZE: 481 lines > 300]`
+### `src/app/hooks/useAppNavigation.ts` — `[⚠️ REVIEW_SIZE: 516 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (2):**
-  - `UseAppNavigationOptions` **[Type/Interface | L18-L31]**
-  - `useAppNavigation` **[Hook | L33-L480]** · Inputs: `({
+  - `UseAppNavigationOptions` **[Type/Interface | L19-L32]**
+  - `useAppNavigation` **[Hook | L34-L515]** · Inputs: `({
   activeUser,
   permissions,
   hasFeature,
@@ -1115,11 +1233,11 @@
   - `AppAccessGateProps` **[Type/Interface | L18-L36]**
   - `renderAppAccessGate` **[Function | L38-L203]** · Inputs: `(props: AppAccessGateProps)` $\rightarrow$ Output: `React.ReactElement | null`
 
-### `src/app/layout/AppHeader.tsx` — `[⚠️ REVIEW_SIZE: 365 lines > 300]`
+### `src/app/layout/AppHeader.tsx` — `[⚠️ REVIEW_SIZE: 367 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (2):**
   - `AppHeaderProps` **[Type/Interface | L25-L55]**
-  - `AppHeader` **[Component | L57-L364]** · Inputs: `({
+  - `AppHeader` **[Component | L57-L366]** · Inputs: `({
   hideOnMobile,
   currentView,
   selectedCircle,
@@ -1207,24 +1325,24 @@
   - `StudentStatsOptions` **[Type/Interface | L44-L57]**
   - `resolveStudentStats` **[Function | L63-L676]** · Inputs: `(ctx: ResolveStudentStatsContext, student: Student, targetPeriod: 'daily' | 'week' | 'month' | 'year', options: StudentStatsOptions)` $\rightarrow$ Output: `auto` — محرك تجميع إحصاءات الطالب (يومي / أسبوعي / شهري / سنوي) مع التخزين المؤقت والبحث في الأرشيف.
 
-### `src/app/types.ts` — `(89 lines)`
+### `src/app/types.ts` — `(90 lines)`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (9):**
-  - `AppViewId` **[Type/Interface | L3-L29]**
-  - `CircleActiveTab` **[Type/Interface | L31-L31]**
-  - `CommCenterTab` **[Type/Interface | L33-L40]**
-  - `StudentDetailsTab` **[Type/Interface | L42-L42]**
-  - `ActiveUser` **[Type/Interface | L44-L50]**
-  - `DeleteConfirmState` **[Type/Interface | L52-L58]**
-  - `DownloadDataFields` **[Type/Interface | L60-L70]**
-  - `MobileNavViewItem` **[Type/Interface | L72-L79]**
-  - `CircleMobileItem` **[Type/Interface | L81-L88]**
+  - `AppViewId` **[Type/Interface | L3-L30]**
+  - `CircleActiveTab` **[Type/Interface | L32-L32]**
+  - `CommCenterTab` **[Type/Interface | L34-L41]**
+  - `StudentDetailsTab` **[Type/Interface | L43-L43]**
+  - `ActiveUser` **[Type/Interface | L45-L51]**
+  - `DeleteConfirmState` **[Type/Interface | L53-L59]**
+  - `DownloadDataFields` **[Type/Interface | L61-L71]**
+  - `MobileNavViewItem` **[Type/Interface | L73-L80]**
+  - `CircleMobileItem` **[Type/Interface | L82-L89]**
 
-### `src/app/views/AppViewRouter.tsx` — `[⚠️ REVIEW_SIZE: 801 lines > 300]`
+### `src/app/views/AppViewRouter.tsx` — `[⚠️ REVIEW_SIZE: 819 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (2):**
-  - `AppViewRouterProps` **[Type/Interface | L60-L211]**
-  - `AppViewRouter` **[Component | L213-L800]** · Inputs: `(props: AppViewRouterProps)` $\rightarrow$ Output: `auto`
+  - `AppViewRouterProps` **[Type/Interface | L61-L212]**
+  - `AppViewRouter` **[Component | L214-L818]** · Inputs: `(props: AppViewRouterProps)` $\rightarrow$ Output: `auto`
 
 ### `src/app/views/DashboardCirclesView.tsx` — `[⚠️ REVIEW_SIZE: 530 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
@@ -1825,11 +1943,11 @@
   selectedMonth,
 }: { students: any[]; archives?: any[]; selectedYear: number; selectedMonth: number; period?:)` $\rightarrow$ Output: `auto`
 
-### `src/components/StudentDetailFullView.tsx` — `[⚠️ REVIEW_SIZE: 1454 lines > 300]`
+### `src/components/StudentDetailFullView.tsx` — `[⚠️ REVIEW_SIZE: 1492 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (2):**
-  - `StudentDetailTab` **[Type/Interface | L29-L36]**
-  - `StudentDetailFullView` **[Component | L68-L1453]** · Inputs: `({
+  - `StudentDetailTab` **[Type/Interface | L33-L41]**
+  - `StudentDetailFullView` **[Component | L73-L1491]** · Inputs: `({
   student,
   students,
   records,
@@ -3002,13 +3120,15 @@
   onNotifyToast,
 }: ReviewTrackCardProps)` $\rightarrow$ Output: `auto`
 
-### `src/features/tracking/components/SessionOverlays.tsx` — `(163 lines)`
+### `src/features/tracking/components/SessionOverlays.tsx` — `(203 lines)`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (2):**
-  - `SessionOverlaysProps` **[Type/Interface | L7-L18]**
-  - `SessionOverlays` **[Component | L20-L162]** · Inputs: `({
+  - `SessionOverlaysProps` **[Type/Interface | L8-L29]**
+  - `SessionOverlays` **[Component | L31-L202]** · Inputs: `({
   studentName,
   selectedDateIso,
+  activeCycleId,
+  isReadOnlyArchive = false,
   isSubmitting,
   toastMessage,
   onCloseToast,
@@ -3017,6 +3137,10 @@
   onConfirmDelete,
   mushafModalState,
   onCloseMushafModal,
+  mushafNotes,
+  onAddMushafNote,
+  onDeleteMushafNote,
+  onAdjustMushafTargetRange,
 }: SessionOverlaysProps)` $\rightarrow$ Output: `auto`
 
 ### `src/features/tracking/components/SmartTrackingFooter.tsx` — `(272 lines)`
@@ -3102,10 +3226,10 @@
   holidays = [],
 }: StudentProfileBannerProps)` $\rightarrow$ Output: `auto`
 
-### `src/features/tracking/hooks/useSmartTrackingSession.ts` — `[⚠️ REVIEW_SIZE: 1517 lines > 300]`
+### `src/features/tracking/hooks/useSmartTrackingSession.ts` — `[⚠️ REVIEW_SIZE: 1769 lines > 300]`
 - **المسؤولية:** الخطاف الرئيسي لإدارة حالة ومنطق جلسة الرصد الذكي (الحفظ، التراكمي، المراجعة، التقويم، الاعتماد، والتعديل).
 - **الصادرات والدوال (1):**
-  - `useSmartTrackingSession` **[Hook | L65-L1516]** · Inputs: `({
+  - `useSmartTrackingSession` **[Hook | L67-L1768]** · Inputs: `({
   student,
   studentsList = [],
   onChangeStudent,
@@ -3145,21 +3269,21 @@
   - `buildEditedSessionPayload` **[Function | L711-L832]** · Inputs: `(params: EditSessionParams)` $\rightarrow$ Output: `auto`
   - `buildDeletedSessionPayload` **[Function | L834-L897]** · Inputs: `(student: Student, recordForSelectedDate: DailyProgressRecord, selectedDateIso: string, selectedWeekNum: number, year: number, month: number, now: Date)` $\rightarrow$ Output: `Student`
 
-### `src/features/tracking/SmartTrackingSession.tsx` — `[⚠️ REVIEW_SIZE: 342 lines > 300]`
+### `src/features/tracking/SmartTrackingSession.tsx` — `[⚠️ REVIEW_SIZE: 348 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (1):**
-  - `SmartTrackingSession` **[Component | L15-L341]** · Inputs: `(props: SmartTrackingSessionProps)` $\rightarrow$ Output: `auto`
+  - `SmartTrackingSession` **[Component | L15-L347]** · Inputs: `(props: SmartTrackingSessionProps)` $\rightarrow$ Output: `auto`
 
-### `src/features/tracking/types.ts` — `(63 lines)`
+### `src/features/tracking/types.ts` — `(64 lines)`
 - **المسؤولية:** أنواع وواجهات جلسة الرصد الذكي (SmartTrackingSession) دون أي تغيير في عقود البيانات.
 - **الصادرات والدوال (7):**
   - `SmartTrackingSessionProps` **[Type/Interface | L8-L20]**
   - `AttendanceSessionStatus` **[Type/Interface | L22-L22]**
   - `RecitationRating` **[Type/Interface | L23-L23]**
-  - `MushafModalState` **[Type/Interface | L25-L39]**
-  - `SessionToastMessage` **[Type/Interface | L41-L45]**
-  - `TrackBadgeInfo` **[Type/Interface | L47-L52]**
-  - `DisplayDateInfo` **[Type/Interface | L54-L62]**
+  - `MushafModalState` **[Type/Interface | L25-L40]**
+  - `SessionToastMessage` **[Type/Interface | L42-L46]**
+  - `TrackBadgeInfo` **[Type/Interface | L48-L53]**
+  - `DisplayDateInfo` **[Type/Interface | L55-L63]**
 
 ## النطاق: `Client/Hooks`
 

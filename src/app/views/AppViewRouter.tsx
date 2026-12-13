@@ -44,6 +44,7 @@ import FeesView from '../../components/FeesView';
 import ExpensesView from '../../components/ExpensesView';
 import { CurriculumQuickSetupView } from '../../features/students/components/CurriculumQuickSetupView';
 import { StudentFollowupSheetsBrowserView } from '../../features/reports';
+import { StudentMushafDirectoryView } from '../../features/mushaf';
 import {
   ActiveUser,
   AppViewId,
@@ -764,6 +765,23 @@ export function AppViewRouter(props: AppViewRouterProps) {
             holidays={holidays}
             cycleWeeks={activeCycleWeeks}
             isReadOnlyArchive={isArchiveMode}
+          />
+        ) : currentView === 'studentMushaf' ? (
+          <StudentMushafDirectoryView
+            students={
+              selectedCircle
+                ? studentsToDisplay.filter((s) => s.circleId === selectedCircle.id)
+                : studentsToDisplay
+            }
+            circles={
+              selectedCircle
+                ? circlesToDisplay.filter((c) => c.id === selectedCircle.id)
+                : circlesToDisplay
+            }
+            selectedCircle={selectedCircle}
+            activeCycle={activeCycle}
+            isReadOnly={isArchiveMode}
+            onUpdateStudent={isArchiveMode ? () => {} : updateStudent}
           />
         ) : currentView === 'studentSheets' ? (
           <StudentFollowupSheetsBrowserView
