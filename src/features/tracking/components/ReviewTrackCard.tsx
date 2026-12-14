@@ -73,6 +73,7 @@ export function ReviewTrackCard({
             {availableReviewBlocks.length > 0 && (
               <button
                 type="button"
+                data-tour="smart-mushaf-eye-fallback"
                 onClick={onOpenMushaf}
                 className="p-1 rounded-md text-slate-400 hover:text-indigo-700 hover:bg-indigo-50 transition-colors cursor-pointer"
                 title="عرض المقطع في مصحف مجمع الملك فهد"

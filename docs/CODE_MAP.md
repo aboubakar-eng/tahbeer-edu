@@ -1,14 +1,14 @@
-<!-- CODEMAP_FINGERPRINT: b9bf6631c106767be177dc3e -->
+<!-- CODEMAP_FINGERPRINT: efd6f4810819a44c854e835f -->
 # الخريطة الهندسية الذكية لمنصة تحبير 2.0 (CODE_MAP.md)
 
 > **مستند مولّد آلياً عبر `ts-morph` (`npm run codemap`).**
 > يُستخدم كفهرس مركزي سريع للبحث عن الملفات والدوال والمكونات ومدخلاتها ومخرجاتها قبل إضافة أو تعديل أي كود.
 
 ## ملخص المؤشرات الهندسية
-- **إجمالي الملفات المفهرسة:** `314`
-- **إجمالي الدوال والمكونات والأنواع المصدّرة:** `936`
-- **ملفات تتجاوز مؤشر المراجعة (> 300 سطر):** `131` *(تنبيه لمراجعة وحدة المسؤولية SRP وليس تفكيكاً إجبارياً)*
-- **البصمة الهيكلية (AST Fingerprint):** `b9bf6631c106767be177dc3e`
+- **إجمالي الملفات المفهرسة:** `315`
+- **إجمالي الدوال والمكونات والأنواع المصدّرة:** `948`
+- **ملفات تتجاوز مؤشر المراجعة (> 300 سطر):** `132` *(تنبيه لمراجعة وحدة المسؤولية SRP وليس تفكيكاً إجبارياً)*
+- **البصمة الهيكلية (AST Fingerprint):** `efd6f4810819a44c854e835f`
 
 ## فهرس النطاقات السريع
 - **DesignSystem/Core:** 1 ملف
@@ -17,7 +17,7 @@
 - **DesignSystem/Tokens:** 1 ملف
 - **Tooling & Verification:** 16 ملف
 - **Server/Backend:** 34 ملف
-- **Application/Root:** 42 ملف
+- **Application/Root:** 43 ملف
 - **Application/Shell:** 17 ملف
 - **Features/Components:** 54 ملف
 - **Features/MasterPortal:** 2 ملف
@@ -357,7 +357,7 @@
 - **المسؤولية:** اختبارات شاملة لمحرك التقييم الموحد ولوحة الإحصاءات والترتيب والمتابعة (تحبير 2.0):
 - **الصادرات (Exports):** *(ملف تنفيذي داخلي بدون صادرات مباشرة)*
 
-### `scripts/tests/tahbeer-release-tour.test.ts` — `[⚠️ REVIEW_SIZE: 515 lines > 300]`
+### `scripts/tests/tahbeer-release-tour.test.ts` — `[⚠️ REVIEW_SIZE: 710 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات (Exports):** *(ملف تنفيذي داخلي بدون صادرات مباشرة)*
 
@@ -631,10 +631,10 @@
 
 ## النطاق: `Application/Root`
 
-### `src/App.tsx` — `[⚠️ REVIEW_SIZE: 1369 lines > 300]`
+### `src/App.tsx` — `[⚠️ REVIEW_SIZE: 1431 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (1):**
-  - `App` **[Component | L52-L1368]** · Inputs: `()` $\rightarrow$ Output: `auto`
+  - `App` **[Component | L56-L1430]** · Inputs: `()` $\rightarrow$ Output: `auto`
 
 ### `src/AppComponents.tsx` — `(24 lines)`
 - **المسؤولية:** Modular component exports
@@ -747,10 +747,10 @@
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات (Exports):** *(ملف تنفيذي داخلي بدون صادرات مباشرة)*
 
-### `src/features/mushaf/components/AyahNoteSheet.tsx` — `[⚠️ REVIEW_SIZE: 451 lines > 300]`
+### `src/features/mushaf/components/AyahNoteSheet.tsx` — `[⚠️ REVIEW_SIZE: 481 lines > 300]`
 - **المسؤولية:** نافذة التفاعل مع الآية المختارة: تحديد الكلمات، إضافة خطأ/تردد/تنبيه وملاحظة المعلم،
 - **الصادرات والدوال (1):**
-  - `AyahNoteSheet` **[Component | L124-L450]** · Inputs: `({
+  - `AyahNoteSheet` **[Component | L124-L480]** · Inputs: `({
   ayah,
   pageNumber,
   targetRange,
@@ -762,11 +762,11 @@
   onAdjustTargetRange,
 }: any)` $\rightarrow$ Output: `JSX.Element`
 
-### `src/features/mushaf/components/InteractiveMushafModal.tsx` — `[⚠️ REVIEW_SIZE: 573 lines > 300]`
+### `src/features/mushaf/components/InteractiveMushafModal.tsx` — `[⚠️ REVIEW_SIZE: 610 lines > 300]`
 - **المسؤولية:** نافذة المصحف التفاعلي للمعلم أثناء التسميع (متاحة دون إنترنت، تدعم 604 صفحات، تظليل المقرر،
 - **الصادرات والدوال (2):**
-  - `InteractiveMushafModalProps` **[Type/Interface | L44-L66]**
-  - `InteractiveMushafModal` **[Component | L91-L572]** · Inputs: `({
+  - `InteractiveMushafModalProps` **[Type/Interface | L45-L67]**
+  - `InteractiveMushafModal` **[Component | L92-L609]** · Inputs: `({
   isOpen,
   onClose,
   studentName,
@@ -786,11 +786,11 @@
   onAdjustTargetRange,
 }: any)` $\rightarrow$ Output: `JSX.Element`
 
-### `src/features/mushaf/components/MushafPageCanvas.tsx` — `(291 lines)`
+### `src/features/mushaf/components/MushafPageCanvas.tsx` — `(292 lines)`
 - **المسؤولية:** مكون عرض صفحة المصحف العثماني بنمط مصحف المدينة المتصل (RTL) مع تظليل نطاق المقرر وألوان الملاحظات.
 - **الصادرات والدوال (2):**
   - `MushafFontSizeLevel` **[Type/Interface | L27-L27]**
-  - `MushafPageCanvas` **[Component | L131-L290]** · Inputs: `({
+  - `MushafPageCanvas` **[Component | L131-L291]** · Inputs: `({
   page,
   theme,
   fontSizeLevel,
@@ -1088,48 +1088,64 @@
   - `isCurriculumWalkthroughStep` **[Function | L36-L59]** · Inputs: `(step: TourStepId)` $\rightarrow$ Output: `boolean` — Checks whether a given step belongs to the detailed Curriculum Setup walkthrough.
   - `resolveCurriculumTourStep` **[Function | L69-L471]** · Inputs: `(step: TourStepId, ctx: CurriculumTourStepContext)` $\rightarrow$ Output: `CurriculumTourStepResolution | null` — Resolves the spotlight presentation and transitions for all Curriculum Setup walkthrough steps.
 
-### `src/features/tour/index.ts` — `(20 lines)`
+### `src/features/tour/index.ts` — `(28 lines)`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات (Exports):** *(ملف تنفيذي داخلي بدون صادرات مباشرة)*
 
-### `src/features/tour/TahbeerReleaseTour.tsx` — `[⚠️ REVIEW_SIZE: 878 lines > 300]`
+### `src/features/tour/mushafTourSteps.ts` — `[⚠️ REVIEW_SIZE: 345 lines > 300]`
+- **المسؤولية:** Dispatches an event to open the best available Interactive Mushaf track during the tour.
+- **الصادرات والدوال (8):**
+  - `MushafTourStepResolution` **[Type/Interface | L4-L8]**
+  - `MushafTourStepContext` **[Type/Interface | L10-L13]**
+  - `openMushafForTour` **[Function | L18-L21]** · Inputs: `()` $\rightarrow$ Output: `void` — Dispatches an event to open the best available Interactive Mushaf track during the tour.
+  - `closeMushafForTour` **[Function | L26-L29]** · Inputs: `()` $\rightarrow$ Output: `void` — Dispatches an event to close the Interactive Mushaf & AyahNoteSheet cleanly.
+  - `selectDemoAyahForTour` **[Function | L34-L37]** · Inputs: `()` $\rightarrow$ Output: `void` — Dispatches an event asking InteractiveMushafModal to open AyahNoteSheet on a representative ayah.
+  - `triggerSaveAyahNoteForTour` **[Function | L42-L45]** · Inputs: `()` $\rightarrow$ Output: `void` — Dispatches an event asking AyahNoteSheet to trigger its save handler during the tour.
+  - `isMushafWalkthroughStep` **[Function | L50-L66]** · Inputs: `(step: TourStepId)` $\rightarrow$ Output: `boolean` — Checks whether a given step belongs to the Smart Tracking Interactive Mushaf walkthrough.
+  - `resolveMushafTourStep` **[Function | L76-L344]** · Inputs: `(step: TourStepId, ctx: MushafTourStepContext)` $\rightarrow$ Output: `MushafTourStepResolution | null` — Resolves the spotlight presentation and transitions for all Interactive Mushaf walkthrough steps.
+
+### `src/features/tour/TahbeerReleaseTour.tsx` — `[⚠️ REVIEW_SIZE: 973 lines > 300]`
 - **المسؤولية:** غلاف الجولة: يفصل الجلسة كليًا عند الإغلاق لضمان بدء كل إعادة تشغيل بحالة نظيفة
 - **الصادرات والدوال (2):**
-  - `TahbeerReleaseTourProps` **[Type/Interface | L25-L34]**
-  - `TahbeerReleaseTour` **[Component | L874-L877]** · Inputs: `(props: any)` $\rightarrow$ Output: `JSX.Element` — غلاف الجولة: يفصل الجلسة كليًا عند الإغلاق لضمان بدء كل إعادة تشغيل بحالة نظيفة
+  - `TahbeerReleaseTourProps` **[Type/Interface | L29-L39]**
+  - `TahbeerReleaseTour` **[Component | L969-L972]** · Inputs: `(props: any)` $\rightarrow$ Output: `JSX.Element` — غلاف الجولة: يفصل الجلسة كليًا عند الإغلاق لضمان بدء كل إعادة تشغيل بحالة نظيفة
 
-### `src/features/tour/tourConfig.ts` — `(176 lines)`
+### `src/features/tour/tourConfig.ts` — `(203 lines)`
 - **المسؤولية:** إصدار جولة «جديد تحبير».
-- **الصادرات والدوال (12):**
+- **الصادرات والدوال (13):**
   - `TOUR_RELEASE_VERSION` **[Const | L8-L8]** — إصدار جولة «جديد تحبير».
   - `CURRICULUM_TOUR_VERSION` **[Const | L15-L15]** — إصدار جولة «إعداد المقررات» التفصيلية.
-  - `TourMode` **[Type/Interface | L17-L17]**
-  - `TourUpdateMessage` **[Type/Interface | L23-L27]** — عبارات التحديثات الفعلية المعروضة في افتتاح الجولة واحدة تلو الأخرى.
-  - `TOUR_UPDATE_MESSAGES` **[Const | L29-L50]**
-  - `TourTransitionCopy` **[Type/Interface | L55-L60]** — عبارات الانتقال الحماسية بين المحطات الكبرى في الجولة (قابلة للتعديل بحرية).
-  - `TOUR_STAGE_TRANSITIONS` **[Const | L62-L84]**
-  - `TOUR_AUTO_NAV_NARRATION` **[Const | L89-L93]** — عبارات التوجيه التفاعلي خطوة بخطوة للوصول إلى «إعداد المقررات» في نهاية الجولة.
-  - `TOUR_TIMINGS` **[Const | L98-L112]** — توقيتات الحركة والقراءة المريحة (بالملي ثانية) — يتم تصفيرها تلقائياً عند تفعيل تقليل الحركة.
-  - `TourStepId` **[Type/Interface | L114-L157]**
-  - `TourAppBridge` **[Type/Interface | L159-L171]**
-  - `getTourUpdateMessages` **[Function | L173-L175]** · Inputs: `()` $\rightarrow$ Output: `TourUpdateMessage[]`
+  - `MUSHAF_TOUR_VERSION` **[Const | L22-L22]** — إصدار جولة «المصحف التفاعلي» داخل الرصد الذكي.
+  - `TourMode` **[Type/Interface | L24-L24]**
+  - `TourUpdateMessage` **[Type/Interface | L30-L34]** — عبارات التحديثات الفعلية المعروضة في افتتاح الجولة واحدة تلو الأخرى.
+  - `TOUR_UPDATE_MESSAGES` **[Const | L36-L57]**
+  - `TourTransitionCopy` **[Type/Interface | L62-L67]** — عبارات الانتقال الحماسية بين المحطات الكبرى في الجولة (قابلة للتعديل بحرية).
+  - `TOUR_STAGE_TRANSITIONS` **[Const | L69-L98]**
+  - `TOUR_AUTO_NAV_NARRATION` **[Const | L103-L107]** — عبارات التوجيه التفاعلي خطوة بخطوة للوصول إلى «إعداد المقررات» في نهاية الجولة.
+  - `TOUR_TIMINGS` **[Const | L112-L126]** — توقيتات الحركة والقراءة المريحة (بالملي ثانية) — يتم تصفيرها تلقائياً عند تفعيل تقليل الحركة.
+  - `TourStepId` **[Type/Interface | L128-L184]**
+  - `TourAppBridge` **[Type/Interface | L186-L198]**
+  - `getTourUpdateMessages` **[Function | L200-L202]** · Inputs: `()` $\rightarrow$ Output: `TourUpdateMessage[]`
 
-### `src/features/tour/tourStorage.ts` — `(135 lines)`
+### `src/features/tour/tourStorage.ts` — `(163 lines)`
 - **المسؤولية:** Extracts the teacher/user's first name cleanly (e.g. "محمد عبدالله" -> "محمد").
-- **الصادرات والدوال (13):**
-  - `extractUserFirstName` **[Function | L26-L38]** · Inputs: `(rawName: string | null)` $\rightarrow$ Output: `string` — Extracts the teacher/user's first name cleanly (e.g. "محمد عبدالله" -> "محمد").
-  - `isWelcomeReturnCelebrationEnabled` **[Function | L40-L44]** · Inputs: `()` $\rightarrow$ Output: `boolean`
-  - `setWelcomeReturnCelebrationEnabled` **[Function | L46-L54]** · Inputs: `(enabled: boolean)` $\rightarrow$ Output: `void`
-  - `getWelcomeReturnCohortVersion` **[Function | L56-L59]** · Inputs: `()` $\rightarrow$ Output: `string`
-  - `resetWelcomeReturnCelebrationForAllUsers` **[Function | L61-L71]** · Inputs: `()` $\rightarrow$ Output: `void`
-  - `markFreshLoginForWelcomeCelebration` **[Function | L73-L76]** · Inputs: `()` $\rightarrow$ Output: `void`
-  - `consumeFreshLoginForWelcomeCelebration` **[Function | L78-L86]** · Inputs: `()` $\rightarrow$ Output: `boolean`
-  - `buildWelcomeSeenStorageKey` **[Function | L88-L94]** · Inputs: `(userKey: string, releaseVersion: string)` $\rightarrow$ Output: `string`
-  - `hasUserSeenWelcomeReturn` **[Function | L96-L102]** · Inputs: `(userKey: string, releaseVersion: string)` $\rightarrow$ Output: `boolean`
-  - `markWelcomeReturnSeenForUser` **[Function | L104-L110]** · Inputs: `(userKey: string, releaseVersion: string)` $\rightarrow$ Output: `void`
-  - `buildCurriculumTourSeenStorageKey` **[Function | L112-L118]** · Inputs: `(userKey: string, curriculumVersion: string)` $\rightarrow$ Output: `string`
-  - `hasUserSeenCurriculumTour` **[Function | L120-L126]** · Inputs: `(userKey: string, curriculumVersion: string)` $\rightarrow$ Output: `boolean`
-  - `markCurriculumTourSeenForUser` **[Function | L128-L134]** · Inputs: `(userKey: string, curriculumVersion: string)` $\rightarrow$ Output: `void`
+- **الصادرات والدوال (16):**
+  - `extractUserFirstName` **[Function | L30-L42]** · Inputs: `(rawName: string | null)` $\rightarrow$ Output: `string` — Extracts the teacher/user's first name cleanly (e.g. "محمد عبدالله" -> "محمد").
+  - `isWelcomeReturnCelebrationEnabled` **[Function | L44-L48]** · Inputs: `()` $\rightarrow$ Output: `boolean`
+  - `setWelcomeReturnCelebrationEnabled` **[Function | L50-L58]** · Inputs: `(enabled: boolean)` $\rightarrow$ Output: `void`
+  - `getWelcomeReturnCohortVersion` **[Function | L60-L63]** · Inputs: `()` $\rightarrow$ Output: `string`
+  - `resetWelcomeReturnCelebrationForAllUsers` **[Function | L65-L75]** · Inputs: `()` $\rightarrow$ Output: `void`
+  - `markFreshLoginForWelcomeCelebration` **[Function | L77-L80]** · Inputs: `()` $\rightarrow$ Output: `void`
+  - `consumeFreshLoginForWelcomeCelebration` **[Function | L82-L90]** · Inputs: `()` $\rightarrow$ Output: `boolean`
+  - `buildWelcomeSeenStorageKey` **[Function | L92-L98]** · Inputs: `(userKey: string, releaseVersion: string)` $\rightarrow$ Output: `string`
+  - `hasUserSeenWelcomeReturn` **[Function | L100-L106]** · Inputs: `(userKey: string, releaseVersion: string)` $\rightarrow$ Output: `boolean`
+  - `markWelcomeReturnSeenForUser` **[Function | L108-L114]** · Inputs: `(userKey: string, releaseVersion: string)` $\rightarrow$ Output: `void`
+  - `buildCurriculumTourSeenStorageKey` **[Function | L116-L122]** · Inputs: `(userKey: string, curriculumVersion: string)` $\rightarrow$ Output: `string`
+  - `hasUserSeenCurriculumTour` **[Function | L124-L130]** · Inputs: `(userKey: string, curriculumVersion: string)` $\rightarrow$ Output: `boolean`
+  - `markCurriculumTourSeenForUser` **[Function | L132-L138]** · Inputs: `(userKey: string, curriculumVersion: string)` $\rightarrow$ Output: `void`
+  - `buildMushafTourSeenStorageKey` **[Function | L140-L146]** · Inputs: `(userKey: string, mushafVersion: string)` $\rightarrow$ Output: `string`
+  - `hasUserSeenMushafTour` **[Function | L148-L154]** · Inputs: `(userKey: string, mushafVersion: string)` $\rightarrow$ Output: `boolean`
+  - `markMushafTourSeenForUser` **[Function | L156-L162]** · Inputs: `(userKey: string, mushafVersion: string)` $\rightarrow$ Output: `void`
 
 ### `src/firebase.ts` — `(211 lines)`
 - **المسؤولية:** Helper function to fetch a parent report by its unique token from Firestore
@@ -2096,11 +2112,11 @@
   onResetClick,
 }: { teachers: Teacher[]; records: any[]; attendanceDate: string; setAttendanceDate: (d: stri)` $\rightarrow$ Output: `auto`
 
-### `src/components/WelcomeReturnCelebrationModal.tsx` — `(70 lines)`
+### `src/components/WelcomeReturnCelebrationModal.tsx` — `(77 lines)`
 - **المسؤولية:** غلاف متوافق عكسياً يعرض جولة «جديد تحبير» التفاعلية الكاملة
 - **الصادرات والدوال (2):**
-  - `WelcomeReturnCelebrationModalProps` **[Type/Interface | L30-L39]**
-  - `WelcomeReturnCelebrationModal` **[Component | L45-L69]** · Inputs: `({
+  - `WelcomeReturnCelebrationModalProps` **[Type/Interface | L34-L44]**
+  - `WelcomeReturnCelebrationModal` **[Component | L50-L76]** · Inputs: `({
   isOpen,
   mode = 'full',
   userFullName,
@@ -2108,6 +2124,7 @@
   messages,
   tourBridge,
   onCurriculumWalkthroughReached,
+  onMushafWalkthroughReached,
   onClose,
 }: any)` $\rightarrow$ Output: `JSX.Element` — غلاف متوافق عكسياً يعرض جولة «جديد تحبير» التفاعلية الكاملة
 
@@ -3062,11 +3079,11 @@
 
 ## النطاق: `Features/Tracking`
 
-### `src/features/tracking/components/CumulativeTrackCard.tsx` — `[⚠️ REVIEW_SIZE: 460 lines > 300]`
+### `src/features/tracking/components/CumulativeTrackCard.tsx` — `[⚠️ REVIEW_SIZE: 461 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (2):**
   - `CumulativeTrackCardProps` **[Type/Interface | L17-L44]**
-  - `CumulativeTrackCard` **[Component | L46-L459]** · Inputs: `({
+  - `CumulativeTrackCard` **[Component | L46-L460]** · Inputs: `({
   studentPlan,
   cumApproved,
   setCumApproved,
@@ -3095,11 +3112,11 @@
   onRestoreAuto,
 }: CumulativeTrackCardProps)` $\rightarrow$ Output: `auto`
 
-### `src/features/tracking/components/MemorizationTrackCard.tsx` — `[⚠️ REVIEW_SIZE: 482 lines > 300]`
+### `src/features/tracking/components/MemorizationTrackCard.tsx` — `[⚠️ REVIEW_SIZE: 483 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (2):**
   - `MemorizationTrackCardProps` **[Type/Interface | L16-L42]**
-  - `MemorizationTrackCard` **[Component | L44-L481]** · Inputs: `({
+  - `MemorizationTrackCard` **[Component | L44-L482]** · Inputs: `({
   studentPlan,
   isMemEnabled,
   memApproved,
@@ -3141,11 +3158,11 @@
   isReadOnlyArchive = false,
 }: RecordedSessionViewProps)` $\rightarrow$ Output: `auto`
 
-### `src/features/tracking/components/ReviewTrackCard.tsx` — `(245 lines)`
+### `src/features/tracking/components/ReviewTrackCard.tsx` — `(246 lines)`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (2):**
   - `ReviewTrackCardProps` **[Type/Interface | L6-L20]**
-  - `ReviewTrackCard` **[Component | L22-L244]** · Inputs: `({
+  - `ReviewTrackCard` **[Component | L22-L245]** · Inputs: `({
   availableReviewBlocks,
   currentReviewBlock,
   currentCumulativeBlockName,
@@ -3267,10 +3284,10 @@
   holidays = [],
 }: StudentProfileBannerProps)` $\rightarrow$ Output: `auto`
 
-### `src/features/tracking/hooks/useSmartTrackingSession.ts` — `[⚠️ REVIEW_SIZE: 1768 lines > 300]`
+### `src/features/tracking/hooks/useSmartTrackingSession.ts` — `[⚠️ REVIEW_SIZE: 1804 lines > 300]`
 - **المسؤولية:** الخطاف الرئيسي لإدارة حالة ومنطق جلسة الرصد الذكي (الحفظ، التراكمي، المراجعة، التقويم، الاعتماد، والتعديل).
 - **الصادرات والدوال (1):**
-  - `useSmartTrackingSession` **[Hook | L67-L1767]** · Inputs: `({
+  - `useSmartTrackingSession` **[Hook | L67-L1803]** · Inputs: `({
   student,
   studentsList = [],
   onChangeStudent,

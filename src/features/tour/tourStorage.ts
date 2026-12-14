@@ -1,4 +1,8 @@
-import { CURRICULUM_TOUR_VERSION, TOUR_RELEASE_VERSION } from './tourConfig';
+import {
+  CURRICULUM_TOUR_VERSION,
+  MUSHAF_TOUR_VERSION,
+  TOUR_RELEASE_VERSION,
+} from './tourConfig';
 
 const STORAGE_ENABLED_KEY = 'sms_welcome_return_enabled';
 const STORAGE_COHORT_KEY = 'sms_welcome_return_cohort_v';
@@ -131,4 +135,28 @@ export function markCurriculumTourSeenForUser(
 ): void {
   if (typeof window === 'undefined' || !userKey) return;
   localStorage.setItem(buildCurriculumTourSeenStorageKey(userKey, curriculumVersion), 'true');
+}
+
+export function buildMushafTourSeenStorageKey(
+  userKey: string,
+  mushafVersion: string = MUSHAF_TOUR_VERSION,
+): string {
+  const cohort = getWelcomeReturnCohortVersion();
+  return `sms_mushaf_tour_seen_v${mushafVersion}_c${cohort}_${userKey}`;
+}
+
+export function hasUserSeenMushafTour(
+  userKey: string,
+  mushafVersion: string = MUSHAF_TOUR_VERSION,
+): boolean {
+  if (typeof window === 'undefined' || !userKey) return false;
+  return localStorage.getItem(buildMushafTourSeenStorageKey(userKey, mushafVersion)) === 'true';
+}
+
+export function markMushafTourSeenForUser(
+  userKey: string,
+  mushafVersion: string = MUSHAF_TOUR_VERSION,
+): void {
+  if (typeof window === 'undefined' || !userKey) return;
+  localStorage.setItem(buildMushafTourSeenStorageKey(userKey, mushafVersion), 'true');
 }

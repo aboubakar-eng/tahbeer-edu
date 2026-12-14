@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import {
   countScoringErrors,
+  getTargetRangeAdjustmentInfo,
   toArabicIndicDigits,
 } from '../engine/mushafEngine';
 import {
@@ -201,6 +202,34 @@ export const InteractiveMushafModal: React.FC<InteractiveMushafModalProps> = ({
 
   const currentPageData = pagesMap?.get(currentPage) ?? null;
 
+  // دعم الجولة التفاعلية: اختيار آية مثال أو إغلاق نافذة الآية برمجياً
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleSelectDemoAyah = () => {
+      if (!currentPageData || currentPageData.ayahs.length === 0) return;
+      const adjustable = currentPageData.ayahs.find((a) => {
+        const info = getTargetRangeAdjustmentInfo(a.surahNumber, a.ayahNumber, targetRange);
+        return info.kind === 'shrink' || info.kind === 'expand';
+      });
+      const anyInfo =
+        adjustable ||
+        currentPageData.ayahs.find((a) => {
+          const info = getTargetRangeAdjustmentInfo(a.surahNumber, a.ayahNumber, targetRange);
+          return info.kind !== 'none';
+        });
+      setSelectedAyah(anyInfo || currentPageData.ayahs[0]);
+    };
+    const handleTourClose = () => {
+      setSelectedAyah(null);
+    };
+    window.addEventListener('sms-tour-mushaf-select-demo-ayah', handleSelectDemoAyah);
+    window.addEventListener('sms-tour-close-mushaf', handleTourClose);
+    return () => {
+      window.removeEventListener('sms-tour-mushaf-select-demo-ayah', handleSelectDemoAyah);
+      window.removeEventListener('sms-tour-close-mushaf', handleTourClose);
+    };
+  }, [isOpen, currentPageData, targetRange]);
+
   const isOutsideTargetRange =
     currentPage < clampedRange.min || currentPage > clampedRange.max;
 
@@ -287,6 +316,7 @@ export const InteractiveMushafModal: React.FC<InteractiveMushafModalProps> = ({
     >
       {/* الشريط العلوي */}
       <header
+        data-tour="mushaf-modal-header"
         className={`shrink-0 border-b px-3 py-2.5 sm:px-5 pt-[max(0.625rem,env(safe-area-inset-top))] backdrop-blur-md ${barClass}`}
       >
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-2">
@@ -347,7 +377,10 @@ export const InteractiveMushafModal: React.FC<InteractiveMushafModalProps> = ({
             </div>
 
             {/* مبدّل السمة */}
-            <div className="flex items-center rounded-xl border border-current/15 p-0.5 text-[11px] font-bold">
+            <div
+              data-tour="mushaf-theme-switcher"
+              className="flex items-center rounded-xl border border-current/15 p-0.5 text-[11px] font-bold"
+            >
               <button
                 type="button"
                 onClick={() => handleThemeChange('warm')}
@@ -444,7 +477,10 @@ export const InteractiveMushafModal: React.FC<InteractiveMushafModalProps> = ({
       </div>
 
       {/* منطقة عرض الصفحة */}
-      <main className="flex-1 overflow-y-auto px-2.5 py-3 sm:px-5 sm:py-5">
+      <main
+        data-tour="mushaf-page-scroll"
+        className="flex-1 overflow-y-auto px-2.5 py-3 sm:px-5 sm:py-5"
+      >
         {loadingError ? (
           <div className="mx-auto mt-12 max-w-md rounded-2xl border border-rose-300 bg-rose-50 p-6 text-center text-rose-800">
             <p className="font-bold">تعذر تحميل المصحف المحلي</p>
@@ -469,6 +505,7 @@ export const InteractiveMushafModal: React.FC<InteractiveMushafModalProps> = ({
 
       {/* شريط التنقل السفلي */}
       <footer
+        data-tour="mushaf-modal-footer"
         className={`shrink-0 border-t px-3 py-2.5 sm:px-5 pb-[max(0.625rem,env(safe-area-inset-bottom))] backdrop-blur-md ${barClass}`}
       >
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2">

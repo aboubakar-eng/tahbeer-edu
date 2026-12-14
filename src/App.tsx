@@ -19,6 +19,7 @@ import {
   migrateLegacyArchivesAndCycles,
   resolveArchiveViewProjection,
 } from './core/engines/calendar';
+import { hasConfiguredSmartPlan } from './core/engines/quran';
 import { apiFetch } from './utils/api';
 import {
   AppHeader,
@@ -47,11 +48,18 @@ import {
   markWelcomeReturnSeenForUser,
   hasUserSeenCurriculumTour,
   markCurriculumTourSeenForUser,
+  hasUserSeenMushafTour,
+  markMushafTourSeenForUser,
 } from './components/WelcomeReturnCelebrationModal';
+import type { TourMode } from './features/tour';
 
 export default function App() {
-  const { settings: globalCircleSettings, getCircleTracks, getCircleGeneralSettings } =
-    useCircleSettings();
+  const {
+    settings: globalCircleSettings,
+    isSmartMode,
+    getCircleTracks,
+    getCircleGeneralSettings,
+  } = useCircleSettings();
   const [viewingArchiveId, setViewingArchiveId] = useState<string | null>(null);
   const { archives, addArchive, deleteArchive, updateArchiveName, updateArchive, setArchives } =
     useArchives();
@@ -675,7 +683,7 @@ export default function App() {
   }, [auth.activeUser, teachers]);
 
   const isWelcomePreviewRef = React.useRef(false);
-  const [welcomeTourMode, setWelcomeTourMode] = useState<'full' | 'curriculum_only'>('full');
+  const [welcomeTourMode, setWelcomeTourMode] = useState<TourMode>('full');
 
   useEffect(() => {
     if (
@@ -741,6 +749,53 @@ export default function App() {
     auth.isInitialSyncDone,
     auth.showMasterDashboard,
     studentsToDisplay.length,
+  ]);
+
+  // Launch standalone Interactive Mushaf update tour once when entering Smart Tracking
+  // for returning users who already saw the main tour (or haven't seen the Mushaf tour yet)
+  useEffect(() => {
+    if (
+      !activeUserKey ||
+      isWelcomeCelebrationOpen ||
+      nav.currentView !== 'studentTrackingDetail' ||
+      !selectedStudent ||
+      auth.showLanding ||
+      !auth.isComplexActivated ||
+      !auth.isInitialSyncDone ||
+      auth.showMasterDashboard
+    ) {
+      return;
+    }
+    const circleGeneral = selectedStudent.circleId
+      ? getCircleGeneralSettings(selectedStudent.circleId)
+      : null;
+    const trackingMode =
+      circleGeneral?.trackingMode ||
+      globalCircleSettings.trackingMode ||
+      (isSmartMode ? 'smart' : 'classic');
+    if (trackingMode !== 'smart' || !hasConfiguredSmartPlan(selectedStudent)) {
+      return;
+    }
+    if (
+      isWelcomeReturnCelebrationEnabled() &&
+      !hasUserSeenMushafTour(activeUserKey)
+    ) {
+      isWelcomePreviewRef.current = false;
+      setWelcomeTourMode('mushaf_only');
+      setIsWelcomeCelebrationOpen(true);
+    }
+  }, [
+    activeUserKey,
+    isWelcomeCelebrationOpen,
+    nav.currentView,
+    selectedStudent,
+    auth.showLanding,
+    auth.isComplexActivated,
+    auth.isInitialSyncDone,
+    auth.showMasterDashboard,
+    getCircleGeneralSettings,
+    globalCircleSettings.trackingMode,
+    isSmartMode,
   ]);
 
   useEffect(() => {
@@ -1351,10 +1406,17 @@ export default function App() {
             markCurriculumTourSeenForUser(activeUserKey);
           }
         }}
+        onMushafWalkthroughReached={() => {
+          if (activeUserKey && !isWelcomePreviewRef.current) {
+            markMushafTourSeenForUser(activeUserKey);
+          }
+        }}
         onClose={() => {
           if (activeUserKey && !isWelcomePreviewRef.current) {
             if (welcomeTourMode === 'curriculum_only') {
               markCurriculumTourSeenForUser(activeUserKey);
+            } else if (welcomeTourMode === 'mushaf_only') {
+              markMushafTourSeenForUser(activeUserKey);
             } else {
               markWelcomeReturnSeenForUser(activeUserKey);
             }

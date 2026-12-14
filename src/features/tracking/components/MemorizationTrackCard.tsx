@@ -137,6 +137,7 @@ export function MemorizationTrackCard({
                 </button>
                 <button
                   type="button"
+                  data-tour="smart-mem-mushaf-eye"
                   onClick={onOpenMushaf}
                   className="p-1 rounded-md text-slate-400 hover:text-emerald-700 hover:bg-emerald-50 transition-colors cursor-pointer"
                   title="عرض المقطع في مصحف مجمع الملك فهد"

@@ -21,6 +21,10 @@ import {
   openCurriculumSectionForTour,
   resolveCurriculumTourStep,
 } from './curriculumTourSteps';
+import {
+  isMushafWalkthroughStep,
+  resolveMushafTourStep,
+} from './mushafTourSteps';
 
 export interface TahbeerReleaseTourProps {
   isOpen: boolean;
@@ -30,6 +34,7 @@ export interface TahbeerReleaseTourProps {
   messages?: TourUpdateMessage[];
   bridge?: TourAppBridge;
   onCurriculumWalkthroughReached?: () => void;
+  onMushafWalkthroughReached?: () => void;
   onClose: () => void;
 }
 
@@ -61,14 +66,24 @@ const TahbeerReleaseTourSession: React.FC<TahbeerReleaseTourProps> = ({
   messages,
   bridge,
   onCurriculumWalkthroughReached,
+  onMushafWalkthroughReached,
   onClose,
 }) => {
-  const mode: TourMode = rawMode === 'curriculum_only' ? 'curriculum_only' : 'full';
+  const mode: TourMode =
+    rawMode === 'curriculum_only'
+      ? 'curriculum_only'
+      : rawMode === 'mushaf_only'
+        ? 'mushaf_only'
+        : 'full';
   const firstName = useMemo(() => extractUserFirstName(userFullName), [userFullName]);
   const reducedMotion = usePrefersReducedMotion();
 
   const [step, setStep] = useState<TourStepId>(() =>
-    mode === 'curriculum_only' ? 'closing_curriculum_intro' : 'opening'
+    mode === 'curriculum_only'
+      ? 'closing_curriculum_intro'
+      : mode === 'mushaf_only'
+        ? 'mushaf_update_banner'
+        : 'opening'
   );
   const [canSwitchCurriculumStudent, setCanSwitchCurriculumStudent] = useState<boolean>(true);
   const timersRef = useRef<number[]>([]);
@@ -84,6 +99,10 @@ const TahbeerReleaseTourSession: React.FC<TahbeerReleaseTourProps> = ({
   const onCurriculumReachedRef = useRef(onCurriculumWalkthroughReached);
   onCurriculumReachedRef.current = onCurriculumWalkthroughReached;
   const curriculumReachedEmittedRef = useRef<boolean>(false);
+
+  const onMushafReachedRef = useRef(onMushafWalkthroughReached);
+  onMushafReachedRef.current = onMushafWalkthroughReached;
+  const mushafReachedEmittedRef = useRef<boolean>(false);
 
   const clearAllTimers = useCallback(() => {
     for (const id of timersRef.current) {
@@ -138,10 +157,13 @@ const TahbeerReleaseTourSession: React.FC<TahbeerReleaseTourProps> = ({
 
     cancelledRef.current = false;
     curriculumReachedEmittedRef.current = false;
+    mushafReachedEmittedRef.current = false;
 
     if (mode === 'curriculum_only') {
       setStep('closing_curriculum_intro');
       openCurriculumSectionForTour(null);
+    } else if (mode === 'mushaf_only') {
+      setStep('mushaf_update_banner');
     } else {
       setStep('opening');
       // Prepare dashboard underneath the opening veil so Stage 2 reveals the real teacher dashboard immediately
@@ -169,6 +191,15 @@ const TahbeerReleaseTourSession: React.FC<TahbeerReleaseTourProps> = ({
     if (isCurriculumWalkthroughStep(step)) {
       curriculumReachedEmittedRef.current = true;
       onCurriculumReachedRef.current?.();
+    }
+  }, [isOpen, step]);
+
+  // Mark Mushaf walkthrough reached once the user enters any Mushaf step
+  useEffect(() => {
+    if (!isOpen || mushafReachedEmittedRef.current) return;
+    if (isMushafWalkthroughStep(step)) {
+      mushafReachedEmittedRef.current = true;
+      onMushafReachedRef.current?.();
     }
   }, [isOpen, step]);
 
@@ -302,6 +333,43 @@ const TahbeerReleaseTourSession: React.FC<TahbeerReleaseTourProps> = ({
       setStep('smart_tracks_overview');
     }
   }, [isOpen, currentView, step]);
+
+  // Interactive watcher: smart_mushaf_eye -> smart_mushaf_header once InteractiveMushafModal opens
+  useEffect(() => {
+    if (!isOpen || step !== 'smart_mushaf_eye') return;
+    const interval = window.setInterval(() => {
+      if (cancelledRef.current) return;
+      if (findFirstVisibleElement(['[data-tour="mushaf-modal-header"]'])) {
+        setStep('smart_mushaf_header');
+      }
+    }, 150);
+    return () => window.clearInterval(interval);
+  }, [isOpen, step]);
+
+  // Interactive watcher: smart_mushaf_tap_ayah -> smart_mushaf_ayah_range once teacher taps any ayah
+  useEffect(() => {
+    if (!isOpen || step !== 'smart_mushaf_tap_ayah') return;
+    const interval = window.setInterval(() => {
+      if (cancelledRef.current) return;
+      if (findFirstVisibleElement(['[data-tour="ayah-sheet-body"]'])) {
+        setStep('smart_mushaf_ayah_range');
+      }
+    }, 150);
+    return () => window.clearInterval(interval);
+  }, [isOpen, step]);
+
+  // Interactive watcher: smart_mushaf_ayah_save -> smart_mushaf_ayah_saved_list once teacher clicks Save
+  useEffect(() => {
+    if (!isOpen || step !== 'smart_mushaf_ayah_save') return;
+    const handleNoteSaved = () => {
+      if (cancelledRef.current) return;
+      scheduleTimer(() => {
+        setStep('smart_mushaf_ayah_saved_list');
+      }, reducedMotion ? 40 : 120);
+    };
+    window.addEventListener('sms-tour-mushaf-note-saved', handleNoteSaved);
+    return () => window.removeEventListener('sms-tour-mushaf-note-saved', handleNoteSaved);
+  }, [isOpen, step, reducedMotion, scheduleTimer]);
 
   // Readiness watcher: Stage 4 (sheets_go_home -> sheets_open_more / sheets_click_item)
   useEffect(() => {
@@ -462,6 +530,21 @@ const TahbeerReleaseTourSession: React.FC<TahbeerReleaseTourProps> = ({
   }
 
   // Inter-stage banners — manual-first with sparkly «متابعة» button so the teacher is never rushed
+  if (step === 'mushaf_update_banner') {
+    return (
+      <TourStageTransitionBanner
+        testId="tour-mushaf-update-banner"
+        copy={TOUR_STAGE_TRANSITIONS.mushaf_update}
+        reducedMotion={reducedMotion}
+        onContinue={() => {
+          clearAllTimers();
+          setStep('smart_mushaf_eye');
+        }}
+        onSkip={handleSkip}
+      />
+    );
+  }
+
   if (step === 'transition_to_tracking') {
     return (
       <TourStageTransitionBanner
@@ -650,8 +733,8 @@ const TahbeerReleaseTourSession: React.FC<TahbeerReleaseTourProps> = ({
         stageIndicator: '٣ / ٥',
         spotlightPadding: 6,
       };
-      onPrimaryAction = () => setStep('smart_approve_btn');
-      onTargetUnavailable = () => setStep('smart_approve_btn');
+      onPrimaryAction = () => setStep('smart_mushaf_eye');
+      onTargetUnavailable = () => setStep('smart_mushaf_eye');
       break;
 
     case 'smart_approve_btn':
@@ -841,6 +924,17 @@ const TahbeerReleaseTourSession: React.FC<TahbeerReleaseTourProps> = ({
       break;
 
     default: {
+      const mushafStep = resolveMushafTourStep(step, {
+        mode,
+        setStep,
+      });
+      if (mushafStep) {
+        presentation = mushafStep.presentation;
+        onPrimaryAction = mushafStep.onPrimaryAction;
+        onTargetUnavailable = mushafStep.onTargetUnavailable;
+        break;
+      }
+
       const curriculumStep = resolveCurriculumTourStep(step, {
         mode,
         canSwitchCurriculumStudent,

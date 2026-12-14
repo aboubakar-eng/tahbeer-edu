@@ -156,6 +156,7 @@ export const MushafPageCanvas: React.FC<MushafPageCanvasProps> = ({
   return (
     <div
       dir="rtl"
+      data-tour="mushaf-page-canvas"
       className={`mx-auto w-full max-w-[760px] rounded-2xl border p-2.5 sm:p-4 transition-colors duration-200 ${styles.outerFrame}`}
     >
       <div className={`rounded-xl border px-3 py-3 sm:px-7 sm:py-5 ${styles.innerBorder}`}>

@@ -14,7 +14,14 @@ export const TOUR_RELEASE_VERSION = '2026.2';
  */
 export const CURRICULUM_TOUR_VERSION = '2026.3';
 
-export type TourMode = 'full' | 'curriculum_only';
+/**
+ * إصدار جولة «المصحف التفاعلي» داخل الرصد الذكي.
+ * تُعرض تلقائياً مرة واحدة للمستخدمين الذين شاهدوا الجولة الأساسية سابقاً فور دخولهم للرصد الذكي،
+ * كما تُضمّن تلقائياً داخل الجولة الأساسية (المرحلة ٣) للمستخدمين الجدد.
+ */
+export const MUSHAF_TOUR_VERSION = '2026.4';
+
+export type TourMode = 'full' | 'curriculum_only' | 'mushaf_only';
 
 /**
  * عبارات التحديثات الفعلية المعروضة في افتتاح الجولة واحدة تلو الأخرى.
@@ -60,7 +67,7 @@ export interface TourTransitionCopy {
 }
 
 export const TOUR_STAGE_TRANSITIONS: Record<
-  'to_smart_tracking' | 'to_student_sheets' | 'to_curriculum_setup',
+  'to_smart_tracking' | 'to_student_sheets' | 'to_curriculum_setup' | 'mushaf_update',
   TourTransitionCopy
 > = {
   to_smart_tracking: {
@@ -80,6 +87,13 @@ export const TOUR_STAGE_TRANSITIONS: Record<
     headline: 'باقي خطوة عشان تستفيد من الرصد الذكي… جهّز مقررات طلابك',
     detail: 'امشِ معنا خطوة بخطوة واضغط بنفسك عشان تعرف مكان «إعداد المقررات» بسهولة.',
     actionLabel: 'ورّني مكانها',
+  },
+  mushaf_update: {
+    kicker: 'تحديث جديد · الرصد الذكي والمصحف التفاعلي',
+    headline: 'تم تحديث واجهة الرصد الذكي بإضافة المصحف التفاعلي',
+    detail:
+      'كمّل هذا العرض السريع عشان تعرف وش الجديد في معاينة المصحف، تعديل المقرر من الآيات، ورصد الأخطاء والملاحظات مباشرة.',
+    actionLabel: 'تعرّف على الجديد',
   },
 };
 
@@ -122,6 +136,19 @@ export type TourStepId =
   | 'smart_mem_target'
   | 'smart_ayah_stepper'
   | 'smart_mistakes_stepper'
+  | 'mushaf_update_banner'
+  | 'smart_mushaf_eye'
+  | 'smart_mushaf_header'
+  | 'smart_mushaf_theme'
+  | 'smart_mushaf_footer'
+  | 'smart_mushaf_canvas'
+  | 'smart_mushaf_tap_ayah'
+  | 'smart_mushaf_ayah_range'
+  | 'smart_mushaf_ayah_types'
+  | 'smart_mushaf_ayah_words'
+  | 'smart_mushaf_ayah_comment'
+  | 'smart_mushaf_ayah_save'
+  | 'smart_mushaf_ayah_saved_list'
   | 'smart_approve_btn'
   | 'transition_to_sheets'
   | 'sheets_go_home'

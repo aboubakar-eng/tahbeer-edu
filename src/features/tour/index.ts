@@ -17,3 +17,11 @@ export {
   openCurriculumSectionForTour,
   resolveCurriculumTourStep,
 } from './curriculumTourSteps';
+export {
+  isMushafWalkthroughStep,
+  openMushafForTour,
+  closeMushafForTour,
+  selectDemoAyahForTour,
+  triggerSaveAyahNoteForTour,
+  resolveMushafTourStep,
+} from './mushafTourSteps';

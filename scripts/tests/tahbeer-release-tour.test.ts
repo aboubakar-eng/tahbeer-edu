@@ -64,6 +64,8 @@ import {
   markWelcomeReturnSeenForUser,
   hasUserSeenCurriculumTour,
   markCurriculumTourSeenForUser,
+  hasUserSeenMushafTour,
+  markMushafTourSeenForUser,
   resetWelcomeReturnCelebrationForAllUsers,
   markFreshLoginForWelcomeCelebration,
   consumeFreshLoginForWelcomeCelebration,
@@ -77,7 +79,12 @@ import {
   SpotlightCoachmarkLayer,
   computeCoachmarkLayout,
   resolveCurriculumTourStep,
+  resolveMushafTourStep,
+  isMushafWalkthroughStep,
 } from '../../src/features/tour';
+import { InteractiveMushafModal } from '../../src/features/mushaf/components/InteractiveMushafModal';
+import { MushafPageCanvas } from '../../src/features/mushaf/components/MushafPageCanvas';
+import { AyahNoteSheet } from '../../src/features/mushaf/components/AyahNoteSheet';
 import { DashboardCirclesView } from '../../src/app/views/DashboardCirclesView';
 import { AppMobileNav } from '../../src/app/layout/AppMobileNav';
 import { AppSidebar } from '../../src/app/layout/AppSidebar';
@@ -336,6 +343,7 @@ runTest('ربط عناصر الجولة الفعلية على الجوال وا�
   assert.ok(smartHtml.includes('data-tour="smart-mem-target"'));
   assert.ok(smartHtml.includes('data-tour="smart-ayah-stepper"'));
   assert.ok(smartHtml.includes('data-tour="smart-mem-mistakes"'));
+  assert.ok(smartHtml.includes('data-tour="smart-mem-mushaf-eye"'));
   assert.ok(smartHtml.includes('data-tour="smart-approve-btn"'));
 
   // 5. Student Followup Sheets Browser (search, mobile open button, desktop paper)
@@ -412,6 +420,193 @@ runTest('جولة إعداد المقررات المستقلة (curriculum_only)
 
   markCurriculumTourSeenForUser('teacher_existing');
   assert.equal(hasUserSeenCurriculumTour('teacher_existing'), true);
+});
+
+runTest('جولة المصحف التفاعلي داخل الرصد الذكي (المدمجة والمستقلة mushaf_only) وعناصر المصحف', () => {
+  localStorage.clear();
+  assert.equal(hasUserSeenMushafTour('teacher_returning'), false);
+  markWelcomeReturnSeenForUser('teacher_returning');
+  assert.equal(hasUserSeenWelcomeReturn('teacher_returning'), true);
+  assert.equal(
+    hasUserSeenMushafTour('teacher_returning'),
+    false,
+    'User who saw old main tour must still see Mushaf update tour once in Smart Tracking',
+  );
+
+  // 1. Standalone update mode starts with update announcement banner
+  const mushafOnlyHtml = renderToStaticMarkup(
+    React.createElement(TahbeerReleaseTour, {
+      isOpen: true,
+      mode: 'mushaf_only',
+      userFullName: 'الشيخ صالح',
+      onClose: () => {},
+    }),
+  );
+  assert.ok(mushafOnlyHtml.includes('data-testid="tour-mushaf-update-banner"'));
+  assert.ok(mushafOnlyHtml.includes('تم تحديث واجهة الرصد الذكي'));
+
+  // 2. InteractiveMushafModal, MushafPageCanvas, and AyahNoteSheet expose all tour markers
+  const mushafModalHtml = renderToStaticMarkup(
+    React.createElement(InteractiveMushafModal, {
+      isOpen: true,
+      onClose: () => {},
+      studentName: sampleStudent.fullName,
+      title: 'مصحف التسميع — الحفظ الجديد',
+      trackType: 'memorization',
+      initialPage: 582,
+      rangeStartPage: 582,
+      rangeEndPage: 582,
+      notes: [],
+      todayIsoDate: '2026-04-01',
+      onAddNote: () => {},
+      onDeleteNote: () => {},
+    }),
+  );
+  assert.ok(mushafModalHtml.includes('data-tour="mushaf-modal-header"'));
+  assert.ok(mushafModalHtml.includes('data-tour="mushaf-theme-switcher"'));
+  assert.ok(mushafModalHtml.includes('data-tour="mushaf-page-scroll"'));
+  assert.ok(mushafModalHtml.includes('data-tour="mushaf-modal-footer"'));
+
+  const demoAyah = {
+    surahNumber: 78,
+    surah: 'سورة النبأ',
+    ayahNumber: 2,
+    text: 'عَنِ النَّبَإِ الْعَظِيمِ',
+    words: ['عَنِ', 'النَّبَإِ', 'الْعَظِيمِ'],
+  };
+  const canvasHtml = renderToStaticMarkup(
+    React.createElement(MushafPageCanvas, {
+      page: {
+        pageNumber: 582,
+        juzNumber: 30,
+        surahHeader: 'سورة النبأ',
+        ayahs: [demoAyah],
+      },
+      theme: 'warm',
+      fontSizeLevel: 2,
+      targetRange: {
+        fromSurah: 78,
+        fromAyah: 1,
+        toSurah: 78,
+        toAyah: 10,
+        direction: 'forward',
+      },
+      notes: [],
+      onSelectAyah: () => {},
+    }),
+  );
+  assert.ok(canvasHtml.includes('data-tour="mushaf-page-canvas"'));
+
+  const ayahSheetHtml = renderToStaticMarkup(
+    React.createElement(AyahNoteSheet, {
+      ayah: demoAyah,
+      pageNumber: 582,
+      trackType: 'memorization',
+      targetRange: {
+        fromSurah: 78,
+        fromAyah: 1,
+        toSurah: 78,
+        toAyah: 10,
+        direction: 'forward',
+      },
+      existingNotes: [
+        {
+          id: 'mn-tour-sample',
+          surah: 'سورة النبأ',
+          surahNumber: 78,
+          ayah: 2,
+          ayahText: demoAyah.text,
+          selectedWords: [],
+          teacherComment: 'انتبه للتشكيل',
+          pageNumber: 582,
+          type: 'error',
+          trackType: 'memorization',
+          date: '2026-04-01',
+          timestamp: '2026-04-01T10:00:00.000Z',
+        },
+      ],
+      onClose: () => {},
+      onSaveNote: () => {},
+      onDeleteNote: () => {},
+      onAdjustTargetRange: () => {},
+    }),
+  );
+  assert.ok(ayahSheetHtml.includes('data-tour="ayah-sheet-body"'));
+  assert.ok(ayahSheetHtml.includes('data-tour="ayah-sheet-range-adjust"'));
+  assert.ok(ayahSheetHtml.includes('data-tour="ayah-sheet-words"'));
+  assert.ok(ayahSheetHtml.includes('data-tour="ayah-sheet-note-types"'));
+  assert.ok(ayahSheetHtml.includes('data-tour="ayah-sheet-comment"'));
+  assert.ok(ayahSheetHtml.includes('data-tour="ayah-sheet-save-btn"'));
+  assert.ok(ayahSheetHtml.includes('data-tour="ayah-sheet-existing-notes"'));
+  assert.ok(ayahSheetHtml.includes('data-tour="ayah-sheet-delete-note-btn"'));
+
+  // 3. All 12 walkthrough steps resolve cleanly with proper transitions
+  const mushafStepIds = [
+    'smart_mushaf_eye',
+    'smart_mushaf_header',
+    'smart_mushaf_theme',
+    'smart_mushaf_footer',
+    'smart_mushaf_canvas',
+    'smart_mushaf_tap_ayah',
+    'smart_mushaf_ayah_range',
+    'smart_mushaf_ayah_types',
+    'smart_mushaf_ayah_words',
+    'smart_mushaf_ayah_comment',
+    'smart_mushaf_ayah_save',
+    'smart_mushaf_ayah_saved_list',
+  ] as const;
+
+  for (const stepId of mushafStepIds) {
+    assert.equal(isMushafWalkthroughStep(stepId), true);
+    const resolved = resolveMushafTourStep(stepId, {
+      mode: 'full',
+      setStep: () => {},
+    });
+    assert.ok(resolved, `Step ${stepId} must resolve`);
+  }
+
+  const typesStep = resolveMushafTourStep('smart_mushaf_ayah_types', {
+    mode: 'full',
+    setStep: () => {},
+  });
+  assert.ok(typesStep?.presentation.subtext?.includes('يُحسب'), 'Note types step must clarify error-only scoring');
+
+  const savedListStep = resolveMushafTourStep('smart_mushaf_ayah_saved_list', {
+    mode: 'full',
+    setStep: () => {},
+  });
+  assert.ok(savedListStep?.presentation.message.includes('سلة المهملات'), 'Saved list step must explain deleting via trash icon');
+  assert.ok(savedListStep?.presentation.subtext?.includes('الرصد الذكي'), 'Saved list step must explain live sync to Smart Tracking');
+
+  let afterCommentNext = '';
+  resolveMushafTourStep('smart_mushaf_ayah_comment', {
+    mode: 'full',
+    setStep: (next) => {
+      afterCommentNext = next;
+    },
+  })?.onPrimaryAction?.();
+  assert.equal(afterCommentNext, 'smart_mushaf_ayah_save', 'Comment step must advance to Save button step');
+
+  let fullNext = '';
+  resolveMushafTourStep('smart_mushaf_ayah_saved_list', {
+    mode: 'full',
+    setStep: (next) => {
+      fullNext = next;
+    },
+  })?.onPrimaryAction?.();
+  assert.equal(fullNext, 'smart_approve_btn', 'Full tour must resume at smart_approve_btn after Mushaf walkthrough');
+
+  let soloNext = '';
+  resolveMushafTourStep('smart_mushaf_ayah_saved_list', {
+    mode: 'mushaf_only',
+    setStep: (next) => {
+      soloNext = next;
+    },
+  })?.onPrimaryAction?.();
+  assert.equal(soloNext, 'closing_star_outro', 'Standalone Mushaf tour must end with closing_star_outro');
+
+  markMushafTourSeenForUser('teacher_returning');
+  assert.equal(hasUserSeenMushafTour('teacher_returning'), true);
 });
 
 runTest('مكوّن الإضاءة يتيح التخطي دائماً ويحمي زر الاعتماد من حفظ رصد تجريبي', () => {

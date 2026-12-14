@@ -794,6 +794,42 @@ export function useSmartTrackingSession({
     });
   };
 
+  const tourMushafHandlersRef = useRef({
+    openBest: () => {},
+    close: () => {},
+  });
+  tourMushafHandlersRef.current = {
+    openBest: () => {
+      if (isMemEnabled) {
+        handleOpenMemorizationMushaf();
+      } else if (isCumEnabled) {
+        handleOpenCumulativeMushaf();
+      } else if (currentReviewBlock) {
+        handleOpenReviewMushaf();
+      } else {
+        handleOpenMemorizationMushaf();
+      }
+    },
+    close: () => {
+      setMushafModalState((prev) => (prev.isOpen ? { ...prev, isOpen: false } : prev));
+    },
+  };
+
+  useEffect(() => {
+    const onTourOpenMushaf = () => {
+      tourMushafHandlersRef.current.openBest();
+    };
+    const onTourCloseMushaf = () => {
+      tourMushafHandlersRef.current.close();
+    };
+    window.addEventListener('sms-tour-open-mushaf', onTourOpenMushaf);
+    window.addEventListener('sms-tour-close-mushaf', onTourCloseMushaf);
+    return () => {
+      window.removeEventListener('sms-tour-open-mushaf', onTourOpenMushaf);
+      window.removeEventListener('sms-tour-close-mushaf', onTourCloseMushaf);
+    };
+  }, []);
+
   const handleAddMushafNote = (notePayload: Omit<MushafNoteItem, 'id' | 'timestamp'>) => {
     if (isReadOnlyArchive) return;
     const nowIso = new Date().toISOString();

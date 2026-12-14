@@ -130,6 +130,7 @@ export function CumulativeTrackCard({
                 </button>
                 <button
                   type="button"
+                  data-tour="smart-mushaf-eye-fallback"
                   onClick={onOpenMushaf}
                   className="p-1 rounded-md text-slate-400 hover:text-amber-700 hover:bg-amber-50 transition-colors cursor-pointer"
                   title="عرض المقطع في مصحف مجمع الملك فهد"

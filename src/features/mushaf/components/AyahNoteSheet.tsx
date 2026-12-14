@@ -7,7 +7,7 @@
  * وتوسيع أو تقليص نطاق التسميع مباشرة من الآية.
  */
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   AlertTriangle,
@@ -160,7 +160,28 @@ export const AyahNoteSheet: React.FC<AyahNoteSheetProps> = ({
     });
     setSelectedWordKeys([]);
     setTeacherComment('');
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(
+        new CustomEvent('sms-tour-mushaf-note-saved', {
+          detail: { type: noteType },
+        }),
+      );
+    }
   };
+
+  const handleSaveRef = useRef(handleSave);
+  handleSaveRef.current = handleSave;
+
+  useEffect(() => {
+    if (isReadOnly) return;
+    const onTourTriggerSave = () => {
+      handleSaveRef.current();
+    };
+    window.addEventListener('sms-tour-mushaf-trigger-save', onTourTriggerSave);
+    return () => {
+      window.removeEventListener('sms-tour-mushaf-trigger-save', onTourTriggerSave);
+    };
+  }, [isReadOnly]);
 
   return (
     <div
@@ -196,10 +217,14 @@ export const AyahNoteSheet: React.FC<AyahNoteSheetProps> = ({
         </div>
 
         {/* المحتوى القابل للتمرير */}
-        <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-5 space-y-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        <div
+          data-tour="ayah-sheet-body"
+          className="flex-1 overflow-y-auto px-4 py-4 sm:px-5 space-y-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+        >
           {/* شريط تعديل نطاق المقرر الذكي */}
           {!isReadOnly && onAdjustTargetRange && adjustment.kind !== 'none' && (
             <div
+              data-tour="ayah-sheet-range-adjust"
               className={`rounded-xl border p-3 ${
                 adjustment.kind === 'expand'
                   ? 'bg-emerald-50/90 dark:bg-emerald-950/35 border-emerald-200 dark:border-emerald-800/70'
@@ -256,7 +281,10 @@ export const AyahNoteSheet: React.FC<AyahNoteSheetProps> = ({
           )}
 
           {/* نص الآية بالخط العثماني */}
-          <div className="rounded-xl border border-[#E5D5B5] dark:border-slate-700 bg-[#FAF5EA] dark:bg-slate-800/70 px-4 py-3 text-center">
+          <div
+            data-tour="ayah-sheet-ayah-text"
+            className="rounded-xl border border-[#E5D5B5] dark:border-slate-700 bg-[#FAF5EA] dark:bg-slate-800/70 px-4 py-3 text-center"
+          >
             <p className="font-['Amiri',serif] text-xl sm:text-2xl leading-[2.2] text-slate-900 dark:text-slate-100">
               {ayah.text}{' '}
               <span className="text-[#064E3B] dark:text-amber-300">
@@ -269,7 +297,7 @@ export const AyahNoteSheet: React.FC<AyahNoteSheetProps> = ({
           {!isReadOnly && (
             <div className="space-y-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/80 p-3.5 sm:p-4">
               {/* اختيار الكلمات */}
-              <div className="space-y-2">
+              <div data-tour="ayah-sheet-words" className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <label className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100">
                     تحديد الكلمة (اختياري)
@@ -312,7 +340,7 @@ export const AyahNoteSheet: React.FC<AyahNoteSheetProps> = ({
               </div>
 
               {/* نوع الملاحظة */}
-              <div className="space-y-2">
+              <div data-tour="ayah-sheet-note-types" className="space-y-2">
                 <label className="block text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100">
                   نوع الملاحظة
                 </label>
@@ -345,7 +373,7 @@ export const AyahNoteSheet: React.FC<AyahNoteSheetProps> = ({
               </div>
 
               {/* تعليق المعلم */}
-              <div className="space-y-1.5">
+              <div data-tour="ayah-sheet-comment" className="space-y-1.5">
                 <label className="flex items-center gap-1.5 text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100">
                   <MessageSquareText className="h-4 w-4 text-slate-500" />
                   <span>ملاحظة المعلم (اختياري)</span>
@@ -362,6 +390,7 @@ export const AyahNoteSheet: React.FC<AyahNoteSheetProps> = ({
               {/* زر الحفظ */}
               <button
                 type="button"
+                data-tour="ayah-sheet-save-btn"
                 onClick={handleSave}
                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#064E3B] px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-[#053f30] active:scale-[0.99] transition-all"
               >
@@ -379,7 +408,7 @@ export const AyahNoteSheet: React.FC<AyahNoteSheetProps> = ({
 
           {/* الملاحظات المسجلة مسبقاً على هذه الآية في الدورة الحالية */}
           {existingNotes.length > 0 && (
-            <div className="space-y-2">
+            <div data-tour="ayah-sheet-existing-notes" className="space-y-2">
               <h4 className="text-xs sm:text-sm font-bold text-slate-700 dark:text-slate-200">
                 الملاحظات المسجلة على هذه الآية ({toArabicIndicDigits(existingNotes.length)})
               </h4>
@@ -430,6 +459,7 @@ export const AyahNoteSheet: React.FC<AyahNoteSheetProps> = ({
                       {!isReadOnly && (
                         <button
                           type="button"
+                          data-tour="ayah-sheet-delete-note-btn"
                           onClick={() => onDeleteNote(note.id)}
                           aria-label="حذف الملاحظة"
                           className="shrink-0 rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 dark:hover:text-rose-400 transition-colors"

@@ -9,6 +9,7 @@ import {
 export {
   TOUR_RELEASE_VERSION,
   CURRICULUM_TOUR_VERSION,
+  MUSHAF_TOUR_VERSION,
   TOUR_UPDATE_MESSAGES,
   TOUR_TIMINGS,
   getTourUpdateMessages,
@@ -25,6 +26,9 @@ export {
   buildCurriculumTourSeenStorageKey,
   hasUserSeenCurriculumTour,
   markCurriculumTourSeenForUser,
+  buildMushafTourSeenStorageKey,
+  hasUserSeenMushafTour,
+  markMushafTourSeenForUser,
 } from '../features/tour';
 
 export interface WelcomeReturnCelebrationModalProps {
@@ -35,12 +39,13 @@ export interface WelcomeReturnCelebrationModalProps {
   messages?: TourUpdateMessage[];
   tourBridge?: TourAppBridge;
   onCurriculumWalkthroughReached?: () => void;
+  onMushafWalkthroughReached?: () => void;
   onClose: () => void;
 }
 
 /**
  * غلاف متوافق عكسياً يعرض جولة «جديد تحبير» التفاعلية الكاملة
- * أو جولة «إعداد المقررات» المستقلة مع الحفاظ على جميع دوال حفظ المشاهدة.
+ * أو جولة «إعداد المقررات» أو جولة «المصحف التفاعلي» مع الحفاظ على جميع دوال حفظ المشاهدة.
  */
 export const WelcomeReturnCelebrationModal: React.FC<
   WelcomeReturnCelebrationModalProps
@@ -52,6 +57,7 @@ export const WelcomeReturnCelebrationModal: React.FC<
   messages,
   tourBridge,
   onCurriculumWalkthroughReached,
+  onMushafWalkthroughReached,
   onClose,
 }) => {
   return (
@@ -63,6 +69,7 @@ export const WelcomeReturnCelebrationModal: React.FC<
       messages={messages}
       bridge={tourBridge}
       onCurriculumWalkthroughReached={onCurriculumWalkthroughReached}
+      onMushafWalkthroughReached={onMushafWalkthroughReached}
       onClose={onClose}
     />
   );
