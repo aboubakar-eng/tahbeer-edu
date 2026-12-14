@@ -19,6 +19,8 @@ import {
 } from 'lucide-react';
 import type { Circle, Student, StudentSmartPlan } from '../../../types';
 import { StudentSmartSetup } from '../../../components/StudentSmartSetup';
+import { hasConfiguredSmartPlan, resolveStudentSmartPlan } from '../../../core/engines/quran';
+import { UnconfiguredCurriculumCard } from './UnconfiguredCurriculumCard';
 
 export interface CurriculumQuickSetupViewProps {
   students: Student[];
@@ -30,34 +32,6 @@ export interface CurriculumQuickSetupViewProps {
   isReadOnlyArchive?: boolean;
   unsavedGuardRef?: React.MutableRefObject<(() => boolean) | null>;
   onUpdateStudent: (student: Student) => void;
-}
-
-function buildDefaultSmartPlan(student: Student): StudentSmartPlan {
-  if (student.smartPlan) {
-    const isBackward =
-      student.smartPlan.memorizationDirection === 'backward' ||
-      student.smartPlan.cumulativeDirection === 'backward';
-    return {
-      ...student.smartPlan,
-      reviewDirection:
-        student.smartPlan.reviewDirection || (isBackward ? 'backward' : 'forward'),
-    };
-  }
-  return {
-    assignedTrack: 'general',
-    currentSurah: 78,
-    currentAyah: 1,
-    targetLinesPerDay: 15,
-    cumulativeMode: 'accumulative',
-    cumulativeStartSurah: 114,
-    cumulativeStartAyah: 1,
-    cumulativePagesAccumulated: 0,
-    cumulativeCapPages: 10,
-    reviewTrack: 'half_juz',
-    reviewDirection: 'backward',
-    memorizationDirection: 'backward',
-    cumulativeDirection: 'backward',
-  };
 }
 
 export const CurriculumQuickSetupView: React.FC<CurriculumQuickSetupViewProps> = ({
@@ -101,6 +75,15 @@ export const CurriculumQuickSetupView: React.FC<CurriculumQuickSetupViewProps> =
     return activeStudentsPool[0]?.id || '';
   });
 
+  // Sync directly to initialStudent whenever navigated here from Tracking ("انقر لإنشاء مقرر")
+  useEffect(() => {
+    if (!initialStudent?.id) return;
+    if (circleFilterId !== 'all' && initialStudent.circleId && circleFilterId !== initialStudent.circleId) {
+      setCircleFilterId(initialStudent.circleId);
+    }
+    setCurrentStudentId(initialStudent.id);
+  }, [initialStudent?.id]);
+
   // Ensure currentStudentId always points to a valid student in activeStudentsPool
   useEffect(() => {
     if (activeStudentsPool.length === 0) {
@@ -119,10 +102,24 @@ export const CurriculumQuickSetupView: React.FC<CurriculumQuickSetupViewProps> =
 
   const currentStudent = activeStudentsPool[currentIndex] || null;
 
-  const [currentPlan, setCurrentPlan] = useState<StudentSmartPlan>(() =>
-    currentStudent ? buildDefaultSmartPlan(currentStudent) : buildDefaultSmartPlan({} as Student),
-  );
+  // Student-scoped draft state: prevents stale Student A plan from ever bleeding into Student B on switch
+  const [draftState, setDraftState] = useState<{ studentId: string; plan: StudentSmartPlan } | null>(null);
+  const [creatingForStudentId, setCreatingForStudentId] = useState<string | null>(null);
   const [isSavedToast, setIsSavedToast] = useState(false);
+
+  const isCurrentStudentConfigured = hasConfiguredSmartPlan(currentStudent);
+  const isShowingSetupForm =
+    Boolean(currentStudent) &&
+    (isCurrentStudentConfigured || creatingForStudentId === currentStudent?.id);
+
+  // Synchronous effective plan for the active student — guaranteed never to hold another student's plan
+  const effectivePlan = useMemo<StudentSmartPlan>(() => {
+    if (!currentStudent) return resolveStudentSmartPlan(null);
+    if (draftState && draftState.studentId === currentStudent.id) {
+      return draftState.plan;
+    }
+    return resolveStudentSmartPlan(currentStudent);
+  }, [currentStudent, draftState]);
 
   // Unsaved-changes guard state
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
@@ -194,14 +191,13 @@ export const CurriculumQuickSetupView: React.FC<CurriculumQuickSetupViewProps> =
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, [hasUnsavedChanges, isReadOnlyArchive]);
 
-  // Sync plan when switching between students
+  // Reset transient editing state cleanly whenever active student or saved plan changes
   useEffect(() => {
-    if (currentStudent) {
-      setCurrentPlan(buildDefaultSmartPlan(currentStudent));
-      setHasUnsavedChanges(false);
-      setShowDiscardAction(false);
-      setIsHeaderAlertFlashing(false);
-    }
+    setDraftState(null);
+    setCreatingForStudentId(null);
+    setHasUnsavedChanges(false);
+    setShowDiscardAction(false);
+    setIsHeaderAlertFlashing(false);
   }, [currentStudent?.id, currentStudent?.smartPlan]);
 
   const handleDirtyChange = useCallback((isDirty: boolean) => {
@@ -214,7 +210,10 @@ export const CurriculumQuickSetupView: React.FC<CurriculumQuickSetupViewProps> =
 
   const handleDiscardChanges = useCallback(() => {
     if (!currentStudent) return;
-    setCurrentPlan(buildDefaultSmartPlan(currentStudent));
+    setDraftState(null);
+    if (!hasConfiguredSmartPlan(currentStudent)) {
+      setCreatingForStudentId(null);
+    }
     setHasUnsavedChanges(false);
     setShowDiscardAction(false);
     setIsHeaderAlertFlashing(false);
@@ -438,11 +437,27 @@ export const CurriculumQuickSetupView: React.FC<CurriculumQuickSetupViewProps> =
             اختر حلقة أخرى أو أضف طلاباً للبدء بإعداد المقررات.
           </p>
         </div>
+      ) : !isShowingSetupForm ? (
+        <UnconfiguredCurriculumCard
+          studentName={currentStudent.fullName}
+          isReadOnly={isReadOnlyArchive}
+          onCreate={() => {
+            if (isReadOnlyArchive) return;
+            setCreatingForStudentId(currentStudent.id);
+            setDraftState({
+              studentId: currentStudent.id,
+              plan: resolveStudentSmartPlan(currentStudent),
+            });
+            setHasUnsavedChanges(true);
+          }}
+        />
       ) : (
         <div className="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200/80 shadow-2xs space-y-4">
           <StudentSmartSetup
             key={`${currentStudent.id}-${discardResetKey}`}
-            plan={currentPlan}
+            studentId={currentStudent.id}
+            plan={effectivePlan}
+            initialDirty={!isCurrentStudentConfigured}
             hideSaveButton={isReadOnlyArchive}
             onDirtyChange={handleDirtyChange}
             onDiscard={handleDiscardChanges}
@@ -451,14 +466,18 @@ export const CurriculumQuickSetupView: React.FC<CurriculumQuickSetupViewProps> =
             unsavedAlertMessage={unsavedAlertMessage}
             onChange={(updatedPlan) => {
               if (isReadOnlyArchive) return;
-              setCurrentPlan(updatedPlan);
+              setDraftState({ studentId: currentStudent.id, plan: updatedPlan });
             }}
             circleId={currentStudent.circleId}
             studentName={currentStudent.fullName}
             onSave={(planToSave) => {
               if (isReadOnlyArchive) return;
-              const finalPlan = planToSave || currentPlan;
-              setCurrentPlan(finalPlan);
+              const finalPlan: StudentSmartPlan = {
+                ...(planToSave || effectivePlan),
+                isConfigured: true,
+              };
+              setDraftState(null);
+              setCreatingForStudentId(null);
               setHasUnsavedChanges(false);
               setShowDiscardAction(false);
               setIsHeaderAlertFlashing(false);

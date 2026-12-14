@@ -18,9 +18,11 @@ import {
   UserMinus,
   Users,
   X,
+  Compass,
 } from 'lucide-react';
 import { AcademicCycle, Circle, CycleWeek, Student, Teacher } from '../../types';
 import { getCycleWeeksCount } from '../../core/engines/calendar';
+import { hasConfiguredSmartPlan } from '../../core/engines/quran';
 import { ActionButton, TeachersListView } from '../../AppComponents';
 import { ConfirmLinkSiblingsModal } from '../../features/students/components/SiblingManagement';
 import { ActiveUser, AppViewId, StudentDetailsTab } from '../types';
@@ -78,6 +80,7 @@ export interface StudentsAndTeachersDirectoryViewProps {
   batchStatusNotice: string | null;
   setBatchStatusNotice: (notice: string | null) => void;
   onSelectStudentForTracking: (student: Student) => void;
+  onOpenCurriculumSetup?: (student: Student) => void;
   onOpenStudentDetails: (student: Student, tab?: StudentDetailsTab) => void;
   onEditStudent: (student: Student) => void;
   onConfirmDelete: (type: 'circle' | 'student' | 'teacher' | 'archive', id: string, name: string) => void;
@@ -146,6 +149,7 @@ export function StudentsAndTeachersDirectoryView(props: StudentsAndTeachersDirec
     batchStatusNotice,
     setBatchStatusNotice,
     onSelectStudentForTracking,
+    onOpenCurriculumSetup,
     onOpenStudentDetails,
     onEditStudent,
     onConfirmDelete,
@@ -629,7 +633,10 @@ export function StudentsAndTeachersDirectoryView(props: StudentsAndTeachersDirec
                     </td>
                   </tr>
                 ) : (
-                  filteredStudents.map((student, studentIdx) => (
+                  filteredStudents.map((student, studentIdx) => {
+                    const isUnconfiguredInTracking =
+                      currentView === 'studentTracking' && !hasConfiguredSmartPlan(student);
+                    return (
                     <tr
                       key={`attendance-sheet-row-${student.id}`}
                       data-tour={
@@ -639,7 +646,11 @@ export function StudentsAndTeachersDirectoryView(props: StudentsAndTeachersDirec
                       }
                       onClick={() => {
                         if (currentView === 'studentTracking' && !isSelectionMode) {
-                          onSelectStudentForTracking(student);
+                          if (isUnconfiguredInTracking && onOpenCurriculumSetup) {
+                            onOpenCurriculumSetup(student);
+                          } else {
+                            onSelectStudentForTracking(student);
+                          }
                         }
                       }}
                       className={`group transition-colors hover:bg-slate-50/60 ${
@@ -668,12 +679,29 @@ export function StudentsAndTeachersDirectoryView(props: StudentsAndTeachersDirec
                         {student.id}
                       </td>
                       <td className="px-3 py-2">
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 flex-wrap">
                           <div className="font-extrabold text-slate-800 text-xs">{student.fullName}</div>
                           {student.isNew && (
                             <span className="bg-amber-100 text-amber-700 text-[9px] font-black px-1.5 py-0.5 rounded-md uppercase tracking-wider">
                               جديد
                             </span>
+                          )}
+                          {isUnconfiguredInTracking && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                if (onOpenCurriculumSetup) {
+                                  onOpenCurriculumSetup(student);
+                                } else {
+                                  onSelectStudentForTracking(student);
+                                }
+                              }}
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-black bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300/90 transition-colors cursor-pointer"
+                            >
+                              <Compass size={11} className="text-amber-700 shrink-0" />
+                              <span>لا يوجد مقرر • انقر لإنشاء مقرر</span>
+                            </button>
                           )}
                         </div>
                         <div className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider leading-none mt-0.5">
@@ -737,7 +765,8 @@ export function StudentsAndTeachersDirectoryView(props: StudentsAndTeachersDirec
                         </div>
                       </td>
                     </tr>
-                  ))
+                    );
+                  })
                 )}
               </tbody>
             </table>
@@ -752,7 +781,10 @@ export function StudentsAndTeachersDirectoryView(props: StudentsAndTeachersDirec
                 لا يوجد نتائج بحسب البحث.
               </div>
             ) : (
-              filteredStudents.map((student, studentIdx) => (
+              filteredStudents.map((student, studentIdx) => {
+                const isUnconfiguredInTracking =
+                  currentView === 'studentTracking' && !hasConfiguredSmartPlan(student);
+                return (
                 <div
                   key={`attendance-sheet-card-${student.id}`}
                   data-tour={
@@ -763,7 +795,11 @@ export function StudentsAndTeachersDirectoryView(props: StudentsAndTeachersDirec
                   className="relative overflow-hidden rounded-xl border border-slate-200/80 bg-white p-3 shadow-2xs active:scale-[0.99] transition-transform cursor-pointer"
                   onClick={() => {
                     if (currentView === 'studentTracking') {
-                      onSelectStudentForTracking(student);
+                      if (isUnconfiguredInTracking && onOpenCurriculumSetup) {
+                        onOpenCurriculumSetup(student);
+                      } else {
+                        onSelectStudentForTracking(student);
+                      }
                     } else {
                       onOpenStudentDetails(student, 'info');
                     }
@@ -853,6 +889,24 @@ export function StudentsAndTeachersDirectoryView(props: StudentsAndTeachersDirec
                     </div>
                   </div>
 
+                  {isUnconfiguredInTracking && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        if (onOpenCurriculumSetup) {
+                          onOpenCurriculumSetup(student);
+                        } else {
+                          onSelectStudentForTracking(student);
+                        }
+                      }}
+                      className="mt-2.5 w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300/90 text-[11px] font-black transition-colors cursor-pointer"
+                    >
+                      <Compass size={13} className="text-amber-700 shrink-0" />
+                      <span>لا يوجد مقرر • انقر لإنشاء مقرر</span>
+                    </button>
+                  )}
+
                   {activeUser?.role !== 'teacher' && !isReadOnlyArchive && (
                     <div className="mt-4 flex gap-2 border-t border-slate-50 pt-3">
                       <button
@@ -876,7 +930,8 @@ export function StudentsAndTeachersDirectoryView(props: StudentsAndTeachersDirec
                     </div>
                   )}
                 </div>
-              ))
+                );
+              })
             )}
           </div>
         </>

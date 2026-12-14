@@ -17,6 +17,7 @@ export interface StudentTrackingWrapperProps {
   holidays?: HolidayEntry[];
   cycleWeeks?: CycleWeek[];
   isReadOnlyArchive?: boolean;
+  onOpenCurriculumSetup?: (student: Student) => void;
 }
 
 /**

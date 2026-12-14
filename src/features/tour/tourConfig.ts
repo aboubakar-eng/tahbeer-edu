@@ -8,6 +8,15 @@ import { AppViewId } from '../../app/types';
 export const TOUR_RELEASE_VERSION = '2026.2';
 
 /**
+ * إصدار جولة «إعداد المقررات» التفصيلية.
+ * تُعرض تلقائياً مرة واحدة للمستخدمين الذين شاهدوا الجولة الأساسية سابقاً فور دخولهم لصفحة إعداد المقررات،
+ * كما تُضمّن تلقائياً داخل الجولة الأساسية للمستخدمين الجدد.
+ */
+export const CURRICULUM_TOUR_VERSION = '2026.3';
+
+export type TourMode = 'full' | 'curriculum_only';
+
+/**
  * عبارات التحديثات الفعلية المعروضة في افتتاح الجولة واحدة تلو الأخرى.
  * يمكنك تعديل النصوص أو إضافة/حذف أي بند من هنا مباشرة دون لمس منطق الجولة.
  */
@@ -126,8 +135,23 @@ export type TourStepId =
   | 'closing_open_more'
   | 'closing_click_curriculum'
   | 'closing_curriculum_intro'
+  | 'closing_curriculum_create'
   | 'closing_curriculum_sections'
+  | 'closing_curriculum_open_mem'
   | 'closing_curriculum_toggle'
+  | 'closing_curriculum_mem_dir'
+  | 'closing_curriculum_mem_surah'
+  | 'closing_curriculum_mem_ayah'
+  | 'closing_curriculum_mem_unit'
+  | 'closing_curriculum_mem_amount'
+  | 'closing_curriculum_cum_dir'
+  | 'closing_curriculum_cum_surah'
+  | 'closing_curriculum_cum_ayah'
+  | 'closing_curriculum_cum_unit'
+  | 'closing_curriculum_cum_amount'
+  | 'closing_curriculum_rev_track'
+  | 'closing_curriculum_rev_dir'
+  | 'closing_curriculum_rev_start'
   | 'closing_curriculum_arrows'
   | 'closing_curriculum_ready'
   | 'closing_star_outro';

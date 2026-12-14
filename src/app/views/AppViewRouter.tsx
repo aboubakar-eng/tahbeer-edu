@@ -321,6 +321,12 @@ export function AppViewRouter(props: AppViewRouterProps) {
     curriculumUnsavedGuardRef,
   } = props;
 
+  const handleOpenCurriculumSetupForStudent = (student: Student) => {
+    setSelectedStudentForDetails(null);
+    setSelectedStudent(student);
+    setCurrentView('curriculumSetup');
+  };
+
   return (
     <AnimatePresence mode="wait">
       <motion.div
@@ -408,6 +414,7 @@ export function AppViewRouter(props: AppViewRouterProps) {
                 onOpenStudentDetails(student);
               }
             }}
+            onOpenCurriculumSetup={isArchiveMode ? undefined : handleOpenCurriculumSetupForStudent}
             updateStudent={isArchiveMode ? () => {} : updateStudent}
             onSendSchedulesShortcut={onCircleSendSchedulesShortcut}
             activeTab={circleActiveTab as any}
@@ -751,6 +758,7 @@ export function AppViewRouter(props: AppViewRouterProps) {
             holidays={holidays}
             cycleWeeks={activeCycleWeeks}
             isReadOnlyArchive={isArchiveMode}
+            onOpenCurriculumSetup={isArchiveMode ? undefined : handleOpenCurriculumSetupForStudent}
           />
         ) : currentView === 'manualTracking' ? (
           <ManualTrackingView
@@ -809,6 +817,7 @@ export function AppViewRouter(props: AppViewRouterProps) {
           <StudentsAndTeachersDirectoryView
             {...directoryProps}
             currentView={currentView}
+            onOpenCurriculumSetup={isArchiveMode ? undefined : handleOpenCurriculumSetupForStudent}
             isReadOnlyArchive={directoryProps.isReadOnlyArchive ?? isArchiveMode}
           />
         ) : null}

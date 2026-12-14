@@ -11,10 +11,14 @@ import { CumulativeTrackCard } from './components/CumulativeTrackCard';
 import { ReviewTrackCard } from './components/ReviewTrackCard';
 import { SmartTrackingFooter } from './components/SmartTrackingFooter';
 import { SessionOverlays } from './components/SessionOverlays';
+import { hasConfiguredSmartPlan } from '../../core/engines/quran';
+import { UnconfiguredCurriculumCard } from '../students/components/UnconfiguredCurriculumCard';
 
 export function SmartTrackingSession(props: SmartTrackingSessionProps) {
-  const { student, studentsList = [], onChangeStudent, onBack } = props;
+  const { student, studentsList = [], onChangeStudent, onBack, onOpenCurriculumSetup } = props;
   const session = useSmartTrackingSession(props);
+  const isPlanConfigured = hasConfiguredSmartPlan(student);
+  const showUnconfiguredGate = !isPlanConfigured && !session.recordForSelectedDate;
 
   return (
     <div
@@ -65,6 +69,18 @@ export function SmartTrackingSession(props: SmartTrackingSessionProps) {
             </motion.div>
           )}
 
+          {/* UNCONFIGURED CURRICULUM GATE */}
+          {showUnconfiguredGate ? (
+            <div className="pt-4">
+              <UnconfiguredCurriculumCard
+                studentName={student.fullName}
+                isReadOnly={session.isReadOnlyArchive || !onOpenCurriculumSetup}
+                actionLabel="انقر لإنشاء مقرر الآن"
+                onCreate={() => onOpenCurriculumSetup?.(student)}
+              />
+            </div>
+          ) : (
+            <>
           {/* Student Profile Card */}
           <StudentProfileBanner
             student={student}
@@ -289,37 +305,41 @@ export function SmartTrackingSession(props: SmartTrackingSessionProps) {
               />
             </>
           )}
+            </>
+          )}
         </div>
       </main>
 
       {/* 3. Sticky Bottom Actions Bar */}
-      <SmartTrackingFooter
-        recordForSelectedDate={session.recordForSelectedDate}
-        isEditingSession={session.isEditingSession}
-        setIsEditingSession={session.setIsEditingSession}
-        isSelectedToday={session.isSelectedToday}
-        currentDateInfo={session.currentDateInfo}
-        currentIndex={session.currentIndex}
-        totalStudents={session.totalStudents}
-        studentsList={studentsList}
-        onChangeStudent={onChangeStudent}
-        isSubmitting={session.isSubmitting}
-        memApproved={session.memApproved}
-        cumApproved={session.cumApproved}
-        reviewApproved={session.reviewApproved}
-        memMistakes={session.memMistakes}
-        cumMistakes={session.cumMistakes}
-        revMistakes={session.revMistakes}
-        currentMemorizationSegment={session.currentMemorizationSegment}
-        currentCumulativeSegment={session.currentCumulativeSegment}
-        currentReviewBlock={session.currentReviewBlock}
-        availableReviewBlocksCount={session.availableReviewBlocks.length}
-        onGoToToday={session.goToTodayDate}
-        onStartEditing={session.startEditingSession}
-        onSaveEditedSession={session.handleSaveEditedSession}
-        onApproveSession={session.handleApproveSession}
-        isReadOnlyArchive={session.isReadOnlyArchive}
-      />
+      {!showUnconfiguredGate && (
+        <SmartTrackingFooter
+          recordForSelectedDate={session.recordForSelectedDate}
+          isEditingSession={session.isEditingSession}
+          setIsEditingSession={session.setIsEditingSession}
+          isSelectedToday={session.isSelectedToday}
+          currentDateInfo={session.currentDateInfo}
+          currentIndex={session.currentIndex}
+          totalStudents={session.totalStudents}
+          studentsList={studentsList}
+          onChangeStudent={onChangeStudent}
+          isSubmitting={session.isSubmitting}
+          memApproved={session.memApproved}
+          cumApproved={session.cumApproved}
+          reviewApproved={session.reviewApproved}
+          memMistakes={session.memMistakes}
+          cumMistakes={session.cumMistakes}
+          revMistakes={session.revMistakes}
+          currentMemorizationSegment={session.currentMemorizationSegment}
+          currentCumulativeSegment={session.currentCumulativeSegment}
+          currentReviewBlock={session.currentReviewBlock}
+          availableReviewBlocksCount={session.availableReviewBlocks.length}
+          onGoToToday={session.goToTodayDate}
+          onStartEditing={session.startEditingSession}
+          onSaveEditedSession={session.handleSaveEditedSession}
+          onApproveSession={session.handleApproveSession}
+          isReadOnlyArchive={session.isReadOnlyArchive}
+        />
+      )}
 
       {/* 4. Overlays (Toast, Delete Confirm Modal, Interactive Mushaf Modal) */}
       <SessionOverlays

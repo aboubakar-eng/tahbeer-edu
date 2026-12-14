@@ -9,7 +9,12 @@
 
 import { getSurahByNumber } from '../../../data/quranMetadata';
 import { getAyahLayout } from '../../../data/quranLayout';
-import { ALL_HALF_JUZ_BLOCKS, formatBackwardBlock } from '../../../data/quranBlocks';
+import {
+  ALL_HALF_JUZ_BLOCKS,
+  findBlockContainingAyah,
+  formatBackwardBlock,
+  getDirectionalBlockBounds,
+} from '../../../data/quranBlocks';
 import { StudentSmartPlan, CurriculumSegment } from '../../../types';
 import {
   calculateLinesBetween,
@@ -193,21 +198,36 @@ export function calculateCumulativeSegment(
   plan: StudentSmartPlan,
   todayTargetSegment: CurriculumSegment
 ): CurriculumSegment {
+  void todayTargetSegment;
   const memDirection = plan.memorizationDirection || 'forward';
 
-  const cycleStartS = plan.cumulativeStartSurah || (memDirection === 'backward' ? 114 : 1);
-  const cycleStartA = plan.cumulativeStartAyah || 1;
+  const rawStartS = plan.cumulativeStartSurah || (memDirection === 'backward' ? 114 : 1);
+  const rawStartA = plan.cumulativeStartAyah || 1;
   const hasTargetEnd = Boolean(plan.cumulativeHasTargetEnd && plan.cumulativeTargetEndSurah);
   const finalEndS = plan.cumulativeTargetEndSurah || plan.cumulativeEndSurah || (memDirection === 'backward' ? 1 : 114);
   const finalEndA = plan.cumulativeTargetEndAyah || plan.cumulativeEndAyah || (memDirection === 'backward' ? 7 : 6);
 
   // Automatic direction inference
   const isNaturalBackward = hasTargetEnd
-    ? (cycleStartS > finalEndS || (cycleStartS === finalEndS && cycleStartA > finalEndA))
+    ? (rawStartS > finalEndS || (rawStartS === finalEndS && rawStartA > finalEndA))
     : (memDirection === 'backward');
   const gapDir: 'forward' | 'backward' = plan.cumulativeDirection || (isNaturalBackward ? 'backward' : memDirection);
 
-  const blockBoundary = getQuranBlockEnd(cycleStartS, cycleStartA, gapDir);
+  // Locate the Hizb (half-juz) containing the student's active cumulative position in O(1)
+  const anchorSourceS = plan.cumulativeAnchorSurah || rawStartS;
+  const anchorSourceA = plan.cumulativeAnchorAyah || rawStartA;
+  const anchorSurah = plan.cumulativeAnchorSurah || plan.cumulativeCurrentEndSurah || rawStartS;
+  const anchorAyah = plan.cumulativeAnchorAyah || plan.cumulativeCurrentEndAyah || rawStartA;
+  const foundBlock = findBlockContainingAyah(anchorSurah, anchorAyah, 'half_juz', gapDir);
+  const hizbBounds = foundBlock ? getDirectionalBlockBounds(foundBlock.block, gapDir) : null;
+
+  // In standard open cumulative mode, the cumulative start ALWAYS anchors automatically to the Hizb start
+  const cycleStartS = !hasTargetEnd && hizbBounds ? hizbBounds.startSurah : rawStartS;
+  const cycleStartA = !hasTargetEnd && hizbBounds ? hizbBounds.startAyah : rawStartA;
+  const fallbackBlock = hizbBounds ? null : getQuranBlockEnd(cycleStartS, cycleStartA, gapDir);
+  const blockEndS = hizbBounds ? hizbBounds.endSurah : fallbackBlock!.endSurah;
+  const blockEndA = hizbBounds ? hizbBounds.endAyah : fallbackBlock!.endAyah;
+  const blockName = foundBlock ? foundBlock.block.name : fallbackBlock!.blockName;
 
   // If milestone is already finished, show clean celebration state
   if (plan.cumulativeFinished) {
@@ -230,18 +250,20 @@ export function calculateCumulativeSegment(
   let todayEndS = plan.cumulativeCurrentEndSurah;
   let todayEndA = plan.cumulativeCurrentEndAyah;
 
-  // If today's accumulated end pointer is not yet initialized for this cycle, compute chunk from targetDailyLines
+  // If today's accumulated end pointer is not yet initialized (or was saved mid-Hizb previously),
+  // compute today's end starting from the chosen/saved daily start surah+ayah + daily quota, clamped strictly to Hizb end
   if (!todayEndS || !todayEndA) {
-    const firstChunk = calculateTargetSegment(cycleStartS, cycleStartA, targetDailyLines, gapDir);
+    const firstChunk = calculateTargetSegment(anchorSourceS, anchorSourceA, targetDailyLines, gapDir);
     todayEndS = firstChunk.toSurah;
     todayEndA = firstChunk.toAyah;
 
-    // Ensure we don't overshoot the boundary
-    const effectiveLimitS = hasTargetEnd ? finalEndS : blockBoundary.endSurah;
-    const effectiveLimitA = hasTargetEnd ? finalEndA : blockBoundary.endAyah;
-    const totalLimitLines = calculateSegmentLines(cycleStartS, cycleStartA, effectiveLimitS, effectiveLimitA, gapDir);
-    const chunkLines = calculateSegmentLines(cycleStartS, cycleStartA, todayEndS, todayEndA, gapDir);
-    if (chunkLines >= totalLimitLines) {
+    const effectiveLimitS = hasTargetEnd ? finalEndS : blockEndS;
+    const effectiveLimitA = hasTargetEnd ? finalEndA : blockEndA;
+    const overshotLimit =
+      gapDir === 'backward'
+        ? todayEndS < effectiveLimitS || (todayEndS === effectiveLimitS && todayEndA >= effectiveLimitA)
+        : todayEndS > effectiveLimitS || (todayEndS === effectiveLimitS && todayEndA >= effectiveLimitA);
+    if (overshotLimit) {
       todayEndS = effectiveLimitS;
       todayEndA = effectiveLimitA;
     }
@@ -259,6 +281,6 @@ export function calculateCumulativeSegment(
     linesCount,
     pagesCount,
     displayText,
-    note: `مقرر التراكمي والتثبيت (${pagesCount} وجه متراكم نحو ${blockBoundary.blockName})`,
+    note: `مقرر التراكمي والتثبيت (${pagesCount} وجه متراكم نحو ${blockName})`,
   };
 }

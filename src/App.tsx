@@ -45,6 +45,8 @@ import {
   consumeFreshLoginForWelcomeCelebration,
   hasUserSeenWelcomeReturn,
   markWelcomeReturnSeenForUser,
+  hasUserSeenCurriculumTour,
+  markCurriculumTourSeenForUser,
 } from './components/WelcomeReturnCelebrationModal';
 
 export default function App() {
@@ -673,6 +675,7 @@ export default function App() {
   }, [auth.activeUser, teachers]);
 
   const isWelcomePreviewRef = React.useRef(false);
+  const [welcomeTourMode, setWelcomeTourMode] = useState<'full' | 'curriculum_only'>('full');
 
   useEffect(() => {
     if (
@@ -695,6 +698,7 @@ export default function App() {
       setSelectedStudentForDetails(null);
       nav.setCurrentView('dashboard');
       isWelcomePreviewRef.current = false;
+      setWelcomeTourMode('full');
       setIsWelcomeCelebrationOpen(true);
     }
   }, [
@@ -703,6 +707,40 @@ export default function App() {
     auth.isComplexActivated,
     auth.isInitialSyncDone,
     auth.showMasterDashboard,
+  ]);
+
+  // Launch standalone Curriculum Setup walkthrough once when entering curriculumSetup
+  // for returning users who already saw the main tour (or haven't seen the curriculum tour yet)
+  useEffect(() => {
+    if (
+      !activeUserKey ||
+      isWelcomeCelebrationOpen ||
+      nav.currentView !== 'curriculumSetup' ||
+      auth.showLanding ||
+      !auth.isComplexActivated ||
+      !auth.isInitialSyncDone ||
+      auth.showMasterDashboard ||
+      studentsToDisplay.length === 0
+    ) {
+      return;
+    }
+    if (
+      isWelcomeReturnCelebrationEnabled() &&
+      !hasUserSeenCurriculumTour(activeUserKey)
+    ) {
+      isWelcomePreviewRef.current = false;
+      setWelcomeTourMode('curriculum_only');
+      setIsWelcomeCelebrationOpen(true);
+    }
+  }, [
+    activeUserKey,
+    isWelcomeCelebrationOpen,
+    nav.currentView,
+    auth.showLanding,
+    auth.isComplexActivated,
+    auth.isInitialSyncDone,
+    auth.showMasterDashboard,
+    studentsToDisplay.length,
   ]);
 
   useEffect(() => {
@@ -729,6 +767,7 @@ export default function App() {
     setSelectedStudentForDetails(null);
     nav.setCurrentView('dashboard');
     isWelcomePreviewRef.current = true;
+    setWelcomeTourMode('full');
     setIsWelcomeCelebrationOpen(true);
   }, [nav]);
 
@@ -1291,6 +1330,7 @@ export default function App() {
 
       <WelcomeReturnCelebrationModal
         isOpen={isWelcomeCelebrationOpen}
+        mode={welcomeTourMode}
         userFullName={resolvedActiveUserFullName}
         siteName={auth.siteName}
         tourBridge={{
@@ -1306,9 +1346,18 @@ export default function App() {
           isTeacherRole: auth.activeUser?.role === 'teacher',
           liteMode: nav.liteMode,
         }}
+        onCurriculumWalkthroughReached={() => {
+          if (activeUserKey && !isWelcomePreviewRef.current) {
+            markCurriculumTourSeenForUser(activeUserKey);
+          }
+        }}
         onClose={() => {
           if (activeUserKey && !isWelcomePreviewRef.current) {
-            markWelcomeReturnSeenForUser(activeUserKey);
+            if (welcomeTourMode === 'curriculum_only') {
+              markCurriculumTourSeenForUser(activeUserKey);
+            } else {
+              markWelcomeReturnSeenForUser(activeUserKey);
+            }
           }
           isWelcomePreviewRef.current = false;
           setIsWelcomeCelebrationOpen(false);

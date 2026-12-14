@@ -135,6 +135,14 @@ export function linesToPages(lines: number): number {
 }
 
 /**
+ * Converts Mushaf pages (including fractional pages like 0.25, 0.5, 1.5, 5) to lines (15 lines = 1 page).
+ */
+export function pagesToLines(pages: number): number {
+  if (!Number.isFinite(pages) || pages <= 0) return LINES_PER_PAGE;
+  return Math.max(1, Math.round(pages * LINES_PER_PAGE));
+}
+
+/**
  * Returns the next contiguous Ayah in the Quran according to direction:
  * 'forward' = تصاعدي: من الفاتحة إلى الناس (سورة 1 إلى 114)
  * 'backward' = تنازلي: من الناس إلى الفاتحة (سورة 114 إلى 1)
@@ -189,6 +197,18 @@ export function formatQuranSegmentText(
   return `من ${surah1} (${fromAyah}) إلى ${surah2} (${toAyah})`;
 }
 
+const FULL_SURAH_LINES_CACHE = new Map<number, number>();
+
+function getFullSurahLinesCached(surahNumber: number): number {
+  const cached = FULL_SURAH_LINES_CACHE.get(surahNumber);
+  if (cached !== undefined) return cached;
+  const meta = getSurahByNumber(surahNumber);
+  if (!meta) return 0;
+  const lines = calculateLinesBetween(surahNumber, 1, surahNumber, meta.numberOfAyahs);
+  FULL_SURAH_LINES_CACHE.set(surahNumber, lines);
+  return lines;
+}
+
 /**
  * Calculates continuous recited lines between two points taking into account progression direction.
  */
@@ -213,16 +233,16 @@ export function calculateSegmentLines(
   // Student recited startSurah from startAyah to end of startSurah,
   // then intermediate surahs in full, then currSurah from 1 to currAyah.
   const startMeta = getSurahByNumber(startSurah);
-  const linesInStart = startMeta
-    ? calculateLinesBetween(startSurah, startAyah, startSurah, startMeta.numberOfAyahs)
-    : 15;
+  const linesInStart =
+    startAyah <= 1
+      ? getFullSurahLinesCached(startSurah)
+      : startMeta
+        ? calculateLinesBetween(startSurah, startAyah, startSurah, startMeta.numberOfAyahs)
+        : 15;
 
   let intermediateLines = 0;
   for (let s = startSurah - 1; s > currSurah; s--) {
-    const sMeta = getSurahByNumber(s);
-    if (sMeta) {
-      intermediateLines += calculateLinesBetween(s, 1, s, sMeta.numberOfAyahs);
-    }
+    intermediateLines += getFullSurahLinesCached(s);
   }
 
   const linesInCurr = calculateLinesBetween(currSurah, 1, currSurah, currAyah);

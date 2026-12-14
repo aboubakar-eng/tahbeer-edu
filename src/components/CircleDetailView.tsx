@@ -17,6 +17,7 @@ import {
   AcademicCycle, HolidayEntry,
 } from "../types";
 import { ACADEMIC_MONTHS } from "../core/engines/calendar";
+import { hasConfiguredSmartPlan } from "../core/engines/quran";
 import { apiFetch } from "../utils/api";
 import { StudentTrackingTable, AttendanceView } from "./AttendanceView";
 import { StudentSchedulesView } from "./StudentSchedulesView";
@@ -50,6 +51,7 @@ export function CircleDetailView({
   activeCycle,
   holidays,
   isReadOnlyArchive = false,
+  onOpenCurriculumSetup,
 }: {
   circle: Circle;
   teacher: Teacher | null;
@@ -77,6 +79,7 @@ export function CircleDetailView({
     student: Student,
     actionType?: "details" | "tracking",
   ) => void;
+  onOpenCurriculumSetup?: (student: Student) => void;
   updateStudent: (student: Student) => void;
   onSendSchedulesShortcut: (
     tab:
@@ -431,16 +434,23 @@ export function CircleDetailView({
                 </p>
               </div>
             ) : (
-              filteredStudents.map((student) => (
+              filteredStudents.map((student) => {
+                const isUnconfiguredInTracking =
+                  activeTab === "tracking" && !hasConfiguredSmartPlan(student);
+                return (
                 <div
                   key={`students-management-${student.id}`}
                   className="relative overflow-hidden rounded-xl border border-slate-200/80 bg-white p-3.5 shadow-2xs hover:shadow-xs active:scale-[0.99] transition-all cursor-pointer hover:border-indigo-300"
-                  onClick={() =>
-                    onStudentClick(
-                      student,
-                      activeTab === "tracking" ? "tracking" : "details",
-                    )
-                  }
+                  onClick={() => {
+                    if (isUnconfiguredInTracking && onOpenCurriculumSetup) {
+                      onOpenCurriculumSetup(student);
+                    } else {
+                      onStudentClick(
+                        student,
+                        activeTab === "tracking" ? "tracking" : "details",
+                      );
+                    }
+                  }}
                 >
                     <div className="flex items-start justify-between mb-2.5">
                       <div className="flex items-center gap-2.5">
@@ -481,8 +491,27 @@ export function CircleDetailView({
                         </p>
                       </div>
                     </div>
+
+                    {isUnconfiguredInTracking && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (onOpenCurriculumSetup) {
+                            onOpenCurriculumSetup(student);
+                          } else {
+                            onStudentClick(student, "tracking");
+                          }
+                        }}
+                        className="mt-2.5 w-full flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300/90 text-[11px] font-black transition-colors cursor-pointer"
+                      >
+                        <BookOpen size={12} className="text-amber-700 shrink-0" />
+                        <span>لا يوجد مقرر • انقر لإنشاء مقرر</span>
+                      </button>
+                    )}
                   </div>
-                ))
+                );
+              })
               )}
           </div>
         </div>

@@ -10,6 +10,7 @@ export {
   getAyahCoordinate,
   calculateLinesBetween,
   linesToPages,
+  pagesToLines,
   getNextAyah,
   formatQuranSegmentText,
   calculateSegmentLines,
@@ -28,6 +29,9 @@ export {
   resolveWeeklyConsolidatedOldReviewBlock,
   resolveNextMemorizationStart,
   deriveLastReachedFromPlan,
+  hasConfiguredSmartPlan,
+  resolveStudentSmartPlan,
+  clampDirectMemorizationStart,
 } from './planProgression';
 
 export type { StudentWeeklyTargetResult } from './weeklyTargets';

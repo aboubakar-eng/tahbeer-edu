@@ -5,18 +5,16 @@ import { Student, StudentModalProps, TrackTier, StudentSmartPlan } from '../type
 import { FormField } from './FormField';
 import { useCircleSettings } from '../context/CircleSettingsContext';
 import { StudentSmartSetup } from './StudentSmartSetup';
-import { createDefaultSmartPlan } from "../core/engines/quran";
+import { hasConfiguredSmartPlan, resolveStudentSmartPlan } from "../core/engines/quran";
+import { UnconfiguredCurriculumCard } from "../features/students/components/UnconfiguredCurriculumCard";
 
 export const StudentModal: React.FC<StudentModalProps> = ({ student, circles = [], onClose, onSave }) => {
   const { settings: circleSettings } = useCircleSettings();
 
   const [activeTab, setActiveTab] = useState<'profile' | 'curriculum'>('profile');
-
-  const defaultSmartPlan: StudentSmartPlan = {
-    ...createDefaultSmartPlan(circleSettings, 78, 1, 'backward'),
-    assignedTrack: 'none',
-    assignedTrackName: undefined,
-  };
+  const [isCreatingCurriculum, setIsCreatingCurriculum] = useState<boolean>(() =>
+    Boolean(student && hasConfiguredSmartPlan(student))
+  );
 
   const todayIso = new Date().toISOString().split('T')[0];
 
@@ -37,11 +35,11 @@ export const StudentModal: React.FC<StudentModalProps> = ({ student, circles = [
       joinCircleDate: todayIso,
       receiveMessages: student?.receiveMessages ?? true,
       guardianReceiveMessages: student?.guardianReceiveMessages ?? true,
-      smartPlan: defaultSmartPlan,
+      smartPlan: undefined,
     },
   );
 
-  const smartPlan: StudentSmartPlan = formData.smartPlan || defaultSmartPlan;
+  const smartPlan: StudentSmartPlan = formData.smartPlan || resolveStudentSmartPlan(null, circleSettings);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -423,14 +421,33 @@ export const StudentModal: React.FC<StudentModalProps> = ({ student, circles = [
                 </div>
               </div>
             </div>
+          ) : !isCreatingCurriculum ? (
+            <UnconfiguredCurriculumCard
+              studentName={formData.fullName?.trim() || 'الطالب الجديد'}
+              onCreate={() => {
+                setIsCreatingCurriculum(true);
+                setFormData((prev) => ({
+                  ...prev,
+                  smartPlan: {
+                    ...resolveStudentSmartPlan(null, circleSettings),
+                    isConfigured: true,
+                  },
+                }));
+              }}
+            />
           ) : (
             <StudentSmartSetup
+              key={student?.id || 'new-student'}
+              studentId={student?.id || 'new-student'}
               plan={smartPlan}
               onChange={(updatedPlan) =>
-                setFormData({
-                  ...formData,
-                  smartPlan: updatedPlan,
-                })
+                setFormData((prev) => ({
+                  ...prev,
+                  smartPlan: {
+                    ...updatedPlan,
+                    isConfigured: true,
+                  },
+                }))
               }
               circleId={formData.circleId}
               studentName={formData.fullName}

@@ -171,11 +171,19 @@ export function advanceStudentPlan(
   let pendingBuffer = currentPlan.pendingBufferPages || 0;
   const mastered = new Set<string>(currentPlan.masteredReviewBlocks || []);
 
-  const cycleStartSurah = currentPlan.cumulativeStartSurah || completedSegment.fromSurah;
-  const cycleStartAyah = currentPlan.cumulativeStartAyah || completedSegment.fromAyah;
+  const cycleStartSurah =
+    options?.completedCumulativeSegment?.fromSurah ||
+    currentPlan.cumulativeStartSurah ||
+    completedSegment.fromSurah;
+  const cycleStartAyah =
+    options?.completedCumulativeSegment?.fromAyah ||
+    currentPlan.cumulativeStartAyah ||
+    completedSegment.fromAyah;
 
   let nextCumulativeStartSurah = cycleStartSurah;
   let nextCumulativeStartAyah = cycleStartAyah;
+  let nextCumulativeAnchorSurah = currentPlan.cumulativeAnchorSurah;
+  let nextCumulativeAnchorAyah = currentPlan.cumulativeAnchorAyah;
   let nextCumulativeEndSurah = currentPlan.cumulativeEndSurah;
   let nextCumulativeEndAyah = currentPlan.cumulativeEndAyah;
   let nextCumulativeCurrentEndSurah = currentPlan.cumulativeCurrentEndSurah;
@@ -342,6 +350,8 @@ export function advanceStudentPlan(
     const nextCycleStart = getNextAyah(blockBoundary.endSurah, blockBoundary.endAyah, gapDir);
     nextCumulativeStartSurah = nextCycleStart.surah;
     nextCumulativeStartAyah = nextCycleStart.ayah;
+    nextCumulativeAnchorSurah = nextCycleStart.surah;
+    nextCumulativeAnchorAyah = nextCycleStart.ayah;
     nextCumulativeCurrentEndSurah = undefined;
     nextCumulativeCurrentEndAyah = undefined;
     accumulatedPages = 0;
@@ -350,8 +360,12 @@ export function advanceStudentPlan(
     const nextSurahName = getSurahByNumber(nextCycleStart.surah)?.name || '';
     consolidationMessage = `🎉 اكتملت كتلة ${blockBoundary.blockName} بنجاح (${closedPagesCount} أوجه)! تم ضمها للمراجعة وبدء الدورة التراكمية التالية من سورة ${nextSurahName}.`;
   } else {
-    // Block is NOT yet finished -> advance the cumulative endpoint by 1 daily quota for tomorrow!
-    const nextEndChunk = calculateTargetSegment(todayRecitedEndS, todayRecitedEndA, dailyLines, gapDir);
+    // Block is NOT yet finished -> tomorrow's new daily portion starts at the very next ayah after today's end
+    const tomorrowStart = getNextAyah(todayRecitedEndS, todayRecitedEndA, gapDir);
+    nextCumulativeAnchorSurah = tomorrowStart.surah;
+    nextCumulativeAnchorAyah = tomorrowStart.ayah;
+
+    const nextEndChunk = calculateTargetSegment(tomorrowStart.surah, tomorrowStart.ayah, dailyLines, gapDir);
     
     // Ensure tomorrow's endpoint does not overshoot block boundary
     let tomorrowEndS = nextEndChunk.toSurah;
@@ -426,6 +440,8 @@ export function advanceStudentPlan(
     cumulativeMode: currentCumulativeMode,
     cumulativeStartSurah: nextCumulativeStartSurah,
     cumulativeStartAyah: nextCumulativeStartAyah,
+    cumulativeAnchorSurah: nextCumulativeAnchorSurah,
+    cumulativeAnchorAyah: nextCumulativeAnchorAyah,
     cumulativeEndSurah: nextCumulativeEndSurah,
     cumulativeEndAyah: nextCumulativeEndAyah,
     cumulativeCurrentEndSurah: nextCumulativeCurrentEndSurah,
@@ -763,3 +779,68 @@ export function deriveLastReachedFromPlan(
   };
 }
 
+/**
+ * يحدد ما إذا كان لدى الطالب مقرر مخصص ومُعدّ فعلياً.
+ * يحافظ على التوافق الكامل مع الطلاب القدامى الذين يملكون `smartPlan` محفوظاً بدون حقل `isConfigured`.
+ */
+export function hasConfiguredSmartPlan(
+  student?: { smartPlan?: StudentSmartPlan } | null
+): boolean {
+  if (!student?.smartPlan) return false;
+  if (student.smartPlan.isConfigured === false) return false;
+  return true;
+}
+
+/**
+ * المصدر الموحد لقراءة خطة الطالب مع استنساخ نظيف وتطبيع اتجاه المراجعة،
+ * أو توليد خطة تأسيسية جاهزة للتعديل عند إنشاء مقرر جديد لطالب بلا مقرر.
+ */
+export function resolveStudentSmartPlan(
+  student?: { smartPlan?: StudentSmartPlan } | null,
+  circleSettings?: CircleTrackingSettings
+): StudentSmartPlan {
+  if (student?.smartPlan) {
+    const sp = student.smartPlan;
+    const isBackward =
+      sp.memorizationDirection === 'backward' ||
+      sp.cumulativeDirection === 'backward' ||
+      (sp.cumulativeStartSurah !== undefined && sp.cumulativeStartSurah > 1);
+    return {
+      ...sp,
+      reviewDirection: sp.reviewDirection || (isBackward ? 'backward' : 'forward'),
+    };
+  }
+
+  return {
+    ...createDefaultSmartPlan(circleSettings, 78, 1, 'backward'),
+    assignedTrack: 'none',
+    enableMemorization: true,
+    enableCumulative: true,
+    enableReview: true,
+    targetUnit: 'pages',
+    targetPagesDisplay: linesToPages(circleSettings?.defaultLinesPerDay || 15),
+    isConfigured: false,
+  };
+}
+
+/**
+ * يضبط السورة وآية البداية المباشرة للمقرر ضمن النطاق الصحيح للسورة (من 1 إلى عدد آياتها)
+ * بدون أي إزاحة (+1 / -1) ليعرض في المتابعة بدءاً من نفس الآية المدخلة.
+ */
+export function clampDirectMemorizationStart(
+  surahNumber: number,
+  ayahNumber: number
+): { currentSurah: number; currentAyah: number; maxAyahs: number } {
+  const safeSurah = Math.min(114, Math.max(1, Math.floor(surahNumber || 78)));
+  const surahMeta = getSurahByNumber(safeSurah);
+  const maxAyahs = surahMeta?.numberOfAyahs || 40;
+  const safeAyah = Math.min(
+    maxAyahs,
+    Math.max(1, Number.isFinite(ayahNumber) ? Math.floor(ayahNumber) : 1)
+  );
+  return {
+    currentSurah: safeSurah,
+    currentAyah: safeAyah,
+    maxAyahs,
+  };
+}

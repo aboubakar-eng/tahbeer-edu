@@ -200,6 +200,8 @@ export interface CircleTracksConfig {
 }
 
 export interface StudentSmartPlan {
+  // هل تم تخصيص وحفظ مقرر للطالب فعلياً (false يعني لم يُعدّ بعد، بينما غيابها في السجلات القديمة يعني مقرر قائم)
+  isConfigured?: boolean;
   // المسار المحدد للطالب (موروث من الحلقة أو مخصص)
   assignedTrack?: TrackTier; // 'advanced' | 'general' | 'support' | 'custom' or any custom circle track id
   assignedTrackName?: string; // اسم المسار المختار للعرض السريع
@@ -220,6 +222,8 @@ export interface StudentSmartPlan {
   cumulativeDirection?: 'forward' | 'backward'; // اتجاه السير التراكمي
   cumulativeStartSurah?: number; // بداية الدورة التراكمية الحالية (مثلاً الناس 1 أو الطارق 1)
   cumulativeStartAyah?: number;
+  cumulativeAnchorSurah?: number; // السورة التي يبدأ منها مقدار التراكمي اليومي القادم (نفس فكرة الحفظ)
+  cumulativeAnchorAyah?: number; // الآية التي يبدأ منها مقدار التراكمي اليومي القادم (يحسب منها المحرك النهاية حسب المقدار)
   cumulativeEndSurah?: number; // نهاية نطاق الفجوة المستهدف
   cumulativeEndAyah?: number;
   cumulativeCurrentEndSurah?: number; // نهاية مقرر التراكمي لليوم الحالي داخل الدورة التراكمية

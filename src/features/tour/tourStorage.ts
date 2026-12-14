@@ -1,4 +1,4 @@
-import { TOUR_RELEASE_VERSION } from './tourConfig';
+import { CURRICULUM_TOUR_VERSION, TOUR_RELEASE_VERSION } from './tourConfig';
 
 const STORAGE_ENABLED_KEY = 'sms_welcome_return_enabled';
 const STORAGE_COHORT_KEY = 'sms_welcome_return_cohort_v';
@@ -107,4 +107,28 @@ export function markWelcomeReturnSeenForUser(
 ): void {
   if (typeof window === 'undefined' || !userKey) return;
   localStorage.setItem(buildWelcomeSeenStorageKey(userKey, releaseVersion), 'true');
+}
+
+export function buildCurriculumTourSeenStorageKey(
+  userKey: string,
+  curriculumVersion: string = CURRICULUM_TOUR_VERSION,
+): string {
+  const cohort = getWelcomeReturnCohortVersion();
+  return `sms_curriculum_tour_seen_v${curriculumVersion}_c${cohort}_${userKey}`;
+}
+
+export function hasUserSeenCurriculumTour(
+  userKey: string,
+  curriculumVersion: string = CURRICULUM_TOUR_VERSION,
+): boolean {
+  if (typeof window === 'undefined' || !userKey) return false;
+  return localStorage.getItem(buildCurriculumTourSeenStorageKey(userKey, curriculumVersion)) === 'true';
+}
+
+export function markCurriculumTourSeenForUser(
+  userKey: string,
+  curriculumVersion: string = CURRICULUM_TOUR_VERSION,
+): void {
+  if (typeof window === 'undefined' || !userKey) return;
+  localStorage.setItem(buildCurriculumTourSeenStorageKey(userKey, curriculumVersion), 'true');
 }

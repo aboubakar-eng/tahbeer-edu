@@ -17,6 +17,7 @@ export interface SmartTrackingSessionProps {
   activeCycle?: AcademicCycle | null;
   holidays?: HolidayEntry[];
   isReadOnlyArchive?: boolean;
+  onOpenCurriculumSetup?: (student: Student) => void;
 }
 
 export type AttendanceSessionStatus = 'present' | 'late' | 'absent' | 'excused';

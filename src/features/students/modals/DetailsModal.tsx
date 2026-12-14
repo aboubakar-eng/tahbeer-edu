@@ -14,6 +14,8 @@ import { StudentTrackingTable } from "../../../components/AttendanceView";
 import { downloadStudentAttendanceCsv, exportDomElementToPdf } from "../../reports";
 import { ConfirmDialog } from "../../shared/modals/ConfirmDialog";
 import { StudentSiblingsSection } from "../components/SiblingManagement";
+import { UnconfiguredCurriculumCard } from "../components/UnconfiguredCurriculumCard";
+import { hasConfiguredSmartPlan, resolveStudentSmartPlan } from "../../../core/engines/quran";
 
 export function DetailsModal({
   students,
@@ -67,47 +69,23 @@ export function DetailsModal({
   const [isExportingPDF, setIsExportingPDF] = useState(false);
   const [editingRecordId, setEditingRecordId] = useState<string | null>(null);
 
-  // Smart Plan State for Student
-  const [currentStudentPlan, setCurrentStudentPlan] = useState<StudentSmartPlan>(() => {
-    if (student.smartPlan) {
-      const isBackward =
-        student.smartPlan.memorizationDirection === 'backward' ||
-        student.smartPlan.cumulativeDirection === 'backward' ||
-        (student.smartPlan.cumulativeStartSurah !== undefined && student.smartPlan.cumulativeStartSurah > 1);
-      return {
-        ...student.smartPlan,
-        reviewDirection: student.smartPlan.reviewDirection || (isBackward ? 'backward' : 'forward'),
-      };
-    }
-    return {
-      assignedTrack: 'general',
-      currentSurah: 78,
-      currentAyah: 1,
-      targetLinesPerDay: 15,
-      cumulativeMode: 'accumulative',
-      cumulativeStartSurah: 114,
-      cumulativeStartAyah: 1,
-      cumulativePagesAccumulated: 0,
-      cumulativeCapPages: 10,
-      reviewTrack: 'half_juz',
-      reviewDirection: 'backward',
-      memorizationDirection: 'backward',
-      cumulativeDirection: 'backward',
-    };
-  });
+  // Student-scoped Smart Plan State
+  const [planDraftState, setPlanDraftState] = useState<{
+    studentId: string;
+    plan: StudentSmartPlan;
+  } | null>(null);
+  const [creatingPlanForStudentId, setCreatingPlanForStudentId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (student.smartPlan) {
-      const isBackward =
-        student.smartPlan.memorizationDirection === 'backward' ||
-        student.smartPlan.cumulativeDirection === 'backward' ||
-        (student.smartPlan.cumulativeStartSurah !== undefined && student.smartPlan.cumulativeStartSurah > 1);
-      setCurrentStudentPlan({
-        ...student.smartPlan,
-        reviewDirection: student.smartPlan.reviewDirection || (isBackward ? 'backward' : 'forward'),
-      });
-    }
-  }, [student]);
+    setPlanDraftState(null);
+    setCreatingPlanForStudentId(null);
+  }, [student.id, student.smartPlan]);
+
+  const isStudentPlanConfigured = hasConfiguredSmartPlan(student);
+  const effectiveStudentPlan: StudentSmartPlan =
+    planDraftState && planDraftState.studentId === student.id
+      ? planDraftState.plan
+      : resolveStudentSmartPlan(student);
 
   // Notes State
   const [isCreatingNote, setIsCreatingNote] = useState(false);
@@ -889,28 +867,51 @@ export function DetailsModal({
 
           {activeTab === "curriculum" && (
             <div className="space-y-4">
-              <StudentSmartSetup
-                plan={currentStudentPlan}
-                hideSaveButton={isReadOnly}
-                onChange={(updatedPlan) => {
-                  setCurrentStudentPlan(updatedPlan);
-                }}
-                circleId={student.circleId}
-                studentName={student.fullName}
-                onSave={(planToSave) => {
-                  if (isReadOnly) return;
-                  const finalPlan = planToSave || currentStudentPlan;
-                  setCurrentStudentPlan(finalPlan);
-                  if (onUpdateStudent) {
-                    onUpdateStudent({
-                      ...student,
-                      smartPlan: finalPlan,
+              {!isStudentPlanConfigured && creatingPlanForStudentId !== student.id ? (
+                <UnconfiguredCurriculumCard
+                  studentName={student.fullName}
+                  isReadOnly={isReadOnly}
+                  onCreate={() => {
+                    if (isReadOnly) return;
+                    setCreatingPlanForStudentId(student.id);
+                    setPlanDraftState({
+                      studentId: student.id,
+                      plan: resolveStudentSmartPlan(student),
                     });
-                    setIsSavedToast(true);
-                    setTimeout(() => setIsSavedToast(false), 3000);
-                  }
-                }}
-              />
+                  }}
+                />
+              ) : (
+                <StudentSmartSetup
+                  key={student.id}
+                  studentId={student.id}
+                  plan={effectiveStudentPlan}
+                  initialDirty={!isStudentPlanConfigured}
+                  hideSaveButton={isReadOnly}
+                  onChange={(updatedPlan) => {
+                    if (isReadOnly) return;
+                    setPlanDraftState({ studentId: student.id, plan: updatedPlan });
+                  }}
+                  circleId={student.circleId}
+                  studentName={student.fullName}
+                  onSave={(planToSave) => {
+                    if (isReadOnly) return;
+                    const finalPlan: StudentSmartPlan = {
+                      ...(planToSave || effectiveStudentPlan),
+                      isConfigured: true,
+                    };
+                    setPlanDraftState(null);
+                    setCreatingPlanForStudentId(null);
+                    if (onUpdateStudent) {
+                      onUpdateStudent({
+                        ...student,
+                        smartPlan: finalPlan,
+                      });
+                      setIsSavedToast(true);
+                      setTimeout(() => setIsSavedToast(false), 3000);
+                    }
+                  }}
+                />
+              )}
             </div>
           )}
 

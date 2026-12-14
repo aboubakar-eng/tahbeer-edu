@@ -40,21 +40,21 @@ import {
 import { QURAN_SURAHS, getSurahByNumber } from '../data/quranMetadata';
 import {
   getQuranBlocksByTrack,
-  getBlockById,
-  getBlocksCoveredByRange,
   resolveCumulativeReviewStatus,
 } from '../data/quranBlocks';
 import {
-  calculateLinesBetween,
   linesToPages,
-  resolveNextMemorizationStart,
-  deriveLastReachedFromPlan,
+  pagesToLines,
+  calculateTargetSegment,
+  calculateCumulativeSegment,
+  clampDirectMemorizationStart,
 } from "../core/engines/quran";
 import { useCircleSettings } from '../context/CircleSettingsContext';
 
 interface StudentSmartSetupProps {
   plan: StudentSmartPlan;
   onChange: (updatedPlan: StudentSmartPlan) => void;
+  studentId?: string;
   circleId?: string;
   studentName?: string;
   onSave?: (planToSave?: StudentSmartPlan) => void;
@@ -63,6 +63,7 @@ interface StudentSmartSetupProps {
   onDirtyChange?: (isDirty: boolean) => void;
   onDiscard?: () => void;
   showDiscardButton?: boolean;
+  initialDirty?: boolean;
   unsavedAlertTrigger?: number;
   unsavedAlertMessage?: string;
 }
@@ -145,6 +146,7 @@ const TrackToggleSwitch: React.FC<TrackToggleSwitchProps> = ({
 export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
   plan,
   onChange,
+  studentId,
   circleId,
   studentName,
   onSave,
@@ -153,6 +155,7 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
   onDirtyChange,
   onDiscard,
   showDiscardButton = false,
+  initialDirty = false,
   unsavedAlertTrigger = 0,
   unsavedAlertMessage = 'احفظ التغييرات أولاً قبل المغادرة',
 }) => {
@@ -181,9 +184,10 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
 
   // Gap Daily Pages state
   const [gapPagesInput, setGapPagesInput] = useState<number>(() => {
-    if (plan.cumulativeGapDailyPagesDisplay !== undefined) return plan.cumulativeGapDailyPagesDisplay;
-    const lines = plan.cumulativeGapDailyLines || 15;
-    return Number((lines / 15).toFixed(2));
+    if (plan.cumulativeGapDailyPagesDisplay !== undefined && plan.cumulativeGapDailyPagesDisplay > 0) {
+      return plan.cumulativeGapDailyPagesDisplay;
+    }
+    return linesToPages(plan.cumulativeGapDailyLines || 15);
   });
 
   // Unit toggle state: 'pages' | 'lines'
@@ -214,6 +218,13 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
       if (key !== 'review' || !willOpen) {
         setShowAdvancedReviewBlocks(false);
       }
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('sms-tour-curriculum-section-toggled', {
+            detail: { section: key, open: willOpen },
+          })
+        );
+      }
       return {
         track: false,
         memorization: false,
@@ -223,6 +234,25 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
       };
     });
   };
+
+  // Allow the interactive Curriculum Tour to open or collapse a specific accordion section cleanly
+  useEffect(() => {
+    const handleTourSectionControl = (evt: Event) => {
+      const detail = (evt as CustomEvent<{ section: 'track' | 'memorization' | 'cumulative' | 'review' | null }>).detail;
+      const target = detail?.section ?? null;
+      if (target !== 'review') {
+        setShowAdvancedReviewBlocks(false);
+      }
+      setOpenSections({
+        track: target === 'track',
+        memorization: target === 'memorization',
+        cumulative: target === 'cumulative',
+        review: target === 'review',
+      });
+    };
+    window.addEventListener('sms-tour-curriculum-section', handleTourSectionControl);
+    return () => window.removeEventListener('sms-tour-curriculum-section', handleTourSectionControl);
+  }, []);
 
   const expandAll = () => {
     setOpenSections({ track: true, memorization: true, cumulative: true, review: true });
@@ -236,9 +266,12 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
   // State for temporary save animation and toast notification
   const [isSavedRecently, setIsSavedRecently] = useState(false);
   // Track if user has made any unsaved modifications
-  const [hasUserModified, setHasUserModified] = useState(false);
+  const [hasUserModified, setHasUserModified] = useState<boolean>(initialDirty);
   // Red shake alert state triggered when user attempts to leave/switch with unsaved edits
   const [isAlertShaking, setIsAlertShaking] = useState(false);
+  // Track last plan emitted by this component to distinguish external updates (student switch, discard, Smart Tracking sync)
+  const lastEmittedPlanRef = useRef<StudentSmartPlan | null>(null);
+  const lastStudentIdRef = useRef<string | undefined>(studentId);
 
   const prefersReducedMotion =
     typeof window !== 'undefined' &&
@@ -277,64 +310,172 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
 
   // Pages state for the UI
   const [pagesInput, setPagesInput] = useState<number>(() => {
-    if (plan.targetPagesDisplay !== undefined) return plan.targetPagesDisplay;
-    const lines = plan.targetLinesPerDay || 15;
-    return Number((lines / 15).toFixed(2));
+    if (plan.targetPagesDisplay !== undefined && plan.targetPagesDisplay > 0) {
+      return plan.targetPagesDisplay;
+    }
+    return linesToPages(plan.targetLinesPerDay || 15);
   });
 
-  // Last reached surah & ayah state (entering ayah N means student finished up to N -> tracking starts at N+1)
-  const initialLastReached = deriveLastReachedFromPlan(plan.currentSurah || 78, plan.currentAyah || 1);
-  const [reachedSurah, setReachedSurah] = useState<number>(() => initialLastReached.reachedSurah);
-
-  // Draft string states so mobile users can delete digits freely without snapping while typing
+  // Draft string states so users can delete digits freely without snapping while typing
   const [currentAyahDraft, setCurrentAyahDraft] = useState<string>(() =>
-    String(initialLastReached.reachedAyah)
+    String(plan.currentAyah || 1)
   );
   const [pagesDraft, setPagesDraft] = useState<string>(() =>
     String(
-      plan.targetPagesDisplay !== undefined
+      plan.targetPagesDisplay !== undefined && plan.targetPagesDisplay > 0
         ? plan.targetPagesDisplay
-        : Number(((plan.targetLinesPerDay || 15) / 15).toFixed(2))
+        : linesToPages(plan.targetLinesPerDay || 15)
     )
   );
   const [linesDraft, setLinesDraft] = useState<string>(() =>
     String(plan.targetLinesPerDay || 15)
   );
-  const [cumStartAyahDraft, setCumStartAyahDraft] = useState<string>(() =>
-    String(plan.cumulativeStartAyah || 1)
+  const defaultCumAnchorSurah =
+    plan.cumulativeAnchorSurah ||
+    plan.cumulativeCurrentEndSurah ||
+    plan.cumulativeStartSurah ||
+    ((plan.cumulativeDirection || plan.memorizationDirection) === 'forward' ? 1 : 114);
+  const [cumAnchorSurah, setCumAnchorSurah] = useState<number>(() => defaultCumAnchorSurah);
+  const [cumAnchorAyahDraft, setCumAnchorAyahDraft] = useState<string>(() =>
+    String(
+      plan.cumulativeAnchorAyah ||
+        (plan.cumulativeCurrentEndSurah
+          ? plan.cumulativeCurrentEndAyah || 1
+          : plan.cumulativeStartAyah || 1)
+    )
   );
-  const [cumEndAyahDraft, setCumEndAyahDraft] = useState<string>(() =>
-    String(plan.cumulativeTargetEndAyah || plan.cumulativeEndAyah || 40)
-  );
+  const hasModifiedCumulativeRef = useRef<boolean>(false);
   const [gapPagesDraft, setGapPagesDraft] = useState<string>(() =>
     String(
-      plan.cumulativeGapDailyPagesDisplay !== undefined
+      plan.cumulativeGapDailyPagesDisplay !== undefined && plan.cumulativeGapDailyPagesDisplay > 0
         ? plan.cumulativeGapDailyPagesDisplay
-        : Number(((plan.cumulativeGapDailyLines || 15) / 15).toFixed(2))
+        : linesToPages(plan.cumulativeGapDailyLines || 15)
     )
   );
   const [gapLinesDraft, setGapLinesDraft] = useState<string>(() =>
     String(plan.cumulativeGapDailyLines || 15)
   );
 
-  // Selected current surah meta (next starting point in tracking)
+  // Sync local draft states whenever studentId changes or plan is updated externally (e.g. Smart Tracking advance or Discard)
+  useEffect(() => {
+    const studentChanged = lastStudentIdRef.current !== studentId;
+    if (!studentChanged && plan === lastEmittedPlanRef.current) {
+      return;
+    }
+    lastStudentIdRef.current = studentId;
+
+    const memLines = Math.max(1, plan.targetLinesPerDay || 15);
+    const memPages =
+      plan.targetPagesDisplay !== undefined && plan.targetPagesDisplay > 0
+        ? plan.targetPagesDisplay
+        : linesToPages(memLines);
+    const nextUnit: 'pages' | 'lines' =
+      plan.targetUnit || (memLines % 15 === 0 || memLines === 8 ? 'pages' : 'lines');
+
+    const gLines = Math.max(1, plan.cumulativeGapDailyLines || 15);
+    const gPages =
+      plan.cumulativeGapDailyPagesDisplay !== undefined && plan.cumulativeGapDailyPagesDisplay > 0
+        ? plan.cumulativeGapDailyPagesDisplay
+        : linesToPages(gLines);
+    const nextGapUnit: 'pages' | 'lines' =
+      plan.cumulativeGapDailyUnit || (gLines % 15 === 0 || gLines === 8 ? 'pages' : 'lines');
+
+    const nextCumDir = plan.cumulativeDirection || plan.memorizationDirection || 'backward';
+    const nextCumAnchorSurah =
+      plan.cumulativeAnchorSurah ||
+      plan.cumulativeCurrentEndSurah ||
+      plan.cumulativeStartSurah ||
+      (nextCumDir === 'forward' ? 1 : 114);
+    const nextCumAnchorAyah =
+      plan.cumulativeAnchorAyah ||
+      (plan.cumulativeCurrentEndSurah
+        ? plan.cumulativeCurrentEndAyah || 1
+        : plan.cumulativeStartAyah || 1);
+
+    setCurrentAyahDraft(String(plan.currentAyah || 1));
+    setUnit(nextUnit);
+    setPagesInput(memPages);
+    setPagesDraft(String(memPages));
+    setLinesDraft(String(memLines));
+    setGapUnit(nextGapUnit);
+    setGapPagesInput(gPages);
+    setGapPagesDraft(String(gPages));
+    setGapLinesDraft(String(gLines));
+    setCumAnchorSurah(nextCumAnchorSurah);
+    setCumAnchorAyahDraft(String(nextCumAnchorAyah));
+    hasModifiedCumulativeRef.current = false;
+
+    if (studentChanged) {
+      setHasUserModified(Boolean(initialDirty));
+      setIsSavedRecently(false);
+    }
+  }, [plan, studentId, initialDirty]);
+
+  // Selected current surah meta (direct starting point in tracking)
   const currentSurahMeta = useMemo(() => {
     return getSurahByNumber(plan.currentSurah || 78) || QURAN_SURAHS[77];
   }, [plan.currentSurah]);
 
-  // Surah meta for the surah currently selected in the "last reached" picker
-  const reachedSurahMeta = useMemo(() => {
-    return getSurahByNumber(reachedSurah || 78) || QURAN_SURAHS[77];
-  }, [reachedSurah]);
+  // Live preview of today's memorization target segment calculated directly from the unified engine
+  const memorizationPreview = useMemo(() => {
+    return calculateTargetSegment(
+      plan.currentSurah || 78,
+      plan.currentAyah || 1,
+      Math.max(1, plan.targetLinesPerDay || 15),
+      plan.memorizationDirection || 'forward'
+    );
+  }, [plan.currentSurah, plan.currentAyah, plan.targetLinesPerDay, plan.memorizationDirection]);
 
-  // Cumulative weak gap surahs meta
-  const gapStartSurahMeta = useMemo(() => {
-    return getSurahByNumber(plan.cumulativeStartSurah || 78) || QURAN_SURAHS[77];
-  }, [plan.cumulativeStartSurah]);
+  // Cumulative anchor surah meta (selected by teacher to determine Hizb start + daily end)
+  const cumAnchorSurahMeta = useMemo(() => {
+    return getSurahByNumber(cumAnchorSurah || 78) || QURAN_SURAHS[77];
+  }, [cumAnchorSurah]);
 
-  const gapEndSurahMeta = useMemo(() => {
-    return getSurahByNumber(plan.cumulativeEndSurah || plan.currentSurah || 78) || QURAN_SURAHS[77];
-  }, [plan.cumulativeEndSurah, plan.currentSurah]);
+  // Live preview of today's cumulative segment calculated directly from the unified new engine
+  const cumulativePreview = useMemo(() => {
+    return calculateCumulativeSegment(plan, memorizationPreview);
+  }, [plan, memorizationPreview]);
+
+  // Delegates directly to the unified engine (single source of truth for Hizb start + daily end)
+  const buildCumulativePatchFromHizb = (
+    anchorSurah: number,
+    anchorAyah: number,
+    dailyLines: number,
+    cumDir: 'forward' | 'backward'
+  ): Partial<StudentSmartPlan> => {
+    const clamped = clampDirectMemorizationStart(anchorSurah, anchorAyah);
+    const computed = calculateCumulativeSegment(
+      {
+        ...plan,
+        cumulativeMode: 'accumulative',
+        cumulativeHasTargetEnd: false,
+        cumulativeDirection: cumDir,
+        cumulativeStartSurah: clamped.currentSurah,
+        cumulativeStartAyah: clamped.currentAyah,
+        cumulativeAnchorSurah: clamped.currentSurah,
+        cumulativeAnchorAyah: clamped.currentAyah,
+        cumulativeCurrentEndSurah: undefined,
+        cumulativeCurrentEndAyah: undefined,
+        cumulativeGapDailyLines: Math.max(1, dailyLines),
+        cumulativeFinished: false,
+      },
+      memorizationPreview
+    );
+
+    return {
+      cumulativeMode: 'accumulative',
+      cumulativeHasTargetEnd: false,
+      cumulativeDirection: cumDir,
+      cumulativeStartSurah: computed.fromSurah,
+      cumulativeStartAyah: computed.fromAyah,
+      cumulativeAnchorSurah: clamped.currentSurah,
+      cumulativeAnchorAyah: clamped.currentAyah,
+      cumulativeCurrentEndSurah: computed.toSurah,
+      cumulativeCurrentEndAyah: computed.toAyah,
+      customCumulativeSegment: undefined,
+      cumulativeFinished: false,
+    };
+  };
 
   // Reactive resolution of cumulative and review status based on current plan
   const cumulativeReviewStatus = useMemo(() => {
@@ -356,7 +497,24 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
     return getQuranBlocksByTrack(plan.reviewTrack || 'half_juz', cumulativeReviewStatus.direction);
   }, [plan.reviewTrack, cumulativeReviewStatus.direction]);
 
-  // Unified reactive updater that preserves manual review selections and syncs cumulative positions
+  // Single canonical list of active/mastered review blocks valid for the current review track
+  const effectiveMasteredReviewBlocks = useMemo(() => {
+    const validIds = new Set(reviewBlocks.map((b) => b.id));
+    const rawIds =
+      plan.masteredReviewBlocks !== undefined && plan.masteredReviewBlocks !== null
+        ? plan.masteredReviewBlocks
+        : cumulativeReviewStatus.masteredReviewBlocks;
+    const rawSet = new Set(rawIds.filter((id) => validIds.has(id)));
+    return reviewBlocks.filter((b) => rawSet.has(b.id));
+  }, [plan.masteredReviewBlocks, cumulativeReviewStatus.masteredReviewBlocks, reviewBlocks]);
+
+  const effectiveMasteredIds = useMemo(
+    () => effectiveMasteredReviewBlocks.map((b) => b.id),
+    [effectiveMasteredReviewBlocks]
+  );
+
+  // Unified reactive updater: auto-syncs review blocks when cumulative or review settings change,
+  // while preserving explicit manual overrides from Advanced Options
   const updatePlanAndSync = (partial: Partial<StudentSmartPlan>) => {
     if (Object.keys(partial).length > 0) {
       setHasUserModified(true);
@@ -376,16 +534,44 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
     }
 
     const status = resolveCumulativeReviewStatus(merged);
-    
-    // Preserve manually configured masteredReviewBlocks if user already set them
-    const hasExistingMastered = merged.masteredReviewBlocks !== undefined && merged.masteredReviewBlocks !== null;
-    const finalMastered = partial.masteredReviewBlocks !== undefined
-      ? partial.masteredReviewBlocks
-      : (hasExistingMastered ? merged.masteredReviewBlocks! : status.masteredReviewBlocks);
+    const trackBlockIds = new Set(
+      getQuranBlocksByTrack(merged.reviewTrack || 'half_juz', status.direction).map((b) => b.id)
+    );
 
-    const finalCurrentReviewBlockId = partial.currentReviewBlockId !== undefined
-      ? partial.currentReviewBlockId
-      : (merged.currentReviewBlockId || (finalMastered && finalMastered[0]) || undefined);
+    const shouldAutoSyncMastered =
+      partial.masteredReviewBlocks === undefined &&
+      (
+        partial.cumulativeStartSurah !== undefined ||
+        partial.cumulativeStartAyah !== undefined ||
+        partial.cumulativeCurrentEndSurah !== undefined ||
+        partial.cumulativeCurrentEndAyah !== undefined ||
+        partial.cumulativeDirection !== undefined ||
+        partial.cumulativeFinished !== undefined ||
+        partial.reviewTrack !== undefined ||
+        partial.reviewDirection !== undefined
+      );
+
+    const hasExistingMastered = merged.masteredReviewBlocks !== undefined && merged.masteredReviewBlocks !== null;
+    const rawFinalMastered =
+      partial.masteredReviewBlocks !== undefined
+        ? partial.masteredReviewBlocks
+        : shouldAutoSyncMastered || !hasExistingMastered
+          ? status.masteredReviewBlocks
+          : merged.masteredReviewBlocks!;
+
+    const finalMastered = rawFinalMastered.filter((id) => trackBlockIds.has(id));
+
+    const validExistingCurrent =
+      merged.currentReviewBlockId && finalMastered.includes(merged.currentReviewBlockId)
+        ? merged.currentReviewBlockId
+        : finalMastered[0] || undefined;
+
+    const finalCurrentReviewBlockId =
+      partial.currentReviewBlockId !== undefined
+        ? (partial.currentReviewBlockId && finalMastered.includes(partial.currentReviewBlockId)
+            ? partial.currentReviewBlockId
+            : undefined)
+        : validExistingCurrent;
 
     const finalPlan: StudentSmartPlan = {
       ...merged,
@@ -396,15 +582,9 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
       masteredReviewBlocks: finalMastered,
       currentReviewBlockId: finalCurrentReviewBlockId,
     };
+    lastEmittedPlanRef.current = finalPlan;
     onChange(finalPlan);
   };
-
-  // Initial sync check on mount only if properties are missing
-  useEffect(() => {
-    if (!plan.currentCumulativeBlockId || plan.masteredReviewBlocks === undefined || !plan.reviewDirection) {
-      updatePlanAndSync({});
-    }
-  }, []);
 
   // Review block manager UI states
   const [searchReviewQuery, setSearchReviewQuery] = useState<string>('');
@@ -415,7 +595,7 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
     const targetIdx = reviewBlocks.findIndex((b) => b.id === targetBlockId);
     if (targetIdx !== -1) {
       const priorBlockIds = reviewBlocks.slice(0, targetIdx + 1).map((b) => b.id);
-      const newMastered = Array.from(new Set([...(plan.masteredReviewBlocks || []), ...priorBlockIds]));
+      const newMastered = Array.from(new Set([...effectiveMasteredIds, ...priorBlockIds]));
       updatePlanAndSync({
         masteredReviewBlocks: newMastered,
         currentReviewBlockId: targetBlockId,
@@ -425,7 +605,7 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
 
   // 2. Toggle a single block on or off freely
   const handleToggleBlock = (blockId: string) => {
-    const currentMastered = plan.masteredReviewBlocks || [];
+    const currentMastered = effectiveMasteredIds;
     const isSelected = currentMastered.includes(blockId);
     let newMastered: string[];
     let nextCurrentBlockId = plan.currentReviewBlockId;
@@ -437,7 +617,7 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
       }
     } else {
       newMastered = [...currentMastered, blockId];
-      if (!nextCurrentBlockId) {
+      if (!nextCurrentBlockId || !newMastered.includes(nextCurrentBlockId)) {
         nextCurrentBlockId = blockId;
       }
     }
@@ -453,7 +633,10 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
     const allIds = reviewBlocks.map((b) => b.id);
     updatePlanAndSync({
       masteredReviewBlocks: allIds,
-      currentReviewBlockId: plan.currentReviewBlockId || allIds[0],
+      currentReviewBlockId:
+        plan.currentReviewBlockId && allIds.includes(plan.currentReviewBlockId)
+          ? plan.currentReviewBlockId
+          : allIds[0],
     });
   };
 
@@ -486,68 +669,48 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
     );
   }, [reviewBlocks, searchReviewQuery]);
 
-  // Calculated gap lines if in gap_bridging mode
-  const gapCalculated = useMemo(() => {
-    if (plan.cumulativeMode !== 'gap_bridging') return null;
-    const s1 = plan.cumulativeStartSurah || 78;
-    const a1 = plan.cumulativeStartAyah || 1;
-    const s2 = plan.cumulativeEndSurah || plan.currentSurah || 78;
-    const a2 = plan.cumulativeEndAyah || plan.currentAyah || 1;
-    const dir = plan.cumulativeDirection || plan.memorizationDirection || 'forward';
-
-    const lines = calculateLinesBetween(s1, a1, s2, a2);
-    const pages = linesToPages(lines);
-    const dailyP = plan.cumulativeGapDailyPagesDisplay || (plan.cumulativeGapDailyLines ? Number((plan.cumulativeGapDailyLines / 15).toFixed(2)) : 1);
-    const estDays = Math.max(1, Math.ceil(pages / Math.max(0.2, dailyP)));
-
-    return { lines, pages, dailyP, estDays };
-  }, [
-    plan.cumulativeMode,
-    plan.cumulativeStartSurah,
-    plan.cumulativeStartAyah,
-    plan.cumulativeEndSurah,
-    plan.cumulativeEndAyah,
-    plan.cumulativeDirection,
-    plan.memorizationDirection,
-    plan.cumulativeGapDailyLines,
-    plan.cumulativeGapDailyPagesDisplay,
-  ]);
-
-  // Handle Gap Pages Input Change (allows empty/free typing; clamps underlying plan to >= 1)
+  // Handle Gap Pages Input Change (supports fractional pages > 0 and empty typing without snapping to 1)
   const handleGapPagesInputChange = (rawText: string) => {
     setGapPagesDraft(rawText);
     setHasUserModified(true);
+    hasModifiedCumulativeRef.current = true;
+    if (rawText.trim() === '') return;
     const parsed = parseFloat(rawText);
-    const safePages = Number.isFinite(parsed) && parsed >= 1 ? parsed : 1;
+    if (!Number.isFinite(parsed) || parsed <= 0) return;
+    const safePages = Number(parsed.toFixed(2));
     setGapPagesInput(safePages);
-    const computedLines = Math.max(1, Math.round(safePages * 15));
+    const computedLines = pagesToLines(safePages);
     setGapLinesDraft(String(computedLines));
+    const cumDir = plan.cumulativeDirection || plan.memorizationDirection || 'backward';
+    const rawAnchorAyah = parseInt(cumAnchorAyahDraft, 10);
+    const anchorAyah = Number.isFinite(rawAnchorAyah) && rawAnchorAyah >= 1 ? rawAnchorAyah : 1;
     updatePlanAndSync({
+      ...buildCumulativePatchFromHizb(cumAnchorSurah, anchorAyah, computedLines, cumDir),
       cumulativeGapDailyLines: computedLines,
       cumulativeGapDailyUnit: 'pages',
       cumulativeGapDailyPagesDisplay: safePages,
-      cumulativeCurrentEndSurah: undefined,
-      cumulativeCurrentEndAyah: undefined,
-      customCumulativeSegment: undefined,
     });
   };
 
-  // Handle Gap Lines Input Change (allows empty/free typing; clamps underlying plan to >= 1)
+  // Handle Gap Lines Input Change (allows empty/free typing without snapping to 1)
   const handleGapLinesInputChange = (rawText: string) => {
     setGapLinesDraft(rawText);
     setHasUserModified(true);
+    hasModifiedCumulativeRef.current = true;
+    if (rawText.trim() === '') return;
     const parsed = parseInt(rawText, 10);
-    const safeLines = Number.isFinite(parsed) && parsed >= 1 ? parsed : 1;
-    const equivPages = Number((safeLines / 15).toFixed(2));
+    if (!Number.isFinite(parsed) || parsed < 1) return;
+    const equivPages = linesToPages(parsed);
     setGapPagesInput(equivPages);
     setGapPagesDraft(String(equivPages));
+    const cumDir = plan.cumulativeDirection || plan.memorizationDirection || 'backward';
+    const rawAnchorAyah = parseInt(cumAnchorAyahDraft, 10);
+    const anchorAyah = Number.isFinite(rawAnchorAyah) && rawAnchorAyah >= 1 ? rawAnchorAyah : 1;
     updatePlanAndSync({
-      cumulativeGapDailyLines: safeLines,
+      ...buildCumulativePatchFromHizb(cumAnchorSurah, anchorAyah, parsed, cumDir),
+      cumulativeGapDailyLines: parsed,
       cumulativeGapDailyUnit: 'lines',
       cumulativeGapDailyPagesDisplay: equivPages,
-      cumulativeCurrentEndSurah: undefined,
-      cumulativeCurrentEndAyah: undefined,
-      customCumulativeSegment: undefined,
     });
   };
 
@@ -567,10 +730,10 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
 
     const found = circleTracks.find((t) => t.id === trackId);
     if (found) {
-      const pVal = Number((found.linesPerDay / 15).toFixed(2));
+      const pVal = linesToPages(found.linesPerDay);
       const dir = found.defaultDirection || 'forward';
       const cumLines = found.cumulativeDailyLines || found.linesPerDay;
-      const cumPages = found.cumulativeDailyPages !== undefined ? found.cumulativeDailyPages : Number((cumLines / 15).toFixed(2));
+      const cumPages = found.cumulativeDailyPages !== undefined ? found.cumulativeDailyPages : linesToPages(cumLines);
       const cumUnit = found.cumulativeUnit || 'pages';
 
       setPagesInput(pVal);
@@ -580,6 +743,10 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
       setGapPagesDraft(String(cumPages));
       setGapLinesDraft(String(cumLines));
       setGapUnit(cumUnit);
+      hasModifiedCumulativeRef.current = true;
+
+      const rawAnchorAyah = parseInt(cumAnchorAyahDraft, 10);
+      const anchorAyah = Number.isFinite(rawAnchorAyah) && rawAnchorAyah >= 1 ? rawAnchorAyah : 1;
 
       updatePlanAndSync({
         assignedTrack: found.id,
@@ -593,12 +760,9 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
         cumulativeGapDailyPagesDisplay: cumPages,
         cumulativeGapDailyUnit: cumUnit,
         memorizationDirection: dir,
-        cumulativeDirection: dir,
         reviewDirection: dir,
-        cumulativeCurrentEndSurah: undefined,
-        cumulativeCurrentEndAyah: undefined,
+        ...buildCumulativePatchFromHizb(cumAnchorSurah, anchorAyah, cumLines, dir),
         customMemorizationSegment: undefined,
-        customCumulativeSegment: undefined,
         customTarget: {
           isCustom: false,
           targetLinesPerDay: found.linesPerDay,
@@ -615,19 +779,22 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
     }
   };
 
-  // Handle Pages Input Change (allows empty/free typing; clamps underlying plan to >= 1)
+  // Handle Pages Input Change (supports fractional pages > 0 and empty typing without snapping to 1)
   const handlePagesInputChange = (rawText: string) => {
     setPagesDraft(rawText);
     setHasUserModified(true);
+    if (rawText.trim() === '') return;
     const parsed = parseFloat(rawText);
-    const safePages = Number.isFinite(parsed) && parsed >= 1 ? parsed : 1;
+    if (!Number.isFinite(parsed) || parsed <= 0) return;
+    const safePages = Number(parsed.toFixed(2));
     setPagesInput(safePages);
-    const computedLines = Math.max(1, Math.round(safePages * 15));
+    const computedLines = pagesToLines(safePages);
     setLinesDraft(String(computedLines));
     updatePlanAndSync({
       targetLinesPerDay: computedLines,
       targetUnit: 'pages',
       targetPagesDisplay: safePages,
+      customMemorizationSegment: undefined,
       customTarget: {
         isCustom: true,
         targetLinesPerDay: computedLines,
@@ -635,99 +802,128 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
     });
   };
 
-  // Handle Lines Input Change (allows empty/free typing; clamps underlying plan to >= 1)
+  // Handle Lines Input Change (allows empty/free typing without snapping to 1)
   const handleLinesInputChange = (rawText: string) => {
     setLinesDraft(rawText);
     setHasUserModified(true);
+    if (rawText.trim() === '') return;
     const parsed = parseInt(rawText, 10);
-    const safeLines = Number.isFinite(parsed) && parsed >= 1 ? parsed : 1;
-    const equivPages = Number((safeLines / 15).toFixed(2));
+    if (!Number.isFinite(parsed) || parsed < 1) return;
+    const equivPages = linesToPages(parsed);
     setPagesInput(equivPages);
     setPagesDraft(String(equivPages));
     updatePlanAndSync({
-      targetLinesPerDay: safeLines,
+      targetLinesPerDay: parsed,
       targetUnit: 'lines',
       targetPagesDisplay: equivPages,
+      customMemorizationSegment: undefined,
       customTarget: {
         isCustom: true,
-        targetLinesPerDay: safeLines,
+        targetLinesPerDay: parsed,
       },
     });
   };
 
   // Normalize all numeric draft fields on Save
   const handleCommitSave = () => {
-    const rawReachedAyah = parseInt(currentAyahDraft, 10);
-    const resolvedNextStart = resolveNextMemorizationStart(
-      reachedSurah,
-      Number.isFinite(rawReachedAyah) ? rawReachedAyah : 0,
-      plan.memorizationDirection || 'forward'
+    const rawStartAyah = parseInt(currentAyahDraft, 10);
+    const clampedStart = clampDirectMemorizationStart(
+      plan.currentSurah || 78,
+      Number.isFinite(rawStartAyah) && rawStartAyah >= 1 ? rawStartAyah : (plan.currentAyah || 1)
     );
-    setCurrentAyahDraft(String(resolvedNextStart.clampedReachedAyah));
+    setCurrentAyahDraft(String(clampedStart.currentAyah));
 
-    let safeMemLines = plan.targetLinesPerDay || 15;
-    let safeMemPages = pagesInput;
+    let safeMemLines = Math.max(1, plan.targetLinesPerDay || 15);
+    let safeMemPages = pagesInput > 0 ? pagesInput : linesToPages(safeMemLines);
     if (unit === 'pages') {
       const rawP = parseFloat(pagesDraft);
-      safeMemPages = Number.isFinite(rawP) && rawP >= 1 ? rawP : 1;
-      safeMemLines = Math.max(1, Math.round(safeMemPages * 15));
+      safeMemPages = Number.isFinite(rawP) && rawP > 0 ? Number(rawP.toFixed(2)) : safeMemPages;
+      safeMemLines = pagesToLines(safeMemPages);
       setPagesInput(safeMemPages);
       setPagesDraft(String(safeMemPages));
       setLinesDraft(String(safeMemLines));
     } else {
       const rawL = parseInt(linesDraft, 10);
-      safeMemLines = Number.isFinite(rawL) && rawL >= 1 ? rawL : 1;
-      safeMemPages = Number((safeMemLines / 15).toFixed(2));
+      safeMemLines = Number.isFinite(rawL) && rawL >= 1 ? rawL : safeMemLines;
+      safeMemPages = pagesToLines(pagesInput) === safeMemLines ? pagesInput : linesToPages(safeMemLines);
       setPagesInput(safeMemPages);
       setLinesDraft(String(safeMemLines));
       setPagesDraft(String(safeMemPages));
     }
 
-    const rawCumStartAyah = parseInt(cumStartAyahDraft, 10);
-    const safeCumStartAyah = Math.min(
-      gapStartSurahMeta.numberOfAyahs,
-      Math.max(1, Number.isFinite(rawCumStartAyah) && rawCumStartAyah >= 1 ? rawCumStartAyah : 1)
-    );
-    setCumStartAyahDraft(String(safeCumStartAyah));
-
-    const rawCumEndAyah = parseInt(cumEndAyahDraft, 10);
-    const safeCumEndAyah = Math.min(
-      gapEndSurahMeta.numberOfAyahs,
-      Math.max(1, Number.isFinite(rawCumEndAyah) && rawCumEndAyah >= 1 ? rawCumEndAyah : 1)
-    );
-    setCumEndAyahDraft(String(safeCumEndAyah));
-
-    let safeGapLines = plan.cumulativeGapDailyLines || 15;
-    let safeGapPages = gapPagesInput;
+    let safeGapLines = Math.max(1, plan.cumulativeGapDailyLines || 15);
+    let safeGapPages = gapPagesInput > 0 ? gapPagesInput : linesToPages(safeGapLines);
     if (gapUnit === 'pages') {
       const rawGapP = parseFloat(gapPagesDraft);
-      safeGapPages = Number.isFinite(rawGapP) && rawGapP >= 1 ? rawGapP : 1;
-      safeGapLines = Math.max(1, Math.round(safeGapPages * 15));
+      safeGapPages = Number.isFinite(rawGapP) && rawGapP > 0 ? Number(rawGapP.toFixed(2)) : safeGapPages;
+      safeGapLines = pagesToLines(safeGapPages);
       setGapPagesInput(safeGapPages);
       setGapPagesDraft(String(safeGapPages));
       setGapLinesDraft(String(safeGapLines));
     } else {
       const rawGapL = parseInt(gapLinesDraft, 10);
-      safeGapLines = Number.isFinite(rawGapL) && rawGapL >= 1 ? rawGapL : 1;
-      safeGapPages = Number((safeGapLines / 15).toFixed(2));
+      safeGapLines = Number.isFinite(rawGapL) && rawGapL >= 1 ? rawGapL : safeGapLines;
+      safeGapPages = pagesToLines(gapPagesInput) === safeGapLines ? gapPagesInput : linesToPages(safeGapLines);
       setGapPagesInput(safeGapPages);
       setGapLinesDraft(String(safeGapLines));
       setGapPagesDraft(String(safeGapPages));
     }
 
-    const normalizedPlan: StudentSmartPlan = {
+    const cumDir = plan.cumulativeDirection || plan.memorizationDirection || 'backward';
+    const rawCumAnchorAyah = parseInt(cumAnchorAyahDraft, 10);
+    const clampedCumAnchor = clampDirectMemorizationStart(
+      cumAnchorSurah,
+      Number.isFinite(rawCumAnchorAyah) && rawCumAnchorAyah >= 1 ? rawCumAnchorAyah : 1
+    );
+    setCumAnchorAyahDraft(String(clampedCumAnchor.currentAyah));
+
+    const needsLegacyCumulativeNormalization =
+      !hasModifiedCumulativeRef.current &&
+      (!plan.cumulativeCurrentEndSurah ||
+        !plan.cumulativeCurrentEndAyah ||
+        !plan.cumulativeAnchorSurah ||
+        !plan.cumulativeAnchorAyah ||
+        plan.cumulativeStartSurah !== cumulativePreview.fromSurah ||
+        plan.cumulativeStartAyah !== cumulativePreview.fromAyah);
+
+    const cumulativePatch: Partial<StudentSmartPlan> = hasModifiedCumulativeRef.current
+      ? buildCumulativePatchFromHizb(
+          clampedCumAnchor.currentSurah,
+          clampedCumAnchor.currentAyah,
+          safeGapLines,
+          cumDir
+        )
+      : needsLegacyCumulativeNormalization
+        ? {
+            cumulativeMode: 'accumulative',
+            cumulativeHasTargetEnd: false,
+            cumulativeDirection: cumDir,
+            cumulativeStartSurah: cumulativePreview.fromSurah,
+            cumulativeStartAyah: cumulativePreview.fromAyah,
+            cumulativeAnchorSurah: clampedCumAnchor.currentSurah,
+            cumulativeAnchorAyah: clampedCumAnchor.currentAyah,
+            cumulativeCurrentEndSurah: cumulativePreview.toSurah,
+            cumulativeCurrentEndAyah: cumulativePreview.toAyah,
+          }
+        : {};
+
+    const normalizedDraft: StudentSmartPlan = {
       ...plan,
-      currentSurah: resolvedNextStart.currentSurah,
-      currentAyah: resolvedNextStart.currentAyah,
+      ...cumulativePatch,
+      isConfigured: true,
+      currentSurah: clampedStart.currentSurah,
+      currentAyah: clampedStart.currentAyah,
       targetLinesPerDay: safeMemLines,
       targetUnit: unit,
       targetPagesDisplay: safeMemPages,
+      customMemorizationSegment: undefined,
       cumulativeHasTargetEnd: false,
       cumulativeFinished: false,
-      cumulativeStartAyah: safeCumStartAyah,
       cumulativeGapDailyLines: safeGapLines,
       cumulativeGapDailyUnit: gapUnit,
       cumulativeGapDailyPagesDisplay: safeGapPages,
+      customCumulativeSegment: undefined,
+      updatedAt: new Date().toISOString(),
       customTarget: plan.customTarget?.isCustom
         ? {
             isCustom: true,
@@ -736,6 +932,34 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
         : plan.customTarget,
     };
 
+    const status = resolveCumulativeReviewStatus(normalizedDraft);
+    const validTrackIds = new Set(
+      getQuranBlocksByTrack(normalizedDraft.reviewTrack || 'half_juz', status.direction).map((b) => b.id)
+    );
+    const hasExistingMastered =
+      normalizedDraft.masteredReviewBlocks !== undefined &&
+      normalizedDraft.masteredReviewBlocks !== null;
+    const rawFinalMastered =
+      hasModifiedCumulativeRef.current || !hasExistingMastered
+        ? status.masteredReviewBlocks
+        : normalizedDraft.masteredReviewBlocks!;
+    const finalMastered = rawFinalMastered.filter((id) => validTrackIds.has(id));
+    const finalCurrentReviewBlockId =
+      normalizedDraft.currentReviewBlockId && finalMastered.includes(normalizedDraft.currentReviewBlockId)
+        ? normalizedDraft.currentReviewBlockId
+        : finalMastered[0] || undefined;
+
+    const normalizedPlan: StudentSmartPlan = {
+      ...normalizedDraft,
+      reviewDirection: status.direction,
+      currentCumulativeBlockId: status.currentCumulativeBlockId,
+      currentCumulativeBlockName: status.currentCumulativeBlockName,
+      masteredReviewBlocks: finalMastered,
+      currentReviewBlockId: finalCurrentReviewBlockId,
+    };
+
+    hasModifiedCumulativeRef.current = false;
+    lastEmittedPlanRef.current = normalizedPlan;
     onChange(normalizedPlan);
     onSave?.(normalizedPlan);
     setHasUserModified(false);
@@ -904,7 +1128,9 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
           : 'border-emerald-200/90'
       }`}>
         {/* Accordion Header */}
-        <div className={`w-full p-3.5 sm:p-4 flex items-center justify-between gap-3 text-right transition-colors ${
+        <div
+          data-tour="curriculum-mem-header"
+          className={`w-full p-3.5 sm:p-4 flex items-center justify-between gap-3 text-right transition-colors ${
           plan.enableMemorization === false
             ? 'bg-slate-100/70 border-b border-slate-200'
             : 'bg-emerald-50/40 hover:bg-emerald-50/70'
@@ -1008,7 +1234,10 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
             <div className={`space-y-4 transition-opacity ${plan.enableMemorization === false ? 'opacity-40 pointer-events-none' : ''}`}>
 
         {/* Memorization Direction (تصاعدي أم تنازلي كـ سويتش صغير ومبسط) */}
-        <div className="p-3 rounded-xl bg-emerald-50/50 border border-emerald-100/90 space-y-1.5">
+        <div
+          data-tour="curriculum-mem-direction"
+          className="p-3 rounded-xl bg-emerald-50/50 border border-emerald-100/90 space-y-1.5"
+        >
           <div className="flex items-center justify-between">
             <label className="text-xs font-black text-slate-800">
               اتجاه مسار الحفظ
@@ -1019,18 +1248,11 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  const rawReached = parseInt(currentAyahDraft, 10);
-                  const nextStart = resolveNextMemorizationStart(
-                    reachedSurah,
-                    Number.isFinite(rawReached) ? rawReached : 0,
-                    'forward'
-                  );
                   updatePlanAndSync({
                     memorizationDirection: 'forward',
                     cumulativeDirection: 'forward',
                     reviewDirection: 'forward',
-                    currentSurah: nextStart.currentSurah,
-                    currentAyah: nextStart.currentAyah,
+                    customMemorizationSegment: undefined,
                   });
                 }}
                 className={`px-3 py-1 rounded-md transition-all cursor-pointer flex items-center gap-1 text-[11px] ${
@@ -1045,25 +1267,11 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  const targetReachedSurah = reachedSurah === 1 ? 78 : (reachedSurah || 78);
-                  const rawReached = parseInt(currentAyahDraft, 10);
-                  const safeReachedForSwitch =
-                    reachedSurah === 1 ? 0 : (Number.isFinite(rawReached) ? rawReached : 0);
-                  if (reachedSurah === 1) {
-                    setReachedSurah(78);
-                    setCurrentAyahDraft('0');
-                  }
-                  const nextStart = resolveNextMemorizationStart(
-                    targetReachedSurah,
-                    safeReachedForSwitch,
-                    'backward'
-                  );
                   updatePlanAndSync({
                     memorizationDirection: 'backward',
                     cumulativeDirection: 'backward',
                     reviewDirection: 'backward',
-                    currentSurah: nextStart.currentSurah,
-                    currentAyah: nextStart.currentAyah,
+                    customMemorizationSegment: undefined,
                   });
                 }}
                 className={`px-3 py-1 rounded-md transition-all cursor-pointer flex items-center gap-1 text-[11px] ${
@@ -1089,29 +1297,24 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
           </p>
         </div>
 
-        {/* Last Reached Surah & Ayah -> Next Tracking Start */}
-        <div className="space-y-1.5">
+        {/* Direct Start Surah & Ayah Input */}
+        <div className="space-y-2">
           <div className="flex items-center gap-2.5">
-            <div className="flex-1 min-w-0">
+            <div data-tour="curriculum-mem-surah" className="flex-1 min-w-0 rounded-xl">
               <label className="block text-xs font-black text-slate-700 mb-1.5">
-                السورة الحالية (آخر ما وصل له الطالب) <span className="text-rose-500">*</span>
+                السورة الحالية (بداية التسميع) <span className="text-rose-500">*</span>
               </label>
               <div className="relative">
                 <select
                   className="w-full px-3 py-2 text-xs font-black bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-emerald-500 text-slate-800"
-                  value={reachedSurah || 78}
+                  value={plan.currentSurah || 78}
                   onChange={(e) => {
                     const sNum = parseInt(e.target.value, 10) || 1;
-                    setReachedSurah(sNum);
-                    setCurrentAyahDraft('0');
-                    const nextStart = resolveNextMemorizationStart(
-                      sNum,
-                      0,
-                      plan.memorizationDirection || 'forward'
-                    );
+                    setCurrentAyahDraft('1');
                     updatePlanAndSync({
-                      currentSurah: nextStart.currentSurah,
-                      currentAyah: nextStart.currentAyah,
+                      currentSurah: sNum,
+                      currentAyah: 1,
+                      customMemorizationSegment: undefined,
                     });
                   }}
                 >
@@ -1124,39 +1327,45 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
               </div>
             </div>
 
-            <div className="w-24 shrink-0">
+            <div data-tour="curriculum-mem-ayah" className="w-24 shrink-0 rounded-xl">
               <label className="block text-xs font-black text-slate-700 mb-1.5 text-center">
-                الآية <span className="text-rose-500">*</span>
+                من آية <span className="text-rose-500">*</span>
               </label>
               <input
                 type="number"
                 inputMode="numeric"
-                min={0}
-                max={reachedSurahMeta.numberOfAyahs}
-                className="w-full px-2 py-2 text-xs font-black bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-emerald-500 text-slate-800 text-center"
+                min={1}
+                max={currentSurahMeta.numberOfAyahs}
+                className="w-full px-2 py-2 text-xs font-black bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-emerald-500 text-slate-800 text-center tabular-nums"
                 value={currentAyahDraft}
                 onChange={(e) => {
                   const raw = e.target.value;
                   setCurrentAyahDraft(raw);
                   setHasUserModified(true);
+                  if (raw.trim() === '') return;
                   const parsed = parseInt(raw, 10);
-                  const nextStart = resolveNextMemorizationStart(
-                    reachedSurah,
-                    Number.isFinite(parsed) ? parsed : 0,
-                    plan.memorizationDirection || 'forward'
-                  );
+                  if (!Number.isFinite(parsed) || parsed < 1) return;
+                  const clamped = clampDirectMemorizationStart(plan.currentSurah || 78, parsed);
                   updatePlanAndSync({
-                    currentSurah: nextStart.currentSurah,
-                    currentAyah: nextStart.currentAyah,
+                    currentSurah: clamped.currentSurah,
+                    currentAyah: clamped.currentAyah,
+                    customMemorizationSegment: undefined,
                   });
                 }}
               />
             </div>
           </div>
 
-          <p className="text-[11px] font-bold text-emerald-700 px-1">
-            آخر ما وصل له الطالب · تبدأ المتابعة من: سورة {currentSurahMeta.name} — آية {plan.currentAyah || 1}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-emerald-50/70 border border-emerald-200/80 text-[11px] font-bold text-emerald-900">
+            <span className="flex items-center gap-1.5">
+              <BookOpen size={13} className="text-emerald-700 shrink-0" />
+              <span>مقرر اليوم المتوقع في المتابعة:</span>
+              <strong className="font-black text-emerald-950">{memorizationPreview.displayText}</strong>
+            </span>
+            <span className="font-mono text-[10px] font-black text-emerald-700 bg-white px-2 py-0.5 rounded-md border border-emerald-200 tabular-nums">
+              {memorizationPreview.pagesCount} وجه · {memorizationPreview.linesCount} سطر
+            </span>
+          </div>
         </div>
 
         {/* Daily Memorization Target Input (Unit Toggle: [ أسطر | أوجه ]) */}
@@ -1167,13 +1376,28 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
             </span>
 
             {/* Small Toggle unit: [ أوجه | أسطر ] */}
-            <div className="flex items-center bg-white p-0.5 rounded-lg border border-emerald-200 text-xs font-black">
+            <div
+              data-tour="curriculum-mem-unit"
+              className="flex items-center bg-white p-0.5 rounded-lg border border-emerald-200 text-xs font-black"
+            >
               <button
                 type="button"
                 onClick={() => {
-                  if (unit !== 'pages') setHasUserModified(true);
+                  const currentLines = Math.max(1, plan.targetLinesPerDay || 15);
+                  const nextPages =
+                    pagesToLines(pagesInput) === currentLines
+                      ? pagesInput
+                      : linesToPages(currentLines);
                   setUnit('pages');
-                  setPagesDraft(String(pagesInput));
+                  setPagesInput(nextPages);
+                  setPagesDraft(String(nextPages));
+                  if (unit !== 'pages') {
+                    updatePlanAndSync({
+                      targetUnit: 'pages',
+                      targetPagesDisplay: nextPages,
+                      targetLinesPerDay: currentLines,
+                    });
+                  }
                 }}
                 className={`px-2.5 py-1 rounded-md transition-all cursor-pointer text-[11px] ${
                   unit === 'pages'
@@ -1186,9 +1410,16 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  if (unit !== 'lines') setHasUserModified(true);
+                  const currentLines = Math.max(1, plan.targetLinesPerDay || pagesToLines(pagesInput));
                   setUnit('lines');
-                  setLinesDraft(String(plan.targetLinesPerDay || 15));
+                  setLinesDraft(String(currentLines));
+                  if (unit !== 'lines') {
+                    updatePlanAndSync({
+                      targetUnit: 'lines',
+                      targetLinesPerDay: currentLines,
+                      targetPagesDisplay: pagesInput,
+                    });
+                  }
                 }}
                 className={`px-2.5 py-1 rounded-md transition-all cursor-pointer text-[11px] ${
                   unit === 'lines'
@@ -1201,40 +1432,44 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
             </div>
           </div>
 
-          {unit === 'pages' ? (
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <input
-                  type="number"
-                  step="any"
-                  inputMode="decimal"
-                  className="w-24 px-2.5 py-1.5 text-xs font-black bg-white border border-emerald-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-emerald-500 text-center"
-                  value={pagesDraft}
-                  onChange={(e) => handlePagesInputChange(e.target.value)}
-                />
-                <span className="text-xs font-black text-emerald-950">وجه يومياً</span>
+          <div data-tour="curriculum-mem-amount" className="rounded-lg">
+            {unit === 'pages' ? (
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <input
+                    type="number"
+                    step="any"
+                    min={0.1}
+                    inputMode="decimal"
+                    className="w-24 px-2.5 py-1.5 text-xs font-black bg-white border border-emerald-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-emerald-500 text-center tabular-nums"
+                    value={pagesDraft}
+                    onChange={(e) => handlePagesInputChange(e.target.value)}
+                  />
+                  <span className="text-xs font-black text-emerald-950">وجه يومياً</span>
+                </div>
+                <p className="text-[11px] font-bold text-emerald-800 pt-0.5 tabular-nums">
+                  💡 يعادل تقريباً: <strong className="font-black text-emerald-950">{plan.targetLinesPerDay || pagesToLines(pagesInput)} سطراً</strong>
+                </p>
               </div>
-              <p className="text-[11px] font-bold text-emerald-800 pt-0.5">
-                💡 يعادل تقريباً: <strong className="font-black text-emerald-950">{plan.targetLinesPerDay || Math.round(pagesInput * 15)} سطراً</strong>
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <input
-                  type="number"
-                  inputMode="numeric"
-                  className="w-24 px-2.5 py-1.5 text-xs font-black bg-white border border-emerald-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-emerald-500 text-center"
-                  value={linesDraft}
-                  onChange={(e) => handleLinesInputChange(e.target.value)}
-                />
-                <span className="text-xs font-black text-emerald-950">سطراً يومياً</span>
+            ) : (
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  <input
+                    type="number"
+                    min={1}
+                    inputMode="numeric"
+                    className="w-24 px-2.5 py-1.5 text-xs font-black bg-white border border-emerald-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-emerald-500 text-center tabular-nums"
+                    value={linesDraft}
+                    onChange={(e) => handleLinesInputChange(e.target.value)}
+                  />
+                  <span className="text-xs font-black text-emerald-950">سطراً يومياً</span>
+                </div>
+                <p className="text-[11px] font-bold text-emerald-800 pt-0.5 tabular-nums">
+                  💡 يعادل تقريباً: <strong className="font-black text-emerald-950">{linesToPages(plan.targetLinesPerDay || 15)} وجه</strong>
+                </p>
               </div>
-              <p className="text-[11px] font-bold text-emerald-800 pt-0.5">
-                💡 يعادل تقريباً: <strong className="font-black text-emerald-950">{((plan.targetLinesPerDay || 15) / 15).toFixed(2)} وجه</strong>
-              </p>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </div>
           </div>
@@ -1250,7 +1485,9 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
           : 'border-amber-200/90'
       }`}>
         {/* Accordion Header */}
-        <div className={`w-full p-3.5 sm:p-4 flex items-center justify-between gap-3 text-right transition-colors ${
+        <div
+          data-tour="curriculum-cum-header"
+          className={`w-full p-3.5 sm:p-4 flex items-center justify-between gap-3 text-right transition-colors ${
           plan.enableCumulative === false
             ? 'bg-slate-100/70 border-b border-slate-200'
             : 'bg-amber-50/40 hover:bg-amber-50/70'
@@ -1282,9 +1519,9 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
                 {plan.enableCumulative !== false ? (
                   <>
                     <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-amber-50 text-amber-900 border border-amber-200">
-                      تراكمي مستمر
+                      {cumulativePreview.displayText}
                     </span>
-                    <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-amber-100/70 text-amber-950 border border-amber-200">
+                    <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-amber-100/70 text-amber-950 border border-amber-200 tabular-nums">
                       {gapUnit === 'lines' ? `${plan.cumulativeGapDailyLines || 15} سطر/يومياً` : `${gapPagesInput} وجه/يومياً`}
                     </span>
                     <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-white text-slate-600 border border-slate-200">
@@ -1352,7 +1589,10 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
             <div className={`space-y-4 transition-opacity ${plan.enableCumulative === false ? 'opacity-40 pointer-events-none' : ''}`}>
 
         {/* Cumulative Direction (اتجاه مسار التراكمي كـ سويتش صغير ومبسط في البداية) */}
-        <div className="p-3 rounded-xl bg-amber-50/50 border border-amber-200/90 space-y-1.5">
+        <div
+          data-tour="curriculum-cum-direction"
+          className="p-3 rounded-xl bg-amber-50/50 border border-amber-200/90 space-y-1.5"
+        >
           <div className="flex items-center justify-between">
             <label className="text-xs font-black text-slate-800">
               اتجاه مسار التراكمي
@@ -1362,13 +1602,16 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
             <div className="flex items-center bg-white p-0.5 rounded-lg border border-amber-300 text-xs font-black">
               <button
                 type="button"
-                onClick={() =>
+                onClick={() => {
+                  hasModifiedCumulativeRef.current = true;
+                  const rawAnchorAyah = parseInt(cumAnchorAyahDraft, 10);
+                  const anchorAyah = Number.isFinite(rawAnchorAyah) && rawAnchorAyah >= 1 ? rawAnchorAyah : 1;
+                  const dailyLines = Math.max(1, plan.cumulativeGapDailyLines || 15);
                   updatePlanAndSync({
-                    cumulativeDirection: 'forward',
                     reviewDirection: 'forward',
-                    customCumulativeSegment: undefined,
-                  })
-                }
+                    ...buildCumulativePatchFromHizb(cumAnchorSurah, anchorAyah, dailyLines, 'forward'),
+                  });
+                }}
                 className={`px-3 py-1 rounded-md transition-all cursor-pointer flex items-center gap-1 text-[11px] ${
                   (plan.cumulativeDirection || 'backward') === 'forward'
                     ? 'bg-amber-600 text-white shadow-2xs font-black'
@@ -1380,13 +1623,16 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() =>
+                onClick={() => {
+                  hasModifiedCumulativeRef.current = true;
+                  const rawAnchorAyah = parseInt(cumAnchorAyahDraft, 10);
+                  const anchorAyah = Number.isFinite(rawAnchorAyah) && rawAnchorAyah >= 1 ? rawAnchorAyah : 1;
+                  const dailyLines = Math.max(1, plan.cumulativeGapDailyLines || 15);
                   updatePlanAndSync({
-                    cumulativeDirection: 'backward',
                     reviewDirection: 'backward',
-                    customCumulativeSegment: undefined,
-                  })
-                }
+                    ...buildCumulativePatchFromHizb(cumAnchorSurah, anchorAyah, dailyLines, 'backward'),
+                  });
+                }}
                 className={`px-3 py-1 rounded-md transition-all cursor-pointer flex items-center gap-1 text-[11px] ${
                   (plan.cumulativeDirection || 'backward') === 'backward'
                     ? 'bg-amber-600 text-white shadow-2xs font-black'
@@ -1410,73 +1656,84 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
           </p>
         </div>
 
-        {/* Range Input: From (Start of open continuous cumulative cycle) */}
+        {/* Range Input: Hizb-anchored cumulative position (starts automatically from Hizb start up to chosen Surah/Ayah + daily quota) */}
         <div className="p-4 bg-amber-50/60 rounded-xl border border-amber-200 space-y-3">
-          <div className="flex items-center gap-1.5 text-xs font-black text-amber-900">
-            <ArrowRightLeft size={15} />
-            <span>نقطة انطلاق التراكمي:</span>
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-1.5 text-xs font-black text-amber-900">
+              <ArrowRightLeft size={15} />
+              <span>موضع التراكمي داخل الحزب:</span>
+            </div>
+            <span className="text-[10px] font-black px-2 py-0.5 rounded-md bg-white text-amber-900 border border-amber-200">
+              {cumulativeReviewStatus.currentCumulativeBlockName}
+            </span>
           </div>
 
           <div className="grid grid-cols-1 gap-3">
-            {/* From Surah & Ayah */}
+            {/* Target Surah & Ayah inside the current Hizb */}
             <div className="space-y-2 p-2.5 bg-white rounded-xl border border-amber-200">
-              <span className="text-[11px] font-black text-amber-800 block">من (نقطة بدء التراكمي):</span>
+              <span className="text-[11px] font-black text-amber-800 block">
+                السورة والآية التي يبدأ منها التراكمي القادم (يبدأ تلقائياً من أول الحزب ويحسب النهاية حسب المقدار):
+              </span>
               <div className="flex items-center gap-2">
-                <div className="flex-1 min-w-0">
+                <div data-tour="curriculum-cum-surah" className="flex-1 min-w-0 rounded-xl">
                   <label className="block text-[10px] text-slate-500 font-bold mb-1">السورة</label>
                   <select
                     className="w-full px-2.5 py-1.5 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-amber-500 text-slate-800"
-                    value={plan.cumulativeStartSurah || (plan.cumulativeDirection === 'forward' ? 1 : 114)}
+                    value={cumAnchorSurah}
                     onChange={(e) => {
-                      const newS = parseInt(e.target.value) || 1;
-                      const cumDir = plan.cumulativeDirection || plan.memorizationDirection || 'forward';
-                      updatePlanAndSync({
-                        cumulativeMode: 'accumulative',
-                        cumulativeHasTargetEnd: false,
-                        cumulativeStartSurah: newS,
-                        cumulativeDirection: cumDir,
-                        cumulativeCurrentEndSurah: undefined,
-                        cumulativeCurrentEndAyah: undefined,
-                        customCumulativeSegment: undefined,
-                        cumulativeFinished: false,
-                      });
+                      const newS = parseInt(e.target.value, 10) || 1;
+                      const cumDir = plan.cumulativeDirection || plan.memorizationDirection || 'backward';
+                      const dailyLines = Math.max(1, plan.cumulativeGapDailyLines || 15);
+                      setCumAnchorSurah(newS);
+                      setCumAnchorAyahDraft('1');
+                      hasModifiedCumulativeRef.current = true;
+                      updatePlanAndSync(buildCumulativePatchFromHizb(newS, 1, dailyLines, cumDir));
                     }}
                   >
                     {QURAN_SURAHS.map((s) => (
                       <option key={`gap-from-${s.number}`} value={s.number}>
-                        {s.number}. {s.name}
+                        {s.number}. {s.name} ({s.numberOfAyahs} آية)
                       </option>
                     ))}
                   </select>
                 </div>
-                <div className="w-20 shrink-0">
-                  <label className="block text-[10px] text-slate-500 font-bold mb-1 text-center">الآية</label>
+                <div data-tour="curriculum-cum-ayah" className="w-20 shrink-0 rounded-xl">
+                  <label className="block text-[10px] text-slate-500 font-bold mb-1 text-center">من آية</label>
                   <input
                     type="number"
+                    min={1}
+                    max={cumAnchorSurahMeta.numberOfAyahs}
                     inputMode="numeric"
-                    className="w-full px-2 py-1.5 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-amber-500 text-slate-800 text-center"
-                    value={cumStartAyahDraft}
+                    className="w-full px-2 py-1.5 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-amber-500 text-slate-800 text-center tabular-nums"
+                    value={cumAnchorAyahDraft}
                     onChange={(e) => {
                       const raw = e.target.value;
-                      setCumStartAyahDraft(raw);
+                      setCumAnchorAyahDraft(raw);
                       setHasUserModified(true);
+                      hasModifiedCumulativeRef.current = true;
+                      if (raw.trim() === '') return;
                       const parsed = parseInt(raw, 10);
-                      const newA = Math.min(
-                        gapStartSurahMeta.numberOfAyahs,
-                        Math.max(1, Number.isFinite(parsed) && parsed >= 1 ? parsed : 1)
+                      if (!Number.isFinite(parsed) || parsed < 1) return;
+                      const cumDir = plan.cumulativeDirection || plan.memorizationDirection || 'backward';
+                      const dailyLines = Math.max(1, plan.cumulativeGapDailyLines || 15);
+                      updatePlanAndSync(
+                        buildCumulativePatchFromHizb(cumAnchorSurah, parsed, dailyLines, cumDir)
                       );
-                      updatePlanAndSync({
-                        cumulativeMode: 'accumulative',
-                        cumulativeHasTargetEnd: false,
-                        cumulativeStartAyah: newA,
-                        cumulativeCurrentEndSurah: undefined,
-                        cumulativeCurrentEndAyah: undefined,
-                        customCumulativeSegment: undefined,
-                        cumulativeFinished: false,
-                      });
                     }}
                   />
                 </div>
+              </div>
+
+              {/* Live preview directly from calculateCumulativeSegment */}
+              <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-amber-50/80 border border-amber-200/90 text-[11px] font-bold text-amber-950">
+                <span className="flex items-center gap-1.5">
+                  <Layers size={13} className="text-amber-700 shrink-0" />
+                  <span>مقرر التراكمي اليومي في المتابعة:</span>
+                  <strong className="font-black text-amber-950">{cumulativePreview.displayText}</strong>
+                </span>
+                <span className="font-mono text-[10px] font-black text-amber-800 bg-white px-2 py-0.5 rounded-md border border-amber-200 tabular-nums">
+                  {cumulativePreview.pagesCount} وجه · {cumulativePreview.linesCount} سطر
+                </span>
               </div>
             </div>
           </div>
@@ -1489,13 +1746,28 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
               </span>
 
               {/* Small Toggle unit: [ أوجه | أسطر ] */}
-              <div className="flex items-center bg-amber-50 p-0.5 rounded-lg border border-amber-300 text-xs font-black">
+              <div
+                data-tour="curriculum-cum-unit"
+                className="flex items-center bg-amber-50 p-0.5 rounded-lg border border-amber-300 text-xs font-black"
+              >
                 <button
                   type="button"
                   onClick={() => {
-                    if (gapUnit !== 'pages') setHasUserModified(true);
+                    const currentLines = Math.max(1, plan.cumulativeGapDailyLines || 15);
+                    const nextPages =
+                      pagesToLines(gapPagesInput) === currentLines
+                        ? gapPagesInput
+                        : linesToPages(currentLines);
                     setGapUnit('pages');
-                    setGapPagesDraft(String(gapPagesInput));
+                    setGapPagesInput(nextPages);
+                    setGapPagesDraft(String(nextPages));
+                    if (gapUnit !== 'pages') {
+                      updatePlanAndSync({
+                        cumulativeGapDailyUnit: 'pages',
+                        cumulativeGapDailyPagesDisplay: nextPages,
+                        cumulativeGapDailyLines: currentLines,
+                      });
+                    }
                   }}
                   className={`px-2.5 py-1 rounded-md transition-all cursor-pointer text-[11px] ${
                     gapUnit === 'pages'
@@ -1508,9 +1780,19 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    if (gapUnit !== 'lines') setHasUserModified(true);
+                    const currentLines = Math.max(
+                      1,
+                      plan.cumulativeGapDailyLines || pagesToLines(gapPagesInput)
+                    );
                     setGapUnit('lines');
-                    setGapLinesDraft(String(plan.cumulativeGapDailyLines || 15));
+                    setGapLinesDraft(String(currentLines));
+                    if (gapUnit !== 'lines') {
+                      updatePlanAndSync({
+                        cumulativeGapDailyUnit: 'lines',
+                        cumulativeGapDailyLines: currentLines,
+                        cumulativeGapDailyPagesDisplay: gapPagesInput,
+                      });
+                    }
                   }}
                   className={`px-2.5 py-1 rounded-md transition-all cursor-pointer text-[11px] ${
                     gapUnit === 'lines'
@@ -1523,40 +1805,44 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
               </div>
             </div>
 
-            {gapUnit === 'pages' ? (
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <input
-                    type="number"
-                    step="any"
-                    inputMode="decimal"
-                    className="w-24 px-2.5 py-1.5 text-xs font-black bg-slate-50 border border-amber-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-amber-500 text-center"
-                    value={gapPagesDraft}
-                    onChange={(e) => handleGapPagesInputChange(e.target.value)}
-                  />
-                  <span className="text-xs font-black text-amber-950">وجه يومياً</span>
+            <div data-tour="curriculum-cum-amount" className="rounded-lg">
+              {gapUnit === 'pages' ? (
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="number"
+                      step="any"
+                      min={0.1}
+                      inputMode="decimal"
+                      className="w-24 px-2.5 py-1.5 text-xs font-black bg-slate-50 border border-amber-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-amber-500 text-center tabular-nums"
+                      value={gapPagesDraft}
+                      onChange={(e) => handleGapPagesInputChange(e.target.value)}
+                    />
+                    <span className="text-xs font-black text-amber-950">وجه يومياً</span>
+                  </div>
+                  <p className="text-[11px] font-bold text-amber-900 pt-0.5 tabular-nums">
+                    💡 يعادل تقريباً: <strong className="font-black text-amber-950">{plan.cumulativeGapDailyLines || pagesToLines(gapPagesInput)} سطراً</strong>
+                  </p>
                 </div>
-                <p className="text-[11px] font-bold text-amber-900 pt-0.5">
-                  💡 يعادل تقريباً: <strong className="font-black text-amber-950">{plan.cumulativeGapDailyLines || Math.round(gapPagesInput * 15)} سطراً</strong>
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <input
-                    type="number"
-                    inputMode="numeric"
-                    className="w-24 px-2.5 py-1.5 text-xs font-black bg-slate-50 border border-amber-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-amber-500 text-center"
-                    value={gapLinesDraft}
-                    onChange={(e) => handleGapLinesInputChange(e.target.value)}
-                  />
-                  <span className="text-xs font-black text-amber-950">سطراً يومياً</span>
+              ) : (
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="number"
+                      min={1}
+                      inputMode="numeric"
+                      className="w-24 px-2.5 py-1.5 text-xs font-black bg-slate-50 border border-amber-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-amber-500 text-center tabular-nums"
+                      value={gapLinesDraft}
+                      onChange={(e) => handleGapLinesInputChange(e.target.value)}
+                    />
+                    <span className="text-xs font-black text-amber-950">سطراً يومياً</span>
+                  </div>
+                  <p className="text-[11px] font-bold text-amber-900 pt-0.5 tabular-nums">
+                    💡 يعادل تقريباً: <strong className="font-black text-amber-950">{linesToPages(plan.cumulativeGapDailyLines || 15)} وجه</strong>
+                  </p>
                 </div>
-                <p className="text-[11px] font-bold text-amber-900 pt-0.5">
-                  💡 يعادل تقريباً: <strong className="font-black text-amber-950">{((plan.cumulativeGapDailyLines || 15) / 15).toFixed(2)} وجه</strong>
-                </p>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </div>
             </div>
@@ -1573,7 +1859,9 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
           : 'border-indigo-200/90'
       }`}>
         {/* Accordion Header */}
-        <div className={`w-full p-3.5 sm:p-4 flex items-center justify-between gap-3 text-right transition-colors ${
+        <div
+          data-tour="curriculum-rev-header"
+          className={`w-full p-3.5 sm:p-4 flex items-center justify-between gap-3 text-right transition-colors ${
           plan.enableReview === false
             ? 'bg-slate-100/70 border-b border-slate-200'
             : 'bg-indigo-50/40 hover:bg-indigo-50/70'
@@ -1608,11 +1896,13 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
                       {plan.reviewTrack === 'juz' ? 'مسار جزء (20 وجه)' : 'مسار حزب (10 أوجه)'}
                     </span>
                     <span className={`text-[10px] font-black px-2 py-0.5 rounded-md border ${
-                      cumulativeReviewStatus.isReviewActive
+                      effectiveMasteredReviewBlocks.length > 0
                         ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
                         : 'bg-slate-100 text-slate-600 border-slate-200'
                     }`}>
-                      {cumulativeReviewStatus.isReviewActive ? `${cumulativeReviewStatus.masteredReviewBlocks.length} أحزاب مفعلة` : 'مقفلة مؤقتاً 🔒'}
+                      {effectiveMasteredReviewBlocks.length > 0
+                        ? `${effectiveMasteredReviewBlocks.length} ${plan.reviewTrack === 'juz' ? 'أجزاء مفعلة' : 'أحزاب مفعلة'}`
+                        : 'مقفلة مؤقتاً 🔒'}
                     </span>
                     <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-white text-slate-600 border border-slate-200">
                       {cumulativeReviewStatus.direction === 'backward' ? 'تنازلي 🔽' : 'تصاعدي 🔼'}
@@ -1680,7 +1970,7 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {/* Review Track Type */}
-          <div>
+          <div data-tour="curriculum-rev-track" className="rounded-xl">
             <label className="block text-xs font-black text-slate-700 mb-1.5">
               مسار المراجعة الدورية
             </label>
@@ -1700,7 +1990,7 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
           </div>
 
           {/* Direction */}
-          <div>
+          <div data-tour="curriculum-rev-direction" className="rounded-xl">
             <label className="block text-xs font-black text-slate-700 mb-1.5">
               اتجاه دوران المراجعة (الدوران)
             </label>
@@ -1720,51 +2010,44 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
           </div>
         </div>
 
-        {/* Current Review Block (Rotation Start — directly below Track & Direction, clean & concise) */}
-        <div>
+        {/* Current Review Block (Rotation Start — ONLY activated/mastered blocks) */}
+        <div data-tour="curriculum-rev-start" className="rounded-xl">
           <label className="block text-xs font-black text-slate-700 mb-1.5">
             نقطة بداية الدوران <span className="text-rose-500">*</span>
           </label>
           <div className="relative">
             <select
-              className="w-full px-3.5 py-2.5 text-xs font-black bg-slate-50 border border-slate-200 rounded-xl focus:outline-hidden focus:ring-2 focus:ring-indigo-500 text-slate-800"
-              value={cumulativeReviewStatus.isReviewActive ? (plan.currentReviewBlockId && cumulativeReviewStatus.masteredReviewBlocks.includes(plan.currentReviewBlockId) ? plan.currentReviewBlockId : cumulativeReviewStatus.masteredReviewBlocks[0] || '') : ''}
+              className={`w-full px-3.5 py-2.5 text-xs font-black border rounded-xl focus:outline-hidden focus:ring-2 focus:ring-indigo-500 ${
+                effectiveMasteredReviewBlocks.length === 0
+                  ? 'bg-slate-100 border-slate-200 text-slate-500 cursor-not-allowed'
+                  : 'bg-slate-50 border-slate-200 text-slate-800'
+              }`}
+              disabled={effectiveMasteredReviewBlocks.length === 0}
+              value={
+                effectiveMasteredReviewBlocks.length > 0
+                  ? (plan.currentReviewBlockId && effectiveMasteredIds.includes(plan.currentReviewBlockId)
+                      ? plan.currentReviewBlockId
+                      : effectiveMasteredIds[0] || '')
+                  : ''
+              }
               onChange={(e) => {
                 const val = e.target.value;
-                if (!val) {
-                  updatePlanAndSync({
-                    currentReviewBlockId: undefined,
-                  });
-                  return;
-                }
-                const targetIdx = reviewBlocks.findIndex((b) => b.id === val);
-                if (targetIdx !== -1) {
-                  const priorIds = reviewBlocks.slice(0, targetIdx + 1).map((b) => b.id);
-                  const updatedMastered = Array.from(new Set([...cumulativeReviewStatus.masteredReviewBlocks, ...priorIds]));
-                  updatePlanAndSync({
-                    currentReviewBlockId: val,
-                    masteredReviewBlocks: updatedMastered,
-                  });
-                } else {
-                  updatePlanAndSync({
-                    currentReviewBlockId: val,
-                  });
-                }
+                updatePlanAndSync({
+                  currentReviewBlockId: val || undefined,
+                });
               }}
             >
-              {cumulativeReviewStatus.masteredReviewBlocks.length === 0 && (
+              {effectiveMasteredReviewBlocks.length === 0 ? (
                 <option value="">
-                  مقفلة تلقائياً (لا توجد أحزاب مفعلة بعد)
+                  مقفلة تلقائياً (لا توجد أحزاب مفعلة بعد بناءً على التراكمي)
                 </option>
-              )}
-              {reviewBlocks.map((b) => {
-                const isMastered = cumulativeReviewStatus.masteredReviewBlocks.includes(b.id);
-                return (
+              ) : (
+                effectiveMasteredReviewBlocks.map((b) => (
                   <option key={b.id} value={b.id}>
-                    {isMastered ? '✓ ' : ''}{b.name} ({b.totalPages} أوجه)
+                    ✓ {b.name} ({b.totalPages} أوجه)
                   </option>
-                );
-              })}
+                ))
+              )}
             </select>
           </div>
         </div>
@@ -1796,7 +2079,7 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
               <span>تفعيل الخيارات المتقدمة</span>
             </span>
             <span className="text-[10px] font-bold text-slate-500">
-              الأحزاب المعتمدة ({(plan.masteredReviewBlocks || []).length}/{reviewBlocks.length})
+              {plan.reviewTrack === 'juz' ? 'الأجزاء المعتمدة' : 'الأحزاب المعتمدة'} ({effectiveMasteredReviewBlocks.length}/{reviewBlocks.length})
             </span>
           </button>
 
@@ -1807,12 +2090,12 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
                   <div className="flex items-center gap-1.5 min-w-0">
                     <CheckCircle2 size={16} className="text-emerald-600 shrink-0" />
                     <span className="text-xs font-black text-indigo-950 truncate">
-                      الأحزاب المعتمدة للمراجعة القديمة
+                      {plan.reviewTrack === 'juz' ? 'الأجزاء المعتمدة للمراجعة القديمة' : 'الأحزاب المعتمدة للمراجعة القديمة'}
                     </span>
                   </div>
 
                   <span className="text-[10px] bg-emerald-100 text-emerald-800 border border-emerald-300 px-2 py-0.5 rounded-md font-black shrink-0">
-                    {(plan.masteredReviewBlocks || []).length} من أصل {reviewBlocks.length} حزباً
+                    {effectiveMasteredReviewBlocks.length} من أصل {reviewBlocks.length} {plan.reviewTrack === 'juz' ? 'جزءاً' : 'حزباً'}
                   </span>
                 </div>
 
@@ -1881,7 +2164,7 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
                   </div>
                 ) : (
                   filteredReviewBlocks.map((block) => {
-                    const isMastered = (plan.masteredReviewBlocks || []).includes(block.id);
+                    const isMastered = effectiveMasteredIds.includes(block.id);
                     const isCurrent = plan.currentReviewBlockId === block.id;
 
                     return (
@@ -2067,6 +2350,7 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
 
               <motion.button
                 type="button"
+                data-tour="curriculum-save-btn"
                 disabled={isSaving}
                 onClick={handleCommitSave}
                 whileTap={{ scale: 0.96 }}

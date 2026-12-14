@@ -1,4 +1,4 @@
-<!-- CODEMAP_FINGERPRINT: 52dc0ba901ed24b7c9117190 -->
+<!-- CODEMAP_FINGERPRINT: b9bf6631c106767be177dc3e -->
 # خريطة الاعتماديات ونطاق التأثير (DEPENDENCY_MAP.md)
 
 > **مستند مولّد آلياً عبر `ts-morph` (`npm run codemap`).**
@@ -10,7 +10,7 @@
 3. **واجب المطور / الـ AI Agent:** راجع دائماً قسم **"قنوات الاقتران الديناميكي"** أدناه وشغّل الاختبارات المرجعية والوظيفية بعد كل تعديل.
 
 - **حالة حدود الطبقات المعمارية:** `سليمة (0 مخالفات)`
-- **البصمة الهيكلية (AST Fingerprint):** `52dc0ba901ed24b7c9117190`
+- **البصمة الهيكلية (AST Fingerprint):** `b9bf6631c106767be177dc3e`
 
 ---
 
@@ -21,9 +21,9 @@
 | `src/types.ts` | Application/Root | **136** | `🔴 HIGH_IMPACT` |
 | `src/core/engines/calendar/index.ts` | Core/Engines | **56** | `🔴 HIGH_IMPACT` |
 | `src/utils/api.ts` | Core/Engines & Utils | **32** | `🔴 HIGH_IMPACT` |
+| `src/core/engines/quran/index.ts` | Core/Engines | **26** | `🔴 HIGH_IMPACT` |
 | `src/context/CircleSettingsContext.tsx` | Client/Context | **25** | `🔴 HIGH_IMPACT` |
 | `src/utils/complexManager.ts` | Core/Engines & Utils | **25** | `🔴 HIGH_IMPACT` |
-| `src/core/engines/quran/index.ts` | Core/Engines | **21** | `🔴 HIGH_IMPACT` |
 | `src/core/engines/scoring/index.ts` | Core/Engines | **18** | `🔴 HIGH_IMPACT` |
 | `src/firebase.ts` | Application/Root | **18** | `🔴 HIGH_IMPACT` |
 | `src/server/storage/fileStore.ts` | Server/Backend | **17** | `🔴 HIGH_IMPACT` |
@@ -45,10 +45,10 @@
 | `src/components/FormField.tsx` | Features/Components | **8** | `🔴 HIGH_IMPACT` |
 | `src/core/engines/data/index.ts` | Core/Engines | **8** | `🔴 HIGH_IMPACT` |
 | `src/features/statistics/types.ts` | Application/Root | **8** | `🔴 HIGH_IMPACT` |
+| `src/features/tour/tourConfig.ts` | Application/Root | **8** | `🔴 HIGH_IMPACT` |
 | `src/services/cloudSync.ts` | Client/Services | **8** | `🔴 HIGH_IMPACT` |
 | `src/components/AttendanceView.tsx` | Features/Components | **7** | `🟡 MEDIUM_IMPACT` |
 | `src/features/mushaf/types.ts` | Application/Root | **7** | `🟡 MEDIUM_IMPACT` |
-| `src/features/tour/tourConfig.ts` | Application/Root | **7** | `🟡 MEDIUM_IMPACT` |
 | `src/components/BrandComponents.tsx` | Features/Components | **6** | `🟡 MEDIUM_IMPACT` |
 | `src/core/engines/tracking/index.ts` | Core/Engines | **6** | `🟡 MEDIUM_IMPACT` |
 | `src/features/mushaf/engine/mushafEngine.ts` | Application/Root | **6** | `🟡 MEDIUM_IMPACT` |
@@ -60,6 +60,7 @@
 | `src/core/engines/quran/mushafLines.ts` | Core/Engines | **5** | `🟡 MEDIUM_IMPACT` |
 | `src/core/engines/scoring/scoringConfigAndIndexes.ts` | Core/Engines | **5** | `🟡 MEDIUM_IMPACT` |
 | `src/features/circles/modals/index.ts` | Features/Circles | **5** | `🟡 MEDIUM_IMPACT` |
+| `src/features/students/components/UnconfiguredCurriculumCard.tsx` | Features/Students | **5** | `🟡 MEDIUM_IMPACT` |
 | `src/features/tour/components/TahbeerStarMark.tsx` | Application/Root | **5** | `🟡 MEDIUM_IMPACT` |
 | `src/core/engines/calendar/cyclesEngine.ts` | Core/Engines | **4** | `🟡 MEDIUM_IMPACT` |
 | `src/features/attendance/modals/index.ts` | Features/Attendance | **4** | `🟡 MEDIUM_IMPACT` |
@@ -92,6 +93,7 @@
 | `src/features/statistics/index.ts` | Application/Root | **3** | `🟢 LOW_IMPACT` |
 | `src/features/statistics/services/statisticsAdapter.ts` | Application/Root | **3** | `🟢 LOW_IMPACT` |
 | `src/features/students/components/CurriculumQuickSetupView.tsx` | Features/Students | **3** | `🟢 LOW_IMPACT` |
+| `src/features/tour/components/SpotlightCoachmarkLayer.tsx` | Application/Root | **3** | `🟢 LOW_IMPACT` |
 | `src/hooks/useStudents.ts` | Client/Hooks | **3** | `🟢 LOW_IMPACT` |
 | `src/server/middlewares/rateLimiter.ts` | Server/Backend | **3** | `🟢 LOW_IMPACT` |
 | `src/server/security.ts` | Server/Backend | **3** | `🟢 LOW_IMPACT` |
@@ -160,9 +162,9 @@
 | `src/features/statistics/components/AcademicMonitoringChart.tsx` | Application/Root | **2** | `🟢 LOW_IMPACT` |
 | `src/features/statistics/components/AttendanceMonitoringChart.tsx` | Application/Root | **2** | `🟢 LOW_IMPACT` |
 | `src/features/statistics/components/BehaviorMonitoringChart.tsx` | Application/Root | **2** | `🟢 LOW_IMPACT` |
-| `src/features/tour/components/SpotlightCoachmarkLayer.tsx` | Application/Root | **2** | `🟢 LOW_IMPACT` |
 | `src/features/tour/components/TourGuidePath.tsx` | Application/Root | **2** | `🟢 LOW_IMPACT` |
 | `src/features/tour/components/TourOpeningStage.tsx` | Application/Root | **2** | `🟢 LOW_IMPACT` |
+| `src/features/tour/curriculumTourSteps.ts` | Application/Root | **2** | `🟢 LOW_IMPACT` |
 | `src/features/tour/index.ts` | Application/Root | **2** | `🟢 LOW_IMPACT` |
 | `src/features/tour/tourStorage.ts` | Application/Root | **2** | `🟢 LOW_IMPACT` |
 | `src/features/tracking/components/CumulativeTrackCard.tsx` | Features/Tracking | **2** | `🟢 LOW_IMPACT` |
@@ -423,7 +425,7 @@
 - **يتأثر بتعديله (`Used By` — 3):** `scripts/tests/tahbeer-release-tour.test.ts`, `src/app/index.ts`, `src/app/views/AppViewRouter.tsx`
 
 ### `src/app/views/StudentsAndTeachersDirectoryView.tsx` — `[🟢 LOW_IMPACT]`
-- **يعتمد على (`Depends On` — 5):** `src/AppComponents.tsx`, `src/app/types.ts`, `src/core/engines/calendar/index.ts`, `src/features/students/components/SiblingManagement.tsx`, `src/types.ts`
+- **يعتمد على (`Depends On` — 6):** `src/AppComponents.tsx`, `src/app/types.ts`, `src/core/engines/calendar/index.ts`, `src/core/engines/quran/index.ts`, `src/features/students/components/SiblingManagement.tsx`, `src/types.ts`
 - **يتأثر بتعديله (`Used By` — 2):** `src/app/index.ts`, `src/app/views/AppViewRouter.tsx`
 
 ### `src/AppComponents.tsx` — `[🔴 HIGH_IMPACT]`
@@ -467,7 +469,7 @@
 - **أحداث `CustomEvent` المشتركة:** `sms-settings-updated`
 
 ### `src/components/CircleDetailView.tsx` — `[🟢 LOW_IMPACT]`
-- **يعتمد على (`Depends On` — 8):** `src/components/AttendanceView.tsx`, `src/components/CircleTracksManager.tsx`, `src/components/StudentSchedulesView.tsx`, `src/core/engines/calendar/index.ts`, `src/features/circles/modals/index.ts`, `src/features/shared/modals/index.ts`, `src/types.ts`, `src/utils/api.ts`
+- **يعتمد على (`Depends On` — 9):** `src/components/AttendanceView.tsx`, `src/components/CircleTracksManager.tsx`, `src/components/StudentSchedulesView.tsx`, `src/core/engines/calendar/index.ts`, `src/core/engines/quran/index.ts`, `src/features/circles/modals/index.ts`, `src/features/shared/modals/index.ts`, `src/types.ts`, `src/utils/api.ts`
 - **يتأثر بتعديله (`Used By` — 1):** `src/AppComponents.tsx`
 - **مفاتيح `localStorage` المرتبطة:** `sms_auth_token`
 - **مسارات `REST API` المرتبطة:** `/api/queue/clear`, `/api/settings`, `/api/whatsapp/instances`
@@ -663,11 +665,11 @@
 - **أحداث `CustomEvent` المشتركة:** `sms-academic-settings-updated`, `sms-penalties-settings-updated`
 
 ### `src/components/StudentDetailFullView.tsx` — `[🟢 LOW_IMPACT]`
-- **يعتمد على (`Depends On` — 13):** `src/components/AttendanceView.tsx`, `src/components/CommonUI.tsx`, `src/components/StudentSmartSetup.tsx`, `src/context/CircleSettingsContext.tsx`, `src/core/engines/calendar/index.ts`, `src/core/engines/quran/index.ts`, `src/features/mushaf/index.ts`, `src/features/reports/index.ts`, `src/features/shared/modals/index.ts`, `src/features/students/components/SiblingManagement.tsx`, `src/features/students/components/StudentEvaluationTab.tsx`, `src/features/tracking/index.ts`, `src/types.ts`
+- **يعتمد على (`Depends On` — 14):** `src/components/AttendanceView.tsx`, `src/components/CommonUI.tsx`, `src/components/StudentSmartSetup.tsx`, `src/context/CircleSettingsContext.tsx`, `src/core/engines/calendar/index.ts`, `src/core/engines/quran/index.ts`, `src/features/mushaf/index.ts`, `src/features/reports/index.ts`, `src/features/shared/modals/index.ts`, `src/features/students/components/SiblingManagement.tsx`, `src/features/students/components/StudentEvaluationTab.tsx`, `src/features/students/components/UnconfiguredCurriculumCard.tsx`, `src/features/tracking/index.ts`, `src/types.ts`
 - **يتأثر بتعديله (`Used By` — 2):** `scripts/tests/phase2-cycles-archives.test.ts`, `src/AppComponents.tsx`
 
 ### `src/components/StudentModal.tsx` — `[🟢 LOW_IMPACT]`
-- **يعتمد على (`Depends On` — 5):** `src/components/FormField.tsx`, `src/components/StudentSmartSetup.tsx`, `src/context/CircleSettingsContext.tsx`, `src/core/engines/quran/index.ts`, `src/types.ts`
+- **يعتمد على (`Depends On` — 6):** `src/components/FormField.tsx`, `src/components/StudentSmartSetup.tsx`, `src/context/CircleSettingsContext.tsx`, `src/core/engines/quran/index.ts`, `src/features/students/components/UnconfiguredCurriculumCard.tsx`, `src/types.ts`
 - **يتأثر بتعديله (`Used By` — 2):** `src/app/modals/AppShellModals.tsx`, `src/components/ArchivesView.tsx`
 
 ### `src/components/StudentSchedulesView.tsx` — `[🟢 LOW_IMPACT]`
@@ -677,6 +679,7 @@
 ### `src/components/StudentSmartSetup.tsx` — `[🟡 MEDIUM_IMPACT]`
 - **يعتمد على (`Depends On` — 5):** `src/context/CircleSettingsContext.tsx`, `src/core/engines/quran/index.ts`, `src/data/quranBlocks.ts`, `src/data/quranMetadata.ts`, `src/types.ts`
 - **يتأثر بتعديله (`Used By` — 5):** `scripts/tests/phase5-app-tracking.test.ts`, `src/components/StudentDetailFullView.tsx`, `src/components/StudentModal.tsx`, `src/features/students/components/CurriculumQuickSetupView.tsx`, `src/features/students/modals/DetailsModal.tsx`
+- **أحداث `CustomEvent` المشتركة:** `sms-tour-curriculum-section`, `sms-tour-curriculum-section-toggled`
 
 ### `src/components/StudentTrackingWrapper.tsx` — `[🟢 LOW_IMPACT]`
 - **يعتمد على (`Depends On` — 4):** `src/components/AttendanceView.tsx`, `src/context/CircleSettingsContext.tsx`, `src/features/tracking/index.ts`, `src/types.ts`
@@ -767,7 +770,7 @@
 
 ### `src/core/engines/quran/index.ts` — `[🔴 HIGH_IMPACT]`
 - **يعتمد على (`Depends On` — 4):** `src/core/engines/quran/curriculumSegments.ts`, `src/core/engines/quran/mushafLines.ts`, `src/core/engines/quran/planProgression.ts`, `src/core/engines/quran/weeklyTargets.ts`
-- **يتأثر بتعديله (`Used By` — 21):** `scripts/tests/engines-equivalence.test.ts`, `scripts/tests/phase1-unified-tracking.test.ts`, `scripts/tests/phase2-cycles-archives.test.ts`, `scripts/tests/phase5-app-tracking.test.ts`, `src/app/services/studentStatsResolver.ts`, `src/components/ManualTrackingView.tsx`, `src/components/StudentDetailFullView.tsx`, `src/components/StudentModal.tsx`, `src/components/StudentSmartSetup.tsx`, `src/components/TeacherRecordingStats.tsx`, `src/core/engines/index.ts`, `src/core/engines/scoring/dailyScoring.ts`, `src/core/engines/scoring/periodScoring.ts`, `src/core/engines/scoring/unifiedEvaluation.ts`, `src/features/reports/metrics/studentFollowupSheetEngine.ts`, `src/features/reports/metrics/studentReportMetrics.ts`, `src/features/reports/modals/BatchPerformanceReportModal.tsx`, `src/features/tracking/components/StudentProfileBanner.tsx`, `src/features/tracking/hooks/useSmartTrackingSession.ts`, `src/features/tracking/services/smartTrackingService.ts`, `src/utils/quranLinesEngine.ts`
+- **يتأثر بتعديله (`Used By` — 26):** `scripts/tests/engines-equivalence.test.ts`, `scripts/tests/phase1-unified-tracking.test.ts`, `scripts/tests/phase2-cycles-archives.test.ts`, `scripts/tests/phase5-app-tracking.test.ts`, `src/app/services/studentStatsResolver.ts`, `src/app/views/StudentsAndTeachersDirectoryView.tsx`, `src/components/CircleDetailView.tsx`, `src/components/ManualTrackingView.tsx`, `src/components/StudentDetailFullView.tsx`, `src/components/StudentModal.tsx`, `src/components/StudentSmartSetup.tsx`, `src/components/TeacherRecordingStats.tsx`, `src/core/engines/index.ts`, `src/core/engines/scoring/dailyScoring.ts`, `src/core/engines/scoring/periodScoring.ts`, `src/core/engines/scoring/unifiedEvaluation.ts`, `src/features/reports/metrics/studentFollowupSheetEngine.ts`, `src/features/reports/metrics/studentReportMetrics.ts`, `src/features/reports/modals/BatchPerformanceReportModal.tsx`, `src/features/students/components/CurriculumQuickSetupView.tsx`, `src/features/students/modals/DetailsModal.tsx`, `src/features/tracking/SmartTrackingSession.tsx`, `src/features/tracking/components/StudentProfileBanner.tsx`, `src/features/tracking/hooks/useSmartTrackingSession.ts`, `src/features/tracking/services/smartTrackingService.ts`, `src/utils/quranLinesEngine.ts`
 
 ### `src/core/engines/quran/mushafLines.ts` — `[🟡 MEDIUM_IMPACT]`
 - **يعتمد على (`Depends On` — 2):** `src/data/quranLayout.ts`, `src/data/quranMetadata.ts`
@@ -1114,7 +1117,7 @@
 - **يتأثر بتعديله (`Used By` — 8):** `src/features/statistics/components/AcademicMonitoringChart.tsx`, `src/features/statistics/components/AttendanceMonitoringChart.tsx`, `src/features/statistics/components/BehaviorMonitoringChart.tsx`, `src/features/statistics/components/MonitoringSection.tsx`, `src/features/statistics/components/RankingsSection.tsx`, `src/features/statistics/components/StatisticsScopeBar.tsx`, `src/features/statistics/index.ts`, `src/features/statistics/services/statisticsAdapter.ts`
 
 ### `src/features/students/components/CurriculumQuickSetupView.tsx` — `[🟡 MEDIUM_IMPACT]`
-- **يعتمد على (`Depends On` — 2):** `src/components/StudentSmartSetup.tsx`, `src/types.ts`
+- **يعتمد على (`Depends On` — 4):** `src/components/StudentSmartSetup.tsx`, `src/core/engines/quran/index.ts`, `src/features/students/components/UnconfiguredCurriculumCard.tsx`, `src/types.ts`
 - **يتأثر بتعديله (`Used By` — 3):** `scripts/tests/phase5-app-tracking.test.ts`, `scripts/tests/tahbeer-release-tour.test.ts`, `src/app/views/AppViewRouter.tsx`
 - **أحداث `CustomEvent` المشتركة:** `sms-tour-curriculum-student-switched`
 
@@ -1127,12 +1130,16 @@
 - **يتأثر بتعديله (`Used By` — 1):** `src/components/StudentDetailFullView.tsx`
 - **مفاتيح `localStorage` المرتبطة:** `sms_academic_month_start_date`
 
+### `src/features/students/components/UnconfiguredCurriculumCard.tsx` — `[🟡 MEDIUM_IMPACT]`
+- **يعتمد على (`Depends On` — 0):** *(لا يستورد وحدات داخلية)*
+- **يتأثر بتعديله (`Used By` — 5):** `src/components/StudentDetailFullView.tsx`, `src/components/StudentModal.tsx`, `src/features/students/components/CurriculumQuickSetupView.tsx`, `src/features/students/modals/DetailsModal.tsx`, `src/features/tracking/SmartTrackingSession.tsx`
+
 ### `src/features/students/modals/ChangeStudentStatusModal.tsx` — `[🟢 LOW_IMPACT]`
 - **يعتمد على (`Depends On` — 1):** `src/types.ts`
 - **يتأثر بتعديله (`Used By` — 1):** `src/features/students/modals/index.ts`
 
 ### `src/features/students/modals/DetailsModal.tsx` — `[🟢 LOW_IMPACT]`
-- **يعتمد على (`Depends On` — 9):** `src/components/AttendanceView.tsx`, `src/components/CommonUI.tsx`, `src/components/StudentSmartSetup.tsx`, `src/core/engines/calendar/index.ts`, `src/core/engines/scoring/index.ts`, `src/features/reports/index.ts`, `src/features/shared/modals/ConfirmDialog.tsx`, `src/features/students/components/SiblingManagement.tsx`, `src/types.ts`
+- **يعتمد على (`Depends On` — 11):** `src/components/AttendanceView.tsx`, `src/components/CommonUI.tsx`, `src/components/StudentSmartSetup.tsx`, `src/core/engines/calendar/index.ts`, `src/core/engines/quran/index.ts`, `src/core/engines/scoring/index.ts`, `src/features/reports/index.ts`, `src/features/shared/modals/ConfirmDialog.tsx`, `src/features/students/components/SiblingManagement.tsx`, `src/features/students/components/UnconfiguredCurriculumCard.tsx`, `src/types.ts`
 - **يتأثر بتعديله (`Used By` — 1):** `src/features/students/modals/index.ts`
 - **مفاتيح `localStorage` المرتبطة:** `sms_penalty_absence`, `sms_penalty_excused`, `sms_penalty_late`, `sms_penalty_mistake`, `sms_weight_academic`, `sms_weight_attendance`, `sms_weight_behavior`
 
@@ -1166,9 +1173,9 @@
 - **مفاتيح `localStorage` المرتبطة:** `sms_auth_token`
 - **مسارات `REST API` المرتبطة:** `/api/admin/users/confirm-setup`, `/api/admin/users/setup-account`
 
-### `src/features/tour/components/SpotlightCoachmarkLayer.tsx` — `[🟢 LOW_IMPACT]`
+### `src/features/tour/components/SpotlightCoachmarkLayer.tsx` — `[🟡 MEDIUM_IMPACT]`
 - **يعتمد على (`Depends On` — 3):** `src/features/tour/components/TahbeerStarMark.tsx`, `src/features/tour/components/TourGuidePath.tsx`, `src/features/tour/tourConfig.ts`
-- **يتأثر بتعديله (`Used By` — 2):** `src/features/tour/TahbeerReleaseTour.tsx`, `src/features/tour/index.ts`
+- **يتأثر بتعديله (`Used By` — 3):** `src/features/tour/TahbeerReleaseTour.tsx`, `src/features/tour/curriculumTourSteps.ts`, `src/features/tour/index.ts`
 
 ### `src/features/tour/components/TahbeerStarMark.tsx` — `[🟡 MEDIUM_IMPACT]`
 - **يعتمد على (`Depends On` — 1):** `src/features/tour/tourConfig.ts`
@@ -1182,18 +1189,23 @@
 - **يعتمد على (`Depends On` — 2):** `src/features/tour/components/TahbeerStarMark.tsx`, `src/features/tour/tourConfig.ts`
 - **يتأثر بتعديله (`Used By` — 2):** `src/features/tour/TahbeerReleaseTour.tsx`, `src/features/tour/index.ts`
 
+### `src/features/tour/curriculumTourSteps.ts` — `[🟢 LOW_IMPACT]`
+- **يعتمد على (`Depends On` — 2):** `src/features/tour/components/SpotlightCoachmarkLayer.tsx`, `src/features/tour/tourConfig.ts`
+- **يتأثر بتعديله (`Used By` — 2):** `src/features/tour/TahbeerReleaseTour.tsx`, `src/features/tour/index.ts`
+- **أحداث `CustomEvent` المشتركة:** `sms-tour-curriculum-section`
+
 ### `src/features/tour/index.ts` — `[🟢 LOW_IMPACT]`
-- **يعتمد على (`Depends On` — 7):** `src/features/tour/TahbeerReleaseTour.tsx`, `src/features/tour/components/SpotlightCoachmarkLayer.tsx`, `src/features/tour/components/TahbeerStarMark.tsx`, `src/features/tour/components/TourGuidePath.tsx`, `src/features/tour/components/TourOpeningStage.tsx`, `src/features/tour/tourConfig.ts`, `src/features/tour/tourStorage.ts`
+- **يعتمد على (`Depends On` — 8):** `src/features/tour/TahbeerReleaseTour.tsx`, `src/features/tour/components/SpotlightCoachmarkLayer.tsx`, `src/features/tour/components/TahbeerStarMark.tsx`, `src/features/tour/components/TourGuidePath.tsx`, `src/features/tour/components/TourOpeningStage.tsx`, `src/features/tour/curriculumTourSteps.ts`, `src/features/tour/tourConfig.ts`, `src/features/tour/tourStorage.ts`
 - **يتأثر بتعديله (`Used By` — 2):** `scripts/tests/tahbeer-release-tour.test.ts`, `src/components/WelcomeReturnCelebrationModal.tsx`
 
 ### `src/features/tour/TahbeerReleaseTour.tsx` — `[🟢 LOW_IMPACT]`
-- **يعتمد على (`Depends On` — 5):** `src/features/tour/components/SpotlightCoachmarkLayer.tsx`, `src/features/tour/components/TahbeerStarMark.tsx`, `src/features/tour/components/TourOpeningStage.tsx`, `src/features/tour/tourConfig.ts`, `src/features/tour/tourStorage.ts`
+- **يعتمد على (`Depends On` — 6):** `src/features/tour/components/SpotlightCoachmarkLayer.tsx`, `src/features/tour/components/TahbeerStarMark.tsx`, `src/features/tour/components/TourOpeningStage.tsx`, `src/features/tour/curriculumTourSteps.ts`, `src/features/tour/tourConfig.ts`, `src/features/tour/tourStorage.ts`
 - **يتأثر بتعديله (`Used By` — 1):** `src/features/tour/index.ts`
-- **أحداث `CustomEvent` المشتركة:** `sms-tour-close-a4-preview`, `sms-tour-curriculum-student-switched`
+- **أحداث `CustomEvent` المشتركة:** `sms-tour-close-a4-preview`, `sms-tour-curriculum-section-toggled`, `sms-tour-curriculum-student-switched`
 
-### `src/features/tour/tourConfig.ts` — `[🟡 MEDIUM_IMPACT]`
+### `src/features/tour/tourConfig.ts` — `[🔴 HIGH_IMPACT]`
 - **يعتمد على (`Depends On` — 1):** `src/app/types.ts`
-- **يتأثر بتعديله (`Used By` — 7):** `src/features/tour/TahbeerReleaseTour.tsx`, `src/features/tour/components/SpotlightCoachmarkLayer.tsx`, `src/features/tour/components/TahbeerStarMark.tsx`, `src/features/tour/components/TourGuidePath.tsx`, `src/features/tour/components/TourOpeningStage.tsx`, `src/features/tour/index.ts`, `src/features/tour/tourStorage.ts`
+- **يتأثر بتعديله (`Used By` — 8):** `src/features/tour/TahbeerReleaseTour.tsx`, `src/features/tour/components/SpotlightCoachmarkLayer.tsx`, `src/features/tour/components/TahbeerStarMark.tsx`, `src/features/tour/components/TourGuidePath.tsx`, `src/features/tour/components/TourOpeningStage.tsx`, `src/features/tour/curriculumTourSteps.ts`, `src/features/tour/index.ts`, `src/features/tour/tourStorage.ts`
 
 ### `src/features/tour/tourStorage.ts` — `[🟢 LOW_IMPACT]`
 - **يعتمد على (`Depends On` — 1):** `src/features/tour/tourConfig.ts`
@@ -1248,7 +1260,7 @@
 - **مفاتيح `localStorage` المرتبطة:** `sms_active_tracking_month`, `sms_active_tracking_year`
 
 ### `src/features/tracking/SmartTrackingSession.tsx` — `[🟢 LOW_IMPACT]`
-- **يعتمد على (`Depends On` — 10):** `src/features/tracking/components/CumulativeTrackCard.tsx`, `src/features/tracking/components/MemorizationTrackCard.tsx`, `src/features/tracking/components/RecordedSessionView.tsx`, `src/features/tracking/components/ReviewTrackCard.tsx`, `src/features/tracking/components/SessionOverlays.tsx`, `src/features/tracking/components/SmartTrackingFooter.tsx`, `src/features/tracking/components/SmartTrackingHeader.tsx`, `src/features/tracking/components/StudentProfileBanner.tsx`, `src/features/tracking/hooks/useSmartTrackingSession.ts`, `src/features/tracking/types.ts`
+- **يعتمد على (`Depends On` — 12):** `src/core/engines/quran/index.ts`, `src/features/students/components/UnconfiguredCurriculumCard.tsx`, `src/features/tracking/components/CumulativeTrackCard.tsx`, `src/features/tracking/components/MemorizationTrackCard.tsx`, `src/features/tracking/components/RecordedSessionView.tsx`, `src/features/tracking/components/ReviewTrackCard.tsx`, `src/features/tracking/components/SessionOverlays.tsx`, `src/features/tracking/components/SmartTrackingFooter.tsx`, `src/features/tracking/components/SmartTrackingHeader.tsx`, `src/features/tracking/components/StudentProfileBanner.tsx`, `src/features/tracking/hooks/useSmartTrackingSession.ts`, `src/features/tracking/types.ts`
 - **يتأثر بتعديله (`Used By` — 1):** `src/features/tracking/index.ts`
 
 ### `src/features/tracking/types.ts` — `[🔴 HIGH_IMPACT]`

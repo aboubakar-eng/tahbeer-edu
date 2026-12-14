@@ -4,6 +4,7 @@ import {
   TOUR_STAGE_TRANSITIONS,
   TOUR_TIMINGS,
   TourAppBridge,
+  TourMode,
   TourStepId,
   TourUpdateMessage,
 } from './tourConfig';
@@ -15,13 +16,20 @@ import {
   SpotlightStepPresentation,
   findFirstVisibleElement,
 } from './components/SpotlightCoachmarkLayer';
+import {
+  isCurriculumWalkthroughStep,
+  openCurriculumSectionForTour,
+  resolveCurriculumTourStep,
+} from './curriculumTourSteps';
 
 export interface TahbeerReleaseTourProps {
   isOpen: boolean;
+  mode?: TourMode;
   userFullName?: string;
   siteName?: string;
   messages?: TourUpdateMessage[];
   bridge?: TourAppBridge;
+  onCurriculumWalkthroughReached?: () => void;
   onClose: () => void;
 }
 
@@ -48,25 +56,34 @@ function usePrefersReducedMotion(): boolean {
 
 const TahbeerReleaseTourSession: React.FC<TahbeerReleaseTourProps> = ({
   isOpen,
+  mode: rawMode,
   userFullName,
   messages,
   bridge,
+  onCurriculumWalkthroughReached,
   onClose,
 }) => {
+  const mode: TourMode = rawMode === 'curriculum_only' ? 'curriculum_only' : 'full';
   const firstName = useMemo(() => extractUserFirstName(userFullName), [userFullName]);
   const reducedMotion = usePrefersReducedMotion();
 
-  const [step, setStep] = useState<TourStepId>('opening');
+  const [step, setStep] = useState<TourStepId>(() =>
+    mode === 'curriculum_only' ? 'closing_curriculum_intro' : 'opening'
+  );
   const [canSwitchCurriculumStudent, setCanSwitchCurriculumStudent] = useState<boolean>(true);
   const timersRef = useRef<number[]>([]);
   const cancelledRef = useRef<boolean>(false);
 
-  // Keep latest bridge & onClose in refs so parent App re-renders never cancel or restart active timers
+  // Keep latest bridge & callbacks in refs so parent App re-renders never cancel or restart active timers
   const bridgeRef = useRef<TourAppBridge | undefined>(bridge);
   bridgeRef.current = bridge;
 
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
+
+  const onCurriculumReachedRef = useRef(onCurriculumWalkthroughReached);
+  onCurriculumReachedRef.current = onCurriculumWalkthroughReached;
+  const curriculumReachedEmittedRef = useRef<boolean>(false);
 
   const clearAllTimers = useCallback(() => {
     for (const id of timersRef.current) {
@@ -120,16 +137,22 @@ const TahbeerReleaseTourSession: React.FC<TahbeerReleaseTourProps> = ({
     }
 
     cancelledRef.current = false;
-    setStep('opening');
+    curriculumReachedEmittedRef.current = false;
 
-    // Prepare dashboard underneath the opening veil so Stage 2 reveals the real teacher dashboard immediately
-    const activeBridge = bridgeRef.current;
-    if (activeBridge) {
-      activeBridge.setSelectedCircle(null);
-      activeBridge.setSelectedStudent(null);
-      activeBridge.setIsMobileMoreOpen(false);
-      if (activeBridge.currentView !== 'dashboard') {
-        activeBridge.setCurrentView('dashboard');
+    if (mode === 'curriculum_only') {
+      setStep('closing_curriculum_intro');
+      openCurriculumSectionForTour(null);
+    } else {
+      setStep('opening');
+      // Prepare dashboard underneath the opening veil so Stage 2 reveals the real teacher dashboard immediately
+      const activeBridge = bridgeRef.current;
+      if (activeBridge) {
+        activeBridge.setSelectedCircle(null);
+        activeBridge.setSelectedStudent(null);
+        activeBridge.setIsMobileMoreOpen(false);
+        if (activeBridge.currentView !== 'dashboard') {
+          activeBridge.setCurrentView('dashboard');
+        }
       }
     }
 
@@ -138,7 +161,16 @@ const TahbeerReleaseTourSession: React.FC<TahbeerReleaseTourProps> = ({
       clearAllTimers();
       cleanupDomFocus();
     };
-  }, [isOpen, clearAllTimers, cleanupDomFocus]);
+  }, [isOpen, mode, clearAllTimers, cleanupDomFocus]);
+
+  // Mark curriculum walkthrough reached once the user enters any curriculum step
+  useEffect(() => {
+    if (!isOpen || curriculumReachedEmittedRef.current) return;
+    if (isCurriculumWalkthroughStep(step)) {
+      curriculumReachedEmittedRef.current = true;
+      onCurriculumReachedRef.current?.();
+    }
+  }, [isOpen, step]);
 
   // Helper: advance directly into Stage 4 navigation steps
   const startStage4Navigation = useCallback(() => {
@@ -342,6 +374,33 @@ const TahbeerReleaseTourSession: React.FC<TahbeerReleaseTourProps> = ({
       setStep('closing_curriculum_intro');
     }
   }, [isOpen, currentView, step]);
+
+  // Interactive watcher: closing_curriculum_create -> closing_curriculum_sections once student curriculum is created
+  useEffect(() => {
+    if (!isOpen || step !== 'closing_curriculum_create') return;
+    const interval = window.setInterval(() => {
+      if (cancelledRef.current) return;
+      if (findFirstVisibleElement(['[data-tour="curriculum-tracks-sections"]'])) {
+        openCurriculumSectionForTour(null);
+        setStep('closing_curriculum_sections');
+      }
+    }, 150);
+    return () => window.clearInterval(interval);
+  }, [isOpen, step]);
+
+  // Interactive watcher: closing_curriculum_open_mem -> closing_curriculum_toggle once Memorization accordion opens
+  useEffect(() => {
+    if (!isOpen || step !== 'closing_curriculum_open_mem') return;
+    const handleSectionToggled = (evt: Event) => {
+      if (cancelledRef.current) return;
+      const detail = (evt as CustomEvent<{ section: string; open: boolean }>).detail;
+      if (detail?.section === 'memorization' && detail.open) {
+        setStep('closing_curriculum_toggle');
+      }
+    };
+    window.addEventListener('sms-tour-curriculum-section-toggled', handleSectionToggled);
+    return () => window.removeEventListener('sms-tour-curriculum-section-toggled', handleSectionToggled);
+  }, [isOpen, step]);
 
   // Interactive practice watcher: Stage 5 (closing_curriculum_arrows -> closing_curriculum_ready once teacher tries arrows)
   useEffect(() => {
@@ -781,96 +840,18 @@ const TahbeerReleaseTourSession: React.FC<TahbeerReleaseTourProps> = ({
       };
       break;
 
-    case 'closing_curriculum_intro':
-      presentation = {
-        stepKey: 'closing_curriculum_intro',
-        selectors: [],
-        noSpotlight: true,
-        message:
-          'هذه هي صفحة «إعداد المقررات» — منها تجهّز وتحدّث مقررات طلابك بسرعة ليعمل الرصد الذكي بدقة.',
-        subtext: 'اضغط «متابعة الجولة» للتعرّف على أقسام المقرر وطريقة التنقّل بين الطلاب.',
-        allowTargetClick: false,
-        primaryActionLabel: 'متابعة الجولة',
-        stageIndicator: '٥ / ٥',
-      };
-      onPrimaryAction = () => setStep('closing_curriculum_sections');
+    default: {
+      const curriculumStep = resolveCurriculumTourStep(step, {
+        mode,
+        canSwitchCurriculumStudent,
+        setStep,
+      });
+      if (!curriculumStep) return null;
+      presentation = curriculumStep.presentation;
+      onPrimaryAction = curriculumStep.onPrimaryAction;
+      onTargetUnavailable = curriculumStep.onTargetUnavailable;
       break;
-
-    case 'closing_curriculum_sections':
-      presentation = {
-        stepKey: 'closing_curriculum_sections',
-        selectors: ['[data-tour="curriculum-tracks-sections"]'],
-        message:
-          'من هنا تقدر تخصّص مقررات الأنواع الثلاثة لكل طالب: «الحفظ الجديد»، و«التراكمي والتثبيت»، و«المراجعة القديمة».',
-        subtext: 'اضغط على أي قسم لاحقًا لفتحه وتحديد السورة والآية والمقدار اليومي بسهولة.',
-        allowTargetClick: false,
-        emphasizeTarget: true,
-        primaryActionLabel: 'متابعة الجولة',
-        stageIndicator: '٥ / ٥',
-        spotlightPadding: 8,
-      };
-      onPrimaryAction = () => setStep('closing_curriculum_toggle');
-      onTargetUnavailable = () => setStep('closing_curriculum_toggle');
-      break;
-
-    case 'closing_curriculum_toggle':
-      presentation = {
-        stepKey: 'closing_curriculum_toggle',
-        selectors: ['[data-tour="curriculum-track-toggle"]'],
-        message:
-          'ومن زر التفعيل هذا تقدر تفعّل أو توقف أي مقرر للطالب حسب حاجته (مثل طالب مراجعة فقط بدون حفظ جديد).',
-        subtext: 'المقرر المعطّل لن يُطلب من الطالب في الرصد الذكي ولن يؤثر على تقييمه.',
-        allowTargetClick: false,
-        zoomTarget: true,
-        primaryActionLabel: 'متابعة الجولة',
-        stageIndicator: '٥ / ٥',
-        spotlightPadding: 8,
-      };
-      onPrimaryAction = () => setStep('closing_curriculum_arrows');
-      onTargetUnavailable = () => setStep('closing_curriculum_arrows');
-      break;
-
-    case 'closing_curriculum_arrows':
-      presentation = {
-        stepKey: 'closing_curriculum_arrows',
-        selectors: ['[data-tour="curriculum-first-student-selector"]'],
-        message:
-          'ومن هنا تتنقّل بين طلابك بسرعة بالأسهم («التالي» و«السابق») لإعداد مقرراتهم واحدًا تلو الآخر.',
-        allowTargetClick: canSwitchCurriculumStudent,
-        zoomTarget: true,
-        clickHint: canSwitchCurriculumStudent
-          ? 'جرّب اضغط على سهم «التالي» للانتقال لطالب آخر'
-          : undefined,
-        primaryActionLabel: canSwitchCurriculumStudent ? undefined : 'متابعة الجولة',
-        stageIndicator: '٥ / ٥',
-        spotlightPadding: 8,
-      };
-      onPrimaryAction = canSwitchCurriculumStudent
-        ? undefined
-        : () => setStep('closing_curriculum_ready');
-      onTargetUnavailable = () => setStep('closing_curriculum_ready');
-      break;
-
-    case 'closing_curriculum_ready':
-      presentation = {
-        stepKey: 'closing_curriculum_ready',
-        selectors: [
-          '[data-tour="curriculum-quick-setup-card"]',
-          '[data-tour="curriculum-first-student-selector"]',
-        ],
-        message: 'ممتاز! يلا يا وحش، ابدأ الآن بتجهيز مقررات طلابك، والباقي استكشفه على راحتك!',
-        allowTargetClick: false,
-        emphasizeTarget: true,
-        primaryActionLabel: 'ابدأ الآن',
-        stageIndicator: '٥ / ٥',
-        spotlightPadding: 8,
-      };
-      onPrimaryAction = () => setStep('closing_star_outro');
-      onTargetUnavailable = () => setStep('closing_star_outro');
-      break;
-
-    default:
-      return null;
+    }
   }
 
   if (!presentation) return null;

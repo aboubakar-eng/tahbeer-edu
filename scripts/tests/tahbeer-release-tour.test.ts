@@ -62,6 +62,8 @@ import {
   getTourUpdateMessages,
   hasUserSeenWelcomeReturn,
   markWelcomeReturnSeenForUser,
+  hasUserSeenCurriculumTour,
+  markCurriculumTourSeenForUser,
   resetWelcomeReturnCelebrationForAllUsers,
   markFreshLoginForWelcomeCelebration,
   consumeFreshLoginForWelcomeCelebration,
@@ -74,6 +76,7 @@ import {
   TahbeerReleaseTour,
   SpotlightCoachmarkLayer,
   computeCoachmarkLayout,
+  resolveCurriculumTourStep,
 } from '../../src/features/tour';
 import { DashboardCirclesView } from '../../src/app/views/DashboardCirclesView';
 import { AppMobileNav } from '../../src/app/layout/AppMobileNav';
@@ -146,6 +149,22 @@ const sampleStudent: Student = {
   enrollmentStatus: 'regular',
   registrationDate: '2026-01-01T00:00:00.000Z',
   dailyProgressRecords: [],
+  smartPlan: {
+    isConfigured: true,
+    currentSurah: 78,
+    currentAyah: 1,
+    targetLinesPerDay: 15,
+    memorizationDirection: 'backward',
+    cumulativeMode: 'accumulative',
+    cumulativeDirection: 'backward',
+    cumulativeStartSurah: 114,
+    cumulativeStartAyah: 1,
+    cumulativeAnchorSurah: 114,
+    cumulativeAnchorAyah: 1,
+    cumulativeGapDailyLines: 15,
+    reviewTrack: 'half_juz',
+    reviewDirection: 'backward',
+  },
 };
 
 runTest('آلية حفظ المشاهدة لكل حساب وإصدار وإعادة الدخول والتخطي', () => {
@@ -345,6 +364,54 @@ runTest('ربط عناصر الجولة الفعلية على الجوال وا�
   assert.ok(curriculumHtml.includes('data-tour="curriculum-student-next-btn"'));
   assert.ok(curriculumHtml.includes('data-tour="curriculum-tracks-sections"'));
   assert.ok(curriculumHtml.includes('data-tour="curriculum-track-toggle"'));
+  assert.ok(curriculumHtml.includes('data-tour="curriculum-mem-header"'));
+  assert.ok(curriculumHtml.includes('data-tour="curriculum-cum-header"'));
+  assert.ok(curriculumHtml.includes('data-tour="curriculum-rev-header"'));
+  assert.ok(curriculumHtml.includes('data-tour="curriculum-save-btn"'));
+
+  // 7. Unconfigured student shows Create Curriculum button with tour marker
+  const unconfiguredStudent: Student = { ...sampleStudent, id: 'STU-UNCONF-1', smartPlan: undefined };
+  const unconfCurriculumHtml = renderToStaticMarkup(
+    React.createElement(CurriculumQuickSetupView, {
+      students: [unconfiguredStudent],
+      circles: [sampleCircle],
+      onUpdateStudent: () => {},
+    }),
+  );
+  assert.ok(unconfCurriculumHtml.includes('data-tour="curriculum-create-btn"'));
+});
+
+runTest('جولة إعداد المقررات المستقلة (curriculum_only) وتخزين مشاهدتها المستقل', () => {
+  localStorage.clear();
+  assert.equal(hasUserSeenCurriculumTour('teacher_existing'), false);
+  markWelcomeReturnSeenForUser('teacher_existing');
+  assert.equal(hasUserSeenWelcomeReturn('teacher_existing'), true);
+  assert.equal(
+    hasUserSeenCurriculumTour('teacher_existing'),
+    false,
+    'User who saw old main tour must still see new curriculum tour once',
+  );
+
+  const soloTourHtml = renderToStaticMarkup(
+    React.createElement(TahbeerReleaseTour, {
+      isOpen: true,
+      mode: 'curriculum_only',
+      userFullName: 'الشيخ صالح',
+      onClose: () => {},
+    }),
+  );
+  assert.ok(soloTourHtml.includes('data-testid="tour-spotlight-closing_curriculum_intro"'));
+  assert.ok(soloTourHtml.includes('إعداد المقررات'));
+
+  const memAyahStep = resolveCurriculumTourStep('closing_curriculum_mem_ayah', {
+    mode: 'curriculum_only',
+    canSwitchCurriculumStudent: true,
+    setStep: () => {},
+  });
+  assert.ok(memAyahStep?.presentation.subtext?.includes('5'));
+
+  markCurriculumTourSeenForUser('teacher_existing');
+  assert.equal(hasUserSeenCurriculumTour('teacher_existing'), true);
 });
 
 runTest('مكوّن الإضاءة يتيح التخطي دائماً ويحمي زر الاعتماد من حفظ رصد تجريبي', () => {

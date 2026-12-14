@@ -19,12 +19,12 @@ import {
   calculateSegmentLines,
   calculateStudentWeeklyTarget,
   calculateTargetSegment,
-  createDefaultSmartPlan,
   formatQuranSegmentText,
   getAyahCoordinate,
   getNextAyah,
   isMemorizationOffDay,
   linesToPages,
+  resolveStudentSmartPlan,
   resolveWeeklyConsolidatedOldReviewBlock,
 } from '../../../core/engines/quran';
 import {
@@ -94,8 +94,7 @@ export function useSmartTrackingSession({
   const totalStudents = studentsList.length;
 
   const studentPlan: StudentSmartPlan = useMemo(() => {
-    if (student.smartPlan) return student.smartPlan;
-    return createDefaultSmartPlan(circleSettings, 78, 1);
+    return resolveStudentSmartPlan(student, circleSettings);
   }, [student, circleSettings]);
 
   const isMemEnabled = studentPlan.enableMemorization !== false;

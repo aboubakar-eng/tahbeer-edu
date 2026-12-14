@@ -12,3 +12,8 @@ export {
 export { TourOpeningStage } from './components/TourOpeningStage';
 export { SpotlightCoachmarkLayer, findFirstVisibleElement } from './components/SpotlightCoachmarkLayer';
 export { computeCoachmarkLayout, TourGuidedEyePath } from './components/TourGuidePath';
+export {
+  isCurriculumWalkthroughStep,
+  openCurriculumSectionForTour,
+  resolveCurriculumTourStep,
+} from './curriculumTourSteps';

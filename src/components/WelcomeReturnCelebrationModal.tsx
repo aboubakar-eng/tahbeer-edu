@@ -2,11 +2,13 @@ import React from 'react';
 import {
   TahbeerReleaseTour,
   TourAppBridge,
+  TourMode,
   TourUpdateMessage,
 } from '../features/tour';
 
 export {
   TOUR_RELEASE_VERSION,
+  CURRICULUM_TOUR_VERSION,
   TOUR_UPDATE_MESSAGES,
   TOUR_TIMINGS,
   getTourUpdateMessages,
@@ -20,31 +22,47 @@ export {
   buildWelcomeSeenStorageKey,
   hasUserSeenWelcomeReturn,
   markWelcomeReturnSeenForUser,
+  buildCurriculumTourSeenStorageKey,
+  hasUserSeenCurriculumTour,
+  markCurriculumTourSeenForUser,
 } from '../features/tour';
 
 export interface WelcomeReturnCelebrationModalProps {
   isOpen: boolean;
+  mode?: TourMode;
   userFullName?: string;
   siteName?: string;
   messages?: TourUpdateMessage[];
   tourBridge?: TourAppBridge;
+  onCurriculumWalkthroughReached?: () => void;
   onClose: () => void;
 }
 
 /**
  * غلاف متوافق عكسياً يعرض جولة «جديد تحبير» التفاعلية الكاملة
- * مع الحفاظ على جميع دوال حفظ المشاهدة وتفعيل الميزة الحالية.
+ * أو جولة «إعداد المقررات» المستقلة مع الحفاظ على جميع دوال حفظ المشاهدة.
  */
 export const WelcomeReturnCelebrationModal: React.FC<
   WelcomeReturnCelebrationModalProps
-> = ({ isOpen, userFullName, siteName, messages, tourBridge, onClose }) => {
+> = ({
+  isOpen,
+  mode = 'full',
+  userFullName,
+  siteName,
+  messages,
+  tourBridge,
+  onCurriculumWalkthroughReached,
+  onClose,
+}) => {
   return (
     <TahbeerReleaseTour
       isOpen={isOpen}
+      mode={mode}
       userFullName={userFullName}
       siteName={siteName}
       messages={messages}
       bridge={tourBridge}
+      onCurriculumWalkthroughReached={onCurriculumWalkthroughReached}
       onClose={onClose}
     />
   );

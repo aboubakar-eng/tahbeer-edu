@@ -707,8 +707,14 @@ export function formatBackwardBlock(block: QuranBlock): QuranBlock {
   return backwardBase;
 }
 
+const TRACK_BLOCKS_CACHE = new Map<string, QuranBlock[]>();
+const SURAH_BLOCK_INDEX_CACHE = new Map<
+  string,
+  Map<number, { block: QuranBlock; index: number }[]>
+>();
+
 /**
- * Helper to fetch blocks by track type with direction awareness:
+ * Helper to fetch blocks by track type with direction awareness (cached once per track+direction for O(1) reuse):
  * 'forward' = تصاعدي: من الفاتحة إلى الناس (جزء 1 إلى 30)
  * 'backward' = تنازلي: من الناس إلى الفاتحة (جزء 30 إلى 1)
  */
@@ -716,43 +722,69 @@ export function getQuranBlocksByTrack(
   trackType: 'juz' | 'half_juz' | 'hizb' | 'rub' = 'half_juz',
   direction: 'forward' | 'backward' = 'forward'
 ): QuranBlock[] {
+  const cacheKey = `${trackType}:${direction}`;
+  const cached = TRACK_BLOCKS_CACHE.get(cacheKey);
+  if (cached) return cached;
+
+  let computed: QuranBlock[];
   if (direction === 'backward') {
     if (trackType === 'juz') {
-      return [...QURAN_AJZAA].reverse().map(formatBackwardBlock);
-    }
-
-    if (trackType === 'hizb' || trackType === 'rub') {
-      // Descending order from An-Nas upwards:
-      // Juz 30 (حزب 60: الناس إلى الأعلى ثم حزب 59: الطارق إلى النبأ)
-      // -> Juz 29 (حزب 58: المرسلات إلى الجن ثم حزب 57: نوح إلى الملك) -> ... -> Juz 1
+      computed = [...QURAN_AJZAA].reverse().map(formatBackwardBlock);
+    } else if (trackType === 'hizb' || trackType === 'rub') {
       const result: QuranBlock[] = [];
       for (let j = 30; j >= 1; j--) {
         const juzAhzab = ALL_AHZAB_BLOCKS.filter((b) => b.juzNumber === j);
         result.push(...[...juzAhzab].reverse().map(formatBackwardBlock));
       }
-      return result;
+      computed = result;
+    } else {
+      const result: QuranBlock[] = [];
+      for (let j = 30; j >= 1; j--) {
+        const juzHalves = ALL_HALF_JUZ_BLOCKS.filter((b) => b.juzNumber === j);
+        result.push(...[...juzHalves].reverse().map(formatBackwardBlock));
+      }
+      computed = result;
     }
-
-    // Default: half_juz in descending order from An-Nas upwards:
-    // Juz 30 (نصف عم الثاني: الناس إلى الأعلى ثم نصف عم الأول: الطارق إلى النبأ)
-    // -> Juz 29 (نصف تبارك الثاني: المرسلات إلى الجن ثم نصف تبارك الأول: نوح إلى الملك)
-    // -> ... -> Juz 1
-    const result: QuranBlock[] = [];
-    for (let j = 30; j >= 1; j--) {
-      const juzHalves = ALL_HALF_JUZ_BLOCKS.filter((b) => b.juzNumber === j);
-      result.push(...[...juzHalves].reverse().map(formatBackwardBlock));
-    }
-    return result;
-  }
-
-  // Forward (تصاعدي: من الفاتحة إلى الناس)
-  if (trackType === 'juz') {
-    return QURAN_AJZAA;
-  } else if (trackType === 'hizb' || trackType === 'rub') {
-    return ALL_AHZAB_BLOCKS;
   } else {
-    return ALL_HALF_JUZ_BLOCKS;
+    if (trackType === 'juz') {
+      computed = QURAN_AJZAA;
+    } else if (trackType === 'hizb' || trackType === 'rub') {
+      computed = ALL_AHZAB_BLOCKS;
+    } else {
+      computed = ALL_HALF_JUZ_BLOCKS;
+    }
   }
+
+  TRACK_BLOCKS_CACHE.set(cacheKey, computed);
+  return computed;
+}
+
+function getSurahBlockIndex(
+  trackType: 'juz' | 'half_juz' | 'hizb' | 'rub',
+  direction: 'forward' | 'backward'
+): Map<number, { block: QuranBlock; index: number }[]> {
+  const cacheKey = `${trackType}:${direction}`;
+  const cached = SURAH_BLOCK_INDEX_CACHE.get(cacheKey);
+  if (cached) return cached;
+
+  const blocks = getQuranBlocksByTrack(trackType, direction);
+  const indexMap = new Map<number, { block: QuranBlock; index: number }[]>();
+  for (let i = 0; i < blocks.length; i++) {
+    const b = blocks[i];
+    const minS = Math.min(b.startSurah, b.endSurah);
+    const maxS = Math.max(b.startSurah, b.endSurah);
+    for (let s = minS; s <= maxS; s++) {
+      let list = indexMap.get(s);
+      if (!list) {
+        list = [];
+        indexMap.set(s, list);
+      }
+      list.push({ block: b, index: i });
+    }
+  }
+
+  SURAH_BLOCK_INDEX_CACHE.set(cacheKey, indexMap);
+  return indexMap;
 }
 
 /**
@@ -819,36 +851,19 @@ export function findBlockContainingAyah(
   trackType: 'juz' | 'half_juz' | 'hizb' | 'rub' = 'half_juz',
   direction: 'forward' | 'backward' = 'forward'
 ): { block: QuranBlock; index: number } | undefined {
-  const blocks = getQuranBlocksByTrack(trackType, direction);
-  const targetPage = estimatePageForAyah(surah, ayah || 1);
+  // 1. O(1) indexed Surah lookup
+  const surahIndex = getSurahBlockIndex(trackType, direction);
+  const candidates = surahIndex.get(surah) || [];
 
-  // 1. Primary check: Exact Surah range candidates
-  const candidates: { block: QuranBlock; index: number }[] = [];
-  for (let i = 0; i < blocks.length; i++) {
-    const b = blocks[i];
-    const minS = Math.min(b.startSurah, b.endSurah);
-    const maxS = Math.max(b.startSurah, b.endSurah);
-    if (surah >= minS && surah <= maxS) {
-      candidates.push({ block: b, index: i });
-    }
-  }
-
-  // If exactly one block contains this surah, return it immediately (no boundary ambiguity!)
+  // Fast path: exactly one block contains this surah (true for almost all Surahs)
   if (candidates.length === 1) {
     return candidates[0];
   }
 
-  // If multiple blocks share this surah (e.g. Al-Baqarah spanning multiple ajzaa):
+  const targetPage = estimatePageForAyah(surah, ayah || 1);
+
+  // Multi-block Surahs (e.g. Al-Baqarah spanning multiple ajzaa)
   if (candidates.length > 1) {
-    // Check by page span
-    for (const c of candidates) {
-      const minP = Math.min(c.block.startPage, c.block.endPage);
-      const maxP = Math.max(c.block.startPage, c.block.endPage);
-      if (targetPage >= minP && targetPage <= maxP) {
-        return c;
-      }
-    }
-    // Check by ayah span
     for (const c of candidates) {
       if (c.block.startSurah === surah && c.block.endSurah === surah) {
         const minA = Math.min(c.block.startAyah || 1, c.block.endAyah || 999);
@@ -858,10 +873,18 @@ export function findBlockContainingAyah(
         }
       }
     }
+    for (const c of candidates) {
+      const minP = Math.min(c.block.startPage, c.block.endPage);
+      const maxP = Math.max(c.block.startPage, c.block.endPage);
+      if (targetPage >= minP && targetPage <= maxP) {
+        return c;
+      }
+    }
     return candidates[0];
   }
 
-  // 2. Fallback check by page across all blocks
+  // 2. Fallback check by page across cached blocks
+  const blocks = getQuranBlocksByTrack(trackType, direction);
   for (let i = 0; i < blocks.length; i++) {
     const b = blocks[i];
     const minPage = Math.min(b.startPage, b.endPage);

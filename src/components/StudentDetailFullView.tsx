@@ -11,13 +11,18 @@ import {
   StudentSmartPlan, AcademicCycle, CycleWeek, HolidayEntry,
 } from "../types";
 import { getHijriParts, resetStudentCurrentMonthRecords } from "../core/engines/calendar";
-import { calculateStudentWeeklyTarget } from "../core/engines/quran";
+import {
+  calculateStudentWeeklyTarget,
+  hasConfiguredSmartPlan,
+  resolveStudentSmartPlan,
+} from "../core/engines/quran";
 import { DetailItem, AttendanceButton } from "./CommonUI";
 import { StudentSmartSetup } from "./StudentSmartSetup";
 import { StudentTrackingTable } from "./AttendanceView";
 import { SmartTrackingSession } from "../features/tracking";
 import { StudentEvaluationTab } from "../features/students/components/StudentEvaluationTab";
 import { StudentSiblingsSection } from "../features/students/components/SiblingManagement";
+import { UnconfiguredCurriculumCard } from "../features/students/components/UnconfiguredCurriculumCard";
 import { useCircleSettings } from "../context/CircleSettingsContext";
 import { ConfirmDialog } from "../features/shared/modals";
 import {
@@ -99,45 +104,23 @@ export const StudentDetailFullView: React.FC<StudentDetailFullViewProps> = ({
   const [isExportingPDF, setIsExportingPDF] = useState(false);
   const [editingRecordId, setEditingRecordId] = useState<string | null>(null);
 
-  // Smart Plan State for Student
-  const [currentStudentPlan, setCurrentStudentPlan] = useState<StudentSmartPlan>(() => {
-    if (student.smartPlan) {
-      const isBackward =
-        student.smartPlan.memorizationDirection === 'backward' ||
-        student.smartPlan.cumulativeDirection === 'backward';
-      return {
-        ...student.smartPlan,
-        reviewDirection: student.smartPlan.reviewDirection || (isBackward ? 'backward' : 'forward'),
-      };
-    }
-    return {
-      assignedTrack: 'general',
-      currentSurah: 78,
-      currentAyah: 1,
-      targetLinesPerDay: 15,
-      cumulativeMode: 'accumulative',
-      cumulativeStartSurah: 114,
-      cumulativeStartAyah: 1,
-      cumulativePagesAccumulated: 0,
-      cumulativeCapPages: 10,
-      reviewTrack: 'half_juz',
-      reviewDirection: 'backward',
-      memorizationDirection: 'backward',
-      cumulativeDirection: 'backward',
-    };
-  });
+  // Student-scoped Smart Plan Draft State (prevents cross-student leakage and stays synced with Smart Tracking)
+  const [planDraftState, setPlanDraftState] = useState<{
+    studentId: string;
+    plan: StudentSmartPlan;
+  } | null>(null);
+  const [creatingPlanForStudentId, setCreatingPlanForStudentId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (student.smartPlan) {
-      const isBackward =
-        student.smartPlan.memorizationDirection === 'backward' ||
-        student.smartPlan.cumulativeDirection === 'backward';
-      setCurrentStudentPlan({
-        ...student.smartPlan,
-        reviewDirection: student.smartPlan.reviewDirection || (isBackward ? 'backward' : 'forward'),
-      });
-    }
-  }, [student]);
+    setPlanDraftState(null);
+    setCreatingPlanForStudentId(null);
+  }, [student.id, student.smartPlan]);
+
+  const isStudentPlanConfigured = hasConfiguredSmartPlan(student);
+  const effectiveStudentPlan: StudentSmartPlan =
+    planDraftState && planDraftState.studentId === student.id
+      ? planDraftState.plan
+      : resolveStudentSmartPlan(student);
 
   // Notes State
   const [isCreatingNote, setIsCreatingNote] = useState(false);
@@ -693,29 +676,51 @@ export const StudentDetailFullView: React.FC<StudentDetailFullViewProps> = ({
           {/* TAB 2: CURRICULUM */}
           {activeTab === "curriculum" && (
             <div className="space-y-4 animate-in fade-in duration-200">
-              <StudentSmartSetup
-                plan={currentStudentPlan}
-                hideSaveButton={isReadOnlyArchive}
-                onChange={(updatedPlan) => {
-                  if (isReadOnlyArchive) return;
-                  setCurrentStudentPlan(updatedPlan);
-                }}
-                circleId={student.circleId}
-                studentName={student.fullName}
-                onSave={(planToSave) => {
-                  if (isReadOnlyArchive) return;
-                  const finalPlan = planToSave || currentStudentPlan;
-                  setCurrentStudentPlan(finalPlan);
-                  if (onUpdateStudent) {
-                    onUpdateStudent({
-                      ...student,
-                      smartPlan: finalPlan,
+              {!isStudentPlanConfigured && creatingPlanForStudentId !== student.id ? (
+                <UnconfiguredCurriculumCard
+                  studentName={student.fullName}
+                  isReadOnly={isReadOnlyArchive}
+                  onCreate={() => {
+                    if (isReadOnlyArchive) return;
+                    setCreatingPlanForStudentId(student.id);
+                    setPlanDraftState({
+                      studentId: student.id,
+                      plan: resolveStudentSmartPlan(student),
                     });
-                    setIsSavedToast(true);
-                    setTimeout(() => setIsSavedToast(false), 3000);
-                  }
-                }}
-              />
+                  }}
+                />
+              ) : (
+                <StudentSmartSetup
+                  key={student.id}
+                  studentId={student.id}
+                  plan={effectiveStudentPlan}
+                  initialDirty={!isStudentPlanConfigured}
+                  hideSaveButton={isReadOnlyArchive}
+                  onChange={(updatedPlan) => {
+                    if (isReadOnlyArchive) return;
+                    setPlanDraftState({ studentId: student.id, plan: updatedPlan });
+                  }}
+                  circleId={student.circleId}
+                  studentName={student.fullName}
+                  onSave={(planToSave) => {
+                    if (isReadOnlyArchive) return;
+                    const finalPlan: StudentSmartPlan = {
+                      ...(planToSave || effectiveStudentPlan),
+                      isConfigured: true,
+                    };
+                    setPlanDraftState(null);
+                    setCreatingPlanForStudentId(null);
+                    if (onUpdateStudent) {
+                      onUpdateStudent({
+                        ...student,
+                        smartPlan: finalPlan,
+                      });
+                      setIsSavedToast(true);
+                      setTimeout(() => setIsSavedToast(false), 3000);
+                    }
+                  }}
+                />
+              )}
             </div>
           )}
 
@@ -947,6 +952,7 @@ export const StudentDetailFullView: React.FC<StudentDetailFullViewProps> = ({
                   activeCycle={activeCycle}
                   holidays={holidays}
                   isReadOnlyArchive={isReadOnlyArchive}
+                  onOpenCurriculumSetup={() => setActiveTab("curriculum")}
                 />
               ) : (
                 <>

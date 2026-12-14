@@ -1,14 +1,14 @@
-<!-- CODEMAP_FINGERPRINT: 52dc0ba901ed24b7c9117190 -->
+<!-- CODEMAP_FINGERPRINT: b9bf6631c106767be177dc3e -->
 # الخريطة الهندسية الذكية لمنصة تحبير 2.0 (CODE_MAP.md)
 
 > **مستند مولّد آلياً عبر `ts-morph` (`npm run codemap`).**
 > يُستخدم كفهرس مركزي سريع للبحث عن الملفات والدوال والمكونات ومدخلاتها ومخرجاتها قبل إضافة أو تعديل أي كود.
 
 ## ملخص المؤشرات الهندسية
-- **إجمالي الملفات المفهرسة:** `312`
-- **إجمالي الدوال والمكونات والأنواع المصدّرة:** `920`
-- **ملفات تتجاوز مؤشر المراجعة (> 300 سطر):** `130` *(تنبيه لمراجعة وحدة المسؤولية SRP وليس تفكيكاً إجبارياً)*
-- **البصمة الهيكلية (AST Fingerprint):** `52dc0ba901ed24b7c9117190`
+- **إجمالي الملفات المفهرسة:** `314`
+- **إجمالي الدوال والمكونات والأنواع المصدّرة:** `936`
+- **ملفات تتجاوز مؤشر المراجعة (> 300 سطر):** `131` *(تنبيه لمراجعة وحدة المسؤولية SRP وليس تفكيكاً إجبارياً)*
+- **البصمة الهيكلية (AST Fingerprint):** `b9bf6631c106767be177dc3e`
 
 ## فهرس النطاقات السريع
 - **DesignSystem/Core:** 1 ملف
@@ -17,7 +17,7 @@
 - **DesignSystem/Tokens:** 1 ملف
 - **Tooling & Verification:** 16 ملف
 - **Server/Backend:** 34 ملف
-- **Application/Root:** 41 ملف
+- **Application/Root:** 42 ملف
 - **Application/Shell:** 17 ملف
 - **Features/Components:** 54 ملف
 - **Features/MasterPortal:** 2 ملف
@@ -30,7 +30,7 @@
 - **Features/Reports:** 18 ملف
 - **Features/Settings:** 14 ملف
 - **Features/Shared:** 3 ملف
-- **Features/Students:** 8 ملف
+- **Features/Students:** 9 ملف
 - **Features/Teachers:** 4 ملف
 - **Features/Tracking:** 13 ملف
 - **Client/Hooks:** 16 ملف
@@ -357,7 +357,7 @@
 - **المسؤولية:** اختبارات شاملة لمحرك التقييم الموحد ولوحة الإحصاءات والترتيب والمتابعة (تحبير 2.0):
 - **الصادرات (Exports):** *(ملف تنفيذي داخلي بدون صادرات مباشرة)*
 
-### `scripts/tests/tahbeer-release-tour.test.ts` — `[⚠️ REVIEW_SIZE: 448 lines > 300]`
+### `scripts/tests/tahbeer-release-tour.test.ts` — `[⚠️ REVIEW_SIZE: 515 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات (Exports):** *(ملف تنفيذي داخلي بدون صادرات مباشرة)*
 
@@ -631,10 +631,10 @@
 
 ## النطاق: `Application/Root`
 
-### `src/App.tsx` — `[⚠️ REVIEW_SIZE: 1320 lines > 300]`
+### `src/App.tsx` — `[⚠️ REVIEW_SIZE: 1369 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (1):**
-  - `App` **[Component | L50-L1319]** · Inputs: `()` $\rightarrow$ Output: `auto`
+  - `App` **[Component | L52-L1368]** · Inputs: `()` $\rightarrow$ Output: `auto`
 
 ### `src/AppComponents.tsx` — `(24 lines)`
 - **المسؤولية:** Modular component exports
@@ -1079,33 +1079,44 @@
   onSkip,
 }: any)` $\rightarrow$ Output: `JSX.Element`
 
-### `src/features/tour/index.ts` — `(15 lines)`
+### `src/features/tour/curriculumTourSteps.ts` — `[⚠️ REVIEW_SIZE: 472 lines > 300]`
+- **المسؤولية:** Dispatches an accordion open/close request to StudentSmartSetup during the guided tour.
+- **الصادرات والدوال (5):**
+  - `CurriculumTourStepResolution` **[Type/Interface | L7-L11]**
+  - `CurriculumTourStepContext` **[Type/Interface | L13-L17]**
+  - `openCurriculumSectionForTour` **[Function | L22-L31]** · Inputs: `(section: 'track' | 'memorization' | 'cumulative' | 'review' | null)` $\rightarrow$ Output: `void` — Dispatches an accordion open/close request to StudentSmartSetup during the guided tour.
+  - `isCurriculumWalkthroughStep` **[Function | L36-L59]** · Inputs: `(step: TourStepId)` $\rightarrow$ Output: `boolean` — Checks whether a given step belongs to the detailed Curriculum Setup walkthrough.
+  - `resolveCurriculumTourStep` **[Function | L69-L471]** · Inputs: `(step: TourStepId, ctx: CurriculumTourStepContext)` $\rightarrow$ Output: `CurriculumTourStepResolution | null` — Resolves the spotlight presentation and transitions for all Curriculum Setup walkthrough steps.
+
+### `src/features/tour/index.ts` — `(20 lines)`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات (Exports):** *(ملف تنفيذي داخلي بدون صادرات مباشرة)*
 
-### `src/features/tour/TahbeerReleaseTour.tsx` — `[⚠️ REVIEW_SIZE: 898 lines > 300]`
+### `src/features/tour/TahbeerReleaseTour.tsx` — `[⚠️ REVIEW_SIZE: 878 lines > 300]`
 - **المسؤولية:** غلاف الجولة: يفصل الجلسة كليًا عند الإغلاق لضمان بدء كل إعادة تشغيل بحالة نظيفة
 - **الصادرات والدوال (2):**
-  - `TahbeerReleaseTourProps` **[Type/Interface | L19-L26]**
-  - `TahbeerReleaseTour` **[Component | L894-L897]** · Inputs: `(props: any)` $\rightarrow$ Output: `JSX.Element` — غلاف الجولة: يفصل الجلسة كليًا عند الإغلاق لضمان بدء كل إعادة تشغيل بحالة نظيفة
+  - `TahbeerReleaseTourProps` **[Type/Interface | L25-L34]**
+  - `TahbeerReleaseTour` **[Component | L874-L877]** · Inputs: `(props: any)` $\rightarrow$ Output: `JSX.Element` — غلاف الجولة: يفصل الجلسة كليًا عند الإغلاق لضمان بدء كل إعادة تشغيل بحالة نظيفة
 
-### `src/features/tour/tourConfig.ts` — `(152 lines)`
+### `src/features/tour/tourConfig.ts` — `(176 lines)`
 - **المسؤولية:** إصدار جولة «جديد تحبير».
-- **الصادرات والدوال (10):**
+- **الصادرات والدوال (12):**
   - `TOUR_RELEASE_VERSION` **[Const | L8-L8]** — إصدار جولة «جديد تحبير».
-  - `TourUpdateMessage` **[Type/Interface | L14-L18]** — عبارات التحديثات الفعلية المعروضة في افتتاح الجولة واحدة تلو الأخرى.
-  - `TOUR_UPDATE_MESSAGES` **[Const | L20-L41]**
-  - `TourTransitionCopy` **[Type/Interface | L46-L51]** — عبارات الانتقال الحماسية بين المحطات الكبرى في الجولة (قابلة للتعديل بحرية).
-  - `TOUR_STAGE_TRANSITIONS` **[Const | L53-L75]**
-  - `TOUR_AUTO_NAV_NARRATION` **[Const | L80-L84]** — عبارات التوجيه التفاعلي خطوة بخطوة للوصول إلى «إعداد المقررات» في نهاية الجولة.
-  - `TOUR_TIMINGS` **[Const | L89-L103]** — توقيتات الحركة والقراءة المريحة (بالملي ثانية) — يتم تصفيرها تلقائياً عند تفعيل تقليل الحركة.
-  - `TourStepId` **[Type/Interface | L105-L133]**
-  - `TourAppBridge` **[Type/Interface | L135-L147]**
-  - `getTourUpdateMessages` **[Function | L149-L151]** · Inputs: `()` $\rightarrow$ Output: `TourUpdateMessage[]`
+  - `CURRICULUM_TOUR_VERSION` **[Const | L15-L15]** — إصدار جولة «إعداد المقررات» التفصيلية.
+  - `TourMode` **[Type/Interface | L17-L17]**
+  - `TourUpdateMessage` **[Type/Interface | L23-L27]** — عبارات التحديثات الفعلية المعروضة في افتتاح الجولة واحدة تلو الأخرى.
+  - `TOUR_UPDATE_MESSAGES` **[Const | L29-L50]**
+  - `TourTransitionCopy` **[Type/Interface | L55-L60]** — عبارات الانتقال الحماسية بين المحطات الكبرى في الجولة (قابلة للتعديل بحرية).
+  - `TOUR_STAGE_TRANSITIONS` **[Const | L62-L84]**
+  - `TOUR_AUTO_NAV_NARRATION` **[Const | L89-L93]** — عبارات التوجيه التفاعلي خطوة بخطوة للوصول إلى «إعداد المقررات» في نهاية الجولة.
+  - `TOUR_TIMINGS` **[Const | L98-L112]** — توقيتات الحركة والقراءة المريحة (بالملي ثانية) — يتم تصفيرها تلقائياً عند تفعيل تقليل الحركة.
+  - `TourStepId` **[Type/Interface | L114-L157]**
+  - `TourAppBridge` **[Type/Interface | L159-L171]**
+  - `getTourUpdateMessages` **[Function | L173-L175]** · Inputs: `()` $\rightarrow$ Output: `TourUpdateMessage[]`
 
-### `src/features/tour/tourStorage.ts` — `(111 lines)`
+### `src/features/tour/tourStorage.ts` — `(135 lines)`
 - **المسؤولية:** Extracts the teacher/user's first name cleanly (e.g. "محمد عبدالله" -> "محمد").
-- **الصادرات والدوال (10):**
+- **الصادرات والدوال (13):**
   - `extractUserFirstName` **[Function | L26-L38]** · Inputs: `(rawName: string | null)` $\rightarrow$ Output: `string` — Extracts the teacher/user's first name cleanly (e.g. "محمد عبدالله" -> "محمد").
   - `isWelcomeReturnCelebrationEnabled` **[Function | L40-L44]** · Inputs: `()` $\rightarrow$ Output: `boolean`
   - `setWelcomeReturnCelebrationEnabled` **[Function | L46-L54]** · Inputs: `(enabled: boolean)` $\rightarrow$ Output: `void`
@@ -1116,6 +1127,9 @@
   - `buildWelcomeSeenStorageKey` **[Function | L88-L94]** · Inputs: `(userKey: string, releaseVersion: string)` $\rightarrow$ Output: `string`
   - `hasUserSeenWelcomeReturn` **[Function | L96-L102]** · Inputs: `(userKey: string, releaseVersion: string)` $\rightarrow$ Output: `boolean`
   - `markWelcomeReturnSeenForUser` **[Function | L104-L110]** · Inputs: `(userKey: string, releaseVersion: string)` $\rightarrow$ Output: `void`
+  - `buildCurriculumTourSeenStorageKey` **[Function | L112-L118]** · Inputs: `(userKey: string, curriculumVersion: string)` $\rightarrow$ Output: `string`
+  - `hasUserSeenCurriculumTour` **[Function | L120-L126]** · Inputs: `(userKey: string, curriculumVersion: string)` $\rightarrow$ Output: `boolean`
+  - `markCurriculumTourSeenForUser` **[Function | L128-L134]** · Inputs: `(userKey: string, curriculumVersion: string)` $\rightarrow$ Output: `void`
 
 ### `src/firebase.ts` — `(211 lines)`
 - **المسؤولية:** Helper function to fetch a parent report by its unique token from Firestore
@@ -1135,7 +1149,7 @@
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات (Exports):** *(ملف تنفيذي داخلي بدون صادرات مباشرة)*
 
-### `src/types.ts` — `[⚠️ REVIEW_SIZE: 778 lines > 300]`
+### `src/types.ts` — `[⚠️ REVIEW_SIZE: 782 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (15):**
   - `SidebarCategory` **[Type/Interface | L6-L10]**
@@ -1149,10 +1163,10 @@
   - `CurriculumSegment` **[Type/Interface | L163-L174]**
   - `TrackDefinition` **[Type/Interface | L178-L193]**
   - `CircleTracksConfig` **[Type/Interface | L195-L200]**
-  - `StudentSmartPlan` **[Type/Interface | L202-L263]**
-  - `CircleTrackingSettings` **[Type/Interface | L265-L275]**
-  - `VerseRangeRef` **[Type/Interface | L277-L287]**
-  - `UnifiedTrackSnapshot` **[Type/Interface | L289-L300]**
+  - `StudentSmartPlan` **[Type/Interface | L202-L267]**
+  - `CircleTrackingSettings` **[Type/Interface | L269-L279]**
+  - `VerseRangeRef` **[Type/Interface | L281-L291]**
+  - `UnifiedTrackSnapshot` **[Type/Interface | L293-L304]**
 
 ### `src/vite-env.d.ts` — `(11 lines)`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
@@ -1338,11 +1352,11 @@
   - `MobileNavViewItem` **[Type/Interface | L73-L80]**
   - `CircleMobileItem` **[Type/Interface | L82-L89]**
 
-### `src/app/views/AppViewRouter.tsx` — `[⚠️ REVIEW_SIZE: 819 lines > 300]`
+### `src/app/views/AppViewRouter.tsx` — `[⚠️ REVIEW_SIZE: 828 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (2):**
   - `AppViewRouterProps` **[Type/Interface | L61-L212]**
-  - `AppViewRouter` **[Component | L214-L818]** · Inputs: `(props: AppViewRouterProps)` $\rightarrow$ Output: `auto`
+  - `AppViewRouter` **[Component | L214-L827]** · Inputs: `(props: AppViewRouterProps)` $\rightarrow$ Output: `auto`
 
 ### `src/app/views/DashboardCirclesView.tsx` — `[⚠️ REVIEW_SIZE: 530 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
@@ -1375,11 +1389,11 @@
   onOpenAttendanceView,
 }: DashboardCirclesViewProps)` $\rightarrow$ Output: `auto`
 
-### `src/app/views/StudentsAndTeachersDirectoryView.tsx` — `[⚠️ REVIEW_SIZE: 905 lines > 300]`
+### `src/app/views/StudentsAndTeachersDirectoryView.tsx` — `[⚠️ REVIEW_SIZE: 960 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (2):**
-  - `StudentsAndTeachersDirectoryViewProps` **[Type/Interface | L28-L93]**
-  - `StudentsAndTeachersDirectoryView` **[Component | L95-L904]** · Inputs: `(props: StudentsAndTeachersDirectoryViewProps)` $\rightarrow$ Output: `auto`
+  - `StudentsAndTeachersDirectoryViewProps` **[Type/Interface | L30-L96]**
+  - `StudentsAndTeachersDirectoryView` **[Component | L98-L959]** · Inputs: `(props: StudentsAndTeachersDirectoryViewProps)` $\rightarrow$ Output: `auto`
 
 ## النطاق: `Features/Components`
 
@@ -1486,10 +1500,10 @@
   alt = "شعار المجمع",
 }: { className?: string; fallbackClassName?: string; alt?: string; })` $\rightarrow$ Output: `auto`
 
-### `src/components/CircleDetailView.tsx` — `[⚠️ REVIEW_SIZE: 666 lines > 300]`
+### `src/components/CircleDetailView.tsx` — `[⚠️ REVIEW_SIZE: 695 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (2):**
-  - `CircleDetailView` **[Component | L27-L525]** · Inputs: `({
+  - `CircleDetailView` **[Component | L28-L554]** · Inputs: `({
   circle,
   teacher,
   teachers,
@@ -1515,8 +1529,9 @@
   activeCycle,
   holidays,
   isReadOnlyArchive = false,
+  onOpenCurriculumSetup,
 }: { circle: Circle; teacher: Teacher | null; teachers: Teacher[]; students: Student[]; onBac)` $\rightarrow$ Output: `auto`
-  - `CircleCard` **[Component | L528-L664]** · Inputs: `({
+  - `CircleCard` **[Component | L557-L693]** · Inputs: `({
   circle,
   teacherName,
   studentCount,
@@ -1943,11 +1958,11 @@
   selectedMonth,
 }: { students: any[]; archives?: any[]; selectedYear: number; selectedMonth: number; period?:)` $\rightarrow$ Output: `auto`
 
-### `src/components/StudentDetailFullView.tsx` — `[⚠️ REVIEW_SIZE: 1492 lines > 300]`
+### `src/components/StudentDetailFullView.tsx` — `[⚠️ REVIEW_SIZE: 1498 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (2):**
-  - `StudentDetailTab` **[Type/Interface | L33-L41]**
-  - `StudentDetailFullView` **[Component | L73-L1491]** · Inputs: `({
+  - `StudentDetailTab` **[Type/Interface | L38-L46]**
+  - `StudentDetailFullView` **[Component | L78-L1497]** · Inputs: `({
   student,
   students,
   records,
@@ -1972,10 +1987,10 @@
   isReadOnlyArchive = false,
 }: any)` $\rightarrow$ Output: `JSX.Element`
 
-### `src/components/StudentModal.tsx` — `[⚠️ REVIEW_SIZE: 476 lines > 300]`
+### `src/components/StudentModal.tsx` — `[⚠️ REVIEW_SIZE: 493 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (1):**
-  - `StudentModal` **[Component | L10-L475]** · Inputs: `({ student, circles = [], onClose, onSave }: any)` $\rightarrow$ Output: `JSX.Element`
+  - `StudentModal` **[Component | L11-L492]** · Inputs: `({ student, circles = [], onClose, onSave }: any)` $\rightarrow$ Output: `JSX.Element`
 
 ### `src/components/StudentSchedulesView.tsx` — `[⚠️ REVIEW_SIZE: 894 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
@@ -2001,12 +2016,13 @@
   onSave,
 }: { student: Student; onSave: (updatedStudent: Student) => void; })` $\rightarrow$ Output: `auto`
 
-### `src/components/StudentSmartSetup.tsx` — `[⚠️ REVIEW_SIZE: 2242 lines > 300]`
+### `src/components/StudentSmartSetup.tsx` — `[⚠️ REVIEW_SIZE: 2526 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (1):**
-  - `StudentSmartSetup` **[Component | L145-L2241]** · Inputs: `({
+  - `StudentSmartSetup` **[Component | L146-L2525]** · Inputs: `({
   plan,
   onChange,
+  studentId,
   circleId,
   studentName,
   onSave,
@@ -2015,15 +2031,16 @@
   onDirtyChange,
   onDiscard,
   showDiscardButton = false,
+  initialDirty = false,
   unsavedAlertTrigger = 0,
   unsavedAlertMessage = 'احفظ التغييرات أولاً قبل المغادرة',
 }: any)` $\rightarrow$ Output: `JSX.Element`
 
-### `src/components/StudentTrackingWrapper.tsx` — `(52 lines)`
+### `src/components/StudentTrackingWrapper.tsx` — `(53 lines)`
 - **المسؤولية:** StudentTrackingWrapper:
 - **الصادرات والدوال (2):**
-  - `StudentTrackingWrapperProps` **[Type/Interface | L7-L20]**
-  - `StudentTrackingWrapper` **[Component | L28-L51]** · Inputs: `(props: StudentTrackingWrapperProps)` $\rightarrow$ Output: `auto` — StudentTrackingWrapper:
+  - `StudentTrackingWrapperProps` **[Type/Interface | L7-L21]**
+  - `StudentTrackingWrapper` **[Component | L29-L52]** · Inputs: `(props: StudentTrackingWrapperProps)` $\rightarrow$ Output: `auto` — StudentTrackingWrapper:
 
 ### `src/components/SystemMaintenanceGate.tsx` — `(185 lines)`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
@@ -2079,11 +2096,20 @@
   onResetClick,
 }: { teachers: Teacher[]; records: any[]; attendanceDate: string; setAttendanceDate: (d: stri)` $\rightarrow$ Output: `auto`
 
-### `src/components/WelcomeReturnCelebrationModal.tsx` — `(52 lines)`
+### `src/components/WelcomeReturnCelebrationModal.tsx` — `(70 lines)`
 - **المسؤولية:** غلاف متوافق عكسياً يعرض جولة «جديد تحبير» التفاعلية الكاملة
 - **الصادرات والدوال (2):**
-  - `WelcomeReturnCelebrationModalProps` **[Type/Interface | L25-L32]**
-  - `WelcomeReturnCelebrationModal` **[Component | L38-L51]** · Inputs: `({ isOpen, userFullName, siteName, messages, tourBridge, onClose }: any)` $\rightarrow$ Output: `JSX.Element` — غلاف متوافق عكسياً يعرض جولة «جديد تحبير» التفاعلية الكاملة
+  - `WelcomeReturnCelebrationModalProps` **[Type/Interface | L30-L39]**
+  - `WelcomeReturnCelebrationModal` **[Component | L45-L69]** · Inputs: `({
+  isOpen,
+  mode = 'full',
+  userFullName,
+  siteName,
+  messages,
+  tourBridge,
+  onCurriculumWalkthroughReached,
+  onClose,
+}: any)` $\rightarrow$ Output: `JSX.Element` — غلاف متوافق عكسياً يعرض جولة «جديد تحبير» التفاعلية الكاملة
 
 ## النطاق: `Features/MasterPortal`
 
@@ -2233,37 +2259,41 @@
 - **المسؤولية:** Central Entry Point for Tahbeer 2.0 Core Calculation & Data Engines (`src/core/engines`).
 - **الصادرات (Exports):** *(ملف تنفيذي داخلي بدون صادرات مباشرة)*
 
-### `src/core/engines/quran/curriculumSegments.ts` — `(265 lines)`
+### `src/core/engines/quran/curriculumSegments.ts` — `(287 lines)`
 - **المسؤولية:** Quran Curriculum & Smart Segments Engine
 - **الصادرات والدوال (3):**
-  - `calculateTargetSegment` **[Function | L31-L140]** · Inputs: `(startSurah: number, startAyah: number, targetLines: number, direction: 'forward' | 'backward')` $\rightarrow$ Output: `CurriculumSegment` — Computes the recommended daily curriculum segment for a student,
-  - `getQuranBlockEnd` **[Function | L146-L184]** · Inputs: `(surah: number, ayah: number, direction: 'forward' | 'backward')` $\rightarrow$ Output: `{ endSurah: number; endAyah: number; blockName: string; blockId: string }` — Gets the standard Quran Block / Hizb boundary for cumulative consolidation.
-  - `calculateCumulativeSegment` **[Function | L192-L264]** · Inputs: `(plan: StudentSmartPlan, todayTargetSegment: CurriculumSegment)` $\rightarrow$ Output: `CurriculumSegment` — Computes the cumulative segment based on the student's mode:
+  - `calculateTargetSegment` **[Function | L36-L145]** · Inputs: `(startSurah: number, startAyah: number, targetLines: number, direction: 'forward' | 'backward')` $\rightarrow$ Output: `CurriculumSegment` — Computes the recommended daily curriculum segment for a student,
+  - `getQuranBlockEnd` **[Function | L151-L189]** · Inputs: `(surah: number, ayah: number, direction: 'forward' | 'backward')` $\rightarrow$ Output: `{ endSurah: number; endAyah: number; blockName: string; blockId: string }` — Gets the standard Quran Block / Hizb boundary for cumulative consolidation.
+  - `calculateCumulativeSegment` **[Function | L197-L286]** · Inputs: `(plan: StudentSmartPlan, todayTargetSegment: CurriculumSegment)` $\rightarrow$ Output: `CurriculumSegment` — Computes the cumulative segment based on the student's mode:
 
-### `src/core/engines/quran/index.ts` — `(40 lines)`
+### `src/core/engines/quran/index.ts` — `(44 lines)`
 - **المسؤولية:** Barrel export for Quran Lines, Curriculum, Plan Progression, and Weekly Targets Engines.
 - **الصادرات (Exports):** *(ملف تنفيذي داخلي بدون صادرات مباشرة)*
 
-### `src/core/engines/quran/mushafLines.ts` — `(231 lines)`
+### `src/core/engines/quran/mushafLines.ts` — `(251 lines)`
 - **المسؤولية:** Madinah Mushaf 15-Line Layout & Physical Line Counting Engine
-- **الصادرات والدوال (7):**
+- **الصادرات والدوال (8):**
   - `AyahCoordinate` **[Type/Interface | L19-L24]**
   - `getAyahCoordinate` **[Function | L30-L50]** · Inputs: `(surahNumber: number, ayahNumber: number)` $\rightarrow$ Output: `AyahCoordinate` — Returns physical page and line coordinate for any given Ayah
   - `calculateLinesBetween` **[Function | L59-L128]** · Inputs: `(fromSurah: number, fromAyah: number, toSurah: number, toAyah: number)` $\rightarrow$ Output: `number` — Calculates the exact physical line count between two Ayah coordinates
   - `linesToPages` **[Function | L133-L135]** · Inputs: `(lines: number)` $\rightarrow$ Output: `number` — Converts lines count to Mushaf pages (15 lines = 1 page).
-  - `getNextAyah` **[Function | L142-L168]** · Inputs: `(surahNumber: number, ayahNumber: number, direction: 'forward' | 'backward')` $\rightarrow$ Output: `{ surah: number; ayah: number }` — Returns the next contiguous Ayah in the Quran according to direction:
-  - `formatQuranSegmentText` **[Function | L173-L190]** · Inputs: `(fromSurah: number, fromAyah: number, toSurah: number, toAyah: number)` $\rightarrow$ Output: `string` — Returns a human-friendly Arabic text for a Quran passage.
-  - `calculateSegmentLines` **[Function | L195-L230]** · Inputs: `(startSurah: number, startAyah: number, currSurah: number, currAyah: number, _direction: 'forward' | 'backward')` $\rightarrow$ Output: `number` — Calculates continuous recited lines between two points taking into account progression direction.
+  - `pagesToLines` **[Function | L140-L143]** · Inputs: `(pages: number)` $\rightarrow$ Output: `number` — Converts Mushaf pages (including fractional pages like 0.25, 0.5, 1.5, 5) to lines (15 lines = 1 page).
+  - `getNextAyah` **[Function | L150-L176]** · Inputs: `(surahNumber: number, ayahNumber: number, direction: 'forward' | 'backward')` $\rightarrow$ Output: `{ surah: number; ayah: number }` — Returns the next contiguous Ayah in the Quran according to direction:
+  - `formatQuranSegmentText` **[Function | L181-L198]** · Inputs: `(fromSurah: number, fromAyah: number, toSurah: number, toAyah: number)` $\rightarrow$ Output: `string` — Returns a human-friendly Arabic text for a Quran passage.
+  - `calculateSegmentLines` **[Function | L215-L250]** · Inputs: `(startSurah: number, startAyah: number, currSurah: number, currAyah: number, _direction: 'forward' | 'backward')` $\rightarrow$ Output: `number` — Calculates continuous recited lines between two points taking into account progression direction.
 
-### `src/core/engines/quran/planProgression.ts` — `[⚠️ REVIEW_SIZE: 766 lines > 300]`
+### `src/core/engines/quran/planProgression.ts` — `[⚠️ REVIEW_SIZE: 847 lines > 300]`
 - **المسؤولية:** Smart Plan Progression & Review Block Rotation Engine
-- **الصادرات والدوال (6):**
+- **الصادرات والدوال (9):**
   - `getNextReviewBlock` **[Function | L34-L58]** · Inputs: `(currentBlockId: string, trackType: ReviewTrackType, direction: 'forward' | 'backward', allowedBlockIds: string[])` $\rightarrow$ Output: `QuranBlock | undefined` — Returns the next review block in sequence (circular loop),
   - `createDefaultSmartPlan` **[Function | L63-L103]** · Inputs: `(circleSettings: CircleTrackingSettings, startSurah: number, startAyah: number, direction: 'forward' | 'backward')` $\rightarrow$ Output: `StudentSmartPlan` — Default plan factory for a student if none exists.
-  - `advanceStudentPlan` **[Function | L113-L448]** · Inputs: `(currentPlan: StudentSmartPlan, completedSegment: CurriculumSegment, options: { completedCumulativeSegment?: CurriculumSegment; isManualOverride?: boolean; customNextSu)` $\rightarrow$ Output: `{ updatedPlan: StudentSmartPlan; gapClosed: boolean; closedPagesCount: number; promotedToR` — Advances the student's curriculum plan upon teacher approval:
-  - `resolveWeeklyConsolidatedOldReviewBlock` **[Function | L457-L711]** · Inputs: `(params: { studentPlan: StudentSmartPlan; records: DailyProgressRecord[]; selectedDateIso: string; )` $\rightarrow$ Output: `QuranBlock | undefined` — Resolves the weekly consolidated Old Review block for the Thursday consolidation day
-  - `resolveNextMemorizationStart` **[Function | L720-L749]** · Inputs: `(reachedSurah: number, reachedAyah: number, direction: 'forward' | 'backward')` $\rightarrow$ Output: `{ currentSurah: number; currentAyah: number; clampedReachedAyah: number; movedToNextSurah:` — يحوّل «آخر آية أنجزها الطالب» في سورة معينة (0..عدد آيات السورة)
-  - `deriveLastReachedFromPlan` **[Function | L754-L764]** · Inputs: `(currentSurah: number, currentAyah: number)` $\rightarrow$ Output: `{ reachedSurah: number; reachedAyah: number }` — يستخرج «آخر آية وصل لها الطالب» من نقطة البداية المخزنة في خطة الطالب (`currentSurah`, `currentAyah`).
+  - `advanceStudentPlan` **[Function | L113-L464]** · Inputs: `(currentPlan: StudentSmartPlan, completedSegment: CurriculumSegment, options: { completedCumulativeSegment?: CurriculumSegment; isManualOverride?: boolean; customNextSu)` $\rightarrow$ Output: `{ updatedPlan: StudentSmartPlan; gapClosed: boolean; closedPagesCount: number; promotedToR` — Advances the student's curriculum plan upon teacher approval:
+  - `resolveWeeklyConsolidatedOldReviewBlock` **[Function | L473-L727]** · Inputs: `(params: { studentPlan: StudentSmartPlan; records: DailyProgressRecord[]; selectedDateIso: string; )` $\rightarrow$ Output: `QuranBlock | undefined` — Resolves the weekly consolidated Old Review block for the Thursday consolidation day
+  - `resolveNextMemorizationStart` **[Function | L736-L765]** · Inputs: `(reachedSurah: number, reachedAyah: number, direction: 'forward' | 'backward')` $\rightarrow$ Output: `{ currentSurah: number; currentAyah: number; clampedReachedAyah: number; movedToNextSurah:` — يحوّل «آخر آية أنجزها الطالب» في سورة معينة (0..عدد آيات السورة)
+  - `deriveLastReachedFromPlan` **[Function | L770-L780]** · Inputs: `(currentSurah: number, currentAyah: number)` $\rightarrow$ Output: `{ reachedSurah: number; reachedAyah: number }` — يستخرج «آخر آية وصل لها الطالب» من نقطة البداية المخزنة في خطة الطالب (`currentSurah`, `currentAyah`).
+  - `hasConfiguredSmartPlan` **[Function | L786-L792]** · Inputs: `(student: { smartPlan?: StudentSmartPlan } | null)` $\rightarrow$ Output: `boolean` — يحدد ما إذا كان لدى الطالب مقرر مخصص ومُعدّ فعلياً.
+  - `resolveStudentSmartPlan` **[Function | L798-L824]** · Inputs: `(student: { smartPlan?: StudentSmartPlan } | null, circleSettings: CircleTrackingSettings)` $\rightarrow$ Output: `StudentSmartPlan` — المصدر الموحد لقراءة خطة الطالب مع استنساخ نظيف وتطبيع اتجاه المراجعة،
+  - `clampDirectMemorizationStart` **[Function | L830-L846]** · Inputs: `(surahNumber: number, ayahNumber: number)` $\rightarrow$ Output: `{ currentSurah: number; currentAyah: number; maxAyahs: number }` — يضبط السورة وآية البداية المباشرة للمقرر ضمن النطاق الصحيح للسورة (من 1 إلى عدد آياتها)
 
 ### `src/core/engines/quran/weeklyTargets.ts` — `[⚠️ REVIEW_SIZE: 371 lines > 300]`
 - **المسؤولية:** Weekly Targets & Smart Track Quotas Engine
@@ -2356,7 +2386,7 @@
 
 ## النطاق: `Core/QuranData`
 
-### `src/data/quranBlocks.ts` — `[⚠️ REVIEW_SIZE: 955 lines > 300]`
+### `src/data/quranBlocks.ts` — `[⚠️ REVIEW_SIZE: 978 lines > 300]`
 - **المسؤولية:** Standard Ajza' (30 Parts) of the Holy Quran
 - **الصادرات والدوال (11):**
   - `QURAN_AJZAA` **[Const | L8-L399]** — Standard Ajza' (30 Parts) of the Holy Quran
@@ -2365,11 +2395,11 @@
   - `ALL_AHZAB_BLOCKS` **[Const | L560-L573]** — Standard 60 Ahzab (الأحزاب الستون)
   - `getDirectionalBlockBounds` **[Function | L580-L618]** · Inputs: `(block: Pick<QuranBlock, 'startSurah' | 'startAyah' | 'endSurah' | 'endAyah'>, direction: 'forward' | 'backward')` $\rightarrow$ Output: `{ startSurah: number; startAyah: number; endSurah: number; endAyah: number }` — Resolves the directional start and end (Surah, Ayah) for a QuranBlock
   - `formatBackwardBlock` **[Function | L623-L708]** · Inputs: `(block: QuranBlock)` $\rightarrow$ Output: `QuranBlock` — Helper to format block titles and verse bounds in backward/descending mode (from An-Nas upwards to Al-Fatihah)
-  - `getQuranBlocksByTrack` **[Function | L715-L756]** · Inputs: `(trackType: 'juz' | 'half_juz' | 'hizb' | 'rub', direction: 'forward' | 'backward')` $\rightarrow$ Output: `QuranBlock[]` — Helper to fetch blocks by track type with direction awareness:
-  - `getBlockById` **[Function | L761-L767]** · Inputs: `(blockId: string)` $\rightarrow$ Output: `QuranBlock | undefined` — Find block by ID across all Quran blocks
-  - `getBlocksCoveredByRange` **[Function | L775-L810]** · Inputs: `(fromSurah: number, fromAyah: number, toSurah: number, toAyah: number, direction: 'forward' | 'backward', trackType: 'juz' | 'half_juz' | 'hizb' | 'rub')` $\rightarrow$ Output: `QuranBlock[]` — Automatically discovers all Quran review blocks (Half-Juz / Ahzab) that have been
-  - `findBlockContainingAyah` **[Function | L816-L875]** · Inputs: `(surah: number, ayah: number, trackType: 'juz' | 'half_juz' | 'hizb' | 'rub', direction: 'forward' | 'backward')` $\rightarrow$ Output: `{ block: QuranBlock; index: number } | undefined` — Finds which Quran block contains a specific (surah, ayah) given a track type and direction.
-  - `resolveCumulativeReviewStatus` **[Function | L893-L953]** · Inputs: `(plan: { cumulativeStartSurah?: number; cumulativeStartAyah?: number; cumulativeCurrentEndSurah?:)` $\rightarrow$ Output: `{ currentCumulativeBlock: QuranBlock; currentCumulativeBlockId: string; currentCumulativeB` — Resolves the student's exact cumulative block and all unlocked review blocks.
+  - `getQuranBlocksByTrack` **[Function | L721-L760]** · Inputs: `(trackType: 'juz' | 'half_juz' | 'hizb' | 'rub', direction: 'forward' | 'backward')` $\rightarrow$ Output: `QuranBlock[]` — Helper to fetch blocks by track type with direction awareness (cached once per track+direction for O(1) reuse):
+  - `getBlockById` **[Function | L793-L799]** · Inputs: `(blockId: string)` $\rightarrow$ Output: `QuranBlock | undefined` — Find block by ID across all Quran blocks
+  - `getBlocksCoveredByRange` **[Function | L807-L842]** · Inputs: `(fromSurah: number, fromAyah: number, toSurah: number, toAyah: number, direction: 'forward' | 'backward', trackType: 'juz' | 'half_juz' | 'hizb' | 'rub')` $\rightarrow$ Output: `QuranBlock[]` — Automatically discovers all Quran review blocks (Half-Juz / Ahzab) that have been
+  - `findBlockContainingAyah` **[Function | L848-L898]** · Inputs: `(surah: number, ayah: number, trackType: 'juz' | 'half_juz' | 'hizb' | 'rub', direction: 'forward' | 'backward')` $\rightarrow$ Output: `{ block: QuranBlock; index: number } | undefined` — Finds which Quran block contains a specific (surah, ayah) given a track type and direction.
+  - `resolveCumulativeReviewStatus` **[Function | L916-L976]** · Inputs: `(plan: { cumulativeStartSurah?: number; cumulativeStartAyah?: number; cumulativeCurrentEndSurah?:)` $\rightarrow$ Output: `{ currentCumulativeBlock: QuranBlock; currentCumulativeBlockId: string; currentCumulativeB` — Resolves the student's exact cumulative block and all unlocked review blocks.
 
 ### `src/data/quranLayout.ts` — `(47 lines)`
 - **المسؤولية:** Quran Physical Layout Data & Coordinates
@@ -2860,11 +2890,11 @@
 
 ## النطاق: `Features/Students`
 
-### `src/features/students/components/CurriculumQuickSetupView.tsx` — `[⚠️ REVIEW_SIZE: 479 lines > 300]`
+### `src/features/students/components/CurriculumQuickSetupView.tsx` — `[⚠️ REVIEW_SIZE: 498 lines > 300]`
 - **المسؤولية:** شاشة الاختصار السريع لـ "إعداد المقررات" للطلبة مع التنقل الفوري بين الطلاب بالأسهم (يمين / يسار).
 - **الصادرات والدوال (2):**
-  - `CurriculumQuickSetupViewProps` **[Type/Interface | L23-L33]**
-  - `CurriculumQuickSetupView` **[Component | L63-L478]** · Inputs: `({
+  - `CurriculumQuickSetupViewProps` **[Type/Interface | L25-L35]**
+  - `CurriculumQuickSetupView` **[Component | L37-L497]** · Inputs: `({
   students,
   circles,
   selectedCircle = null,
@@ -2917,6 +2947,17 @@
   isReadOnlyArchive = false,
 }: any)` $\rightarrow$ Output: `JSX.Element`
 
+### `src/features/students/components/UnconfiguredCurriculumCard.tsx` — `(74 lines)`
+- **المسؤولية:** بطاقة الحالة الفارغة عند عدم وجود مقرر مخصص للطالب بعد،
+- **الصادرات والدوال (2):**
+  - `UnconfiguredCurriculumCardProps` **[Type/Interface | L12-L17]**
+  - `UnconfiguredCurriculumCard` **[Component | L19-L73]** · Inputs: `({
+  studentName,
+  onCreate,
+  isReadOnly = false,
+  actionLabel = 'إنشاء مقرر للطالب',
+}: any)` $\rightarrow$ Output: `JSX.Element`
+
 ### `src/features/students/modals/ChangeStudentStatusModal.tsx` — `(150 lines)`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (1):**
@@ -2928,10 +2969,10 @@
   onApplyStatus,
 }: { isOpen: boolean; onClose: () => void; selectedStudents: string[]; students: Student[]; o)` $\rightarrow$ Output: `auto`
 
-### `src/features/students/modals/DetailsModal.tsx` — `[⚠️ REVIEW_SIZE: 2503 lines > 300]`
+### `src/features/students/modals/DetailsModal.tsx` — `[⚠️ REVIEW_SIZE: 2504 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (1):**
-  - `DetailsModal` **[Component | L18-L2502]** · Inputs: `({
+  - `DetailsModal` **[Component | L20-L2503]** · Inputs: `({
   students,
   student,
   records,
@@ -3226,10 +3267,10 @@
   holidays = [],
 }: StudentProfileBannerProps)` $\rightarrow$ Output: `auto`
 
-### `src/features/tracking/hooks/useSmartTrackingSession.ts` — `[⚠️ REVIEW_SIZE: 1769 lines > 300]`
+### `src/features/tracking/hooks/useSmartTrackingSession.ts` — `[⚠️ REVIEW_SIZE: 1768 lines > 300]`
 - **المسؤولية:** الخطاف الرئيسي لإدارة حالة ومنطق جلسة الرصد الذكي (الحفظ، التراكمي، المراجعة، التقويم، الاعتماد، والتعديل).
 - **الصادرات والدوال (1):**
-  - `useSmartTrackingSession` **[Hook | L67-L1768]** · Inputs: `({
+  - `useSmartTrackingSession` **[Hook | L67-L1767]** · Inputs: `({
   student,
   studentsList = [],
   onChangeStudent,
@@ -3269,21 +3310,21 @@
   - `buildEditedSessionPayload` **[Function | L711-L832]** · Inputs: `(params: EditSessionParams)` $\rightarrow$ Output: `auto`
   - `buildDeletedSessionPayload` **[Function | L834-L897]** · Inputs: `(student: Student, recordForSelectedDate: DailyProgressRecord, selectedDateIso: string, selectedWeekNum: number, year: number, month: number, now: Date)` $\rightarrow$ Output: `Student`
 
-### `src/features/tracking/SmartTrackingSession.tsx` — `[⚠️ REVIEW_SIZE: 348 lines > 300]`
+### `src/features/tracking/SmartTrackingSession.tsx` — `[⚠️ REVIEW_SIZE: 368 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (1):**
-  - `SmartTrackingSession` **[Component | L15-L347]** · Inputs: `(props: SmartTrackingSessionProps)` $\rightarrow$ Output: `auto`
+  - `SmartTrackingSession` **[Component | L17-L367]** · Inputs: `(props: SmartTrackingSessionProps)` $\rightarrow$ Output: `auto`
 
-### `src/features/tracking/types.ts` — `(64 lines)`
+### `src/features/tracking/types.ts` — `(65 lines)`
 - **المسؤولية:** أنواع وواجهات جلسة الرصد الذكي (SmartTrackingSession) دون أي تغيير في عقود البيانات.
 - **الصادرات والدوال (7):**
-  - `SmartTrackingSessionProps` **[Type/Interface | L8-L20]**
-  - `AttendanceSessionStatus` **[Type/Interface | L22-L22]**
-  - `RecitationRating` **[Type/Interface | L23-L23]**
-  - `MushafModalState` **[Type/Interface | L25-L40]**
-  - `SessionToastMessage` **[Type/Interface | L42-L46]**
-  - `TrackBadgeInfo` **[Type/Interface | L48-L53]**
-  - `DisplayDateInfo` **[Type/Interface | L55-L63]**
+  - `SmartTrackingSessionProps` **[Type/Interface | L8-L21]**
+  - `AttendanceSessionStatus` **[Type/Interface | L23-L23]**
+  - `RecitationRating` **[Type/Interface | L24-L24]**
+  - `MushafModalState` **[Type/Interface | L26-L41]**
+  - `SessionToastMessage` **[Type/Interface | L43-L47]**
+  - `TrackBadgeInfo` **[Type/Interface | L49-L54]**
+  - `DisplayDateInfo` **[Type/Interface | L56-L64]**
 
 ## النطاق: `Client/Hooks`
 
