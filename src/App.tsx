@@ -50,6 +50,7 @@ import {
   markCurriculumTourSeenForUser,
   hasUserSeenMushafTour,
   markMushafTourSeenForUser,
+  clearSubToursSeenForUser,
 } from './components/WelcomeReturnCelebrationModal';
 import type { TourMode } from './features/tour';
 
@@ -821,10 +822,13 @@ export default function App() {
     setSelectedStudent(null);
     setSelectedStudentForDetails(null);
     nav.setCurrentView('dashboard');
-    isWelcomePreviewRef.current = true;
+    if (activeUserKey) {
+      clearSubToursSeenForUser(activeUserKey);
+    }
+    isWelcomePreviewRef.current = false;
     setWelcomeTourMode('full');
     setIsWelcomeCelebrationOpen(true);
-  }, [nav]);
+  }, [nav, activeUserKey]);
 
   useEffect(() => {
     const handlePreviewCelebration = () => {

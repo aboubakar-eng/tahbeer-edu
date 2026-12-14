@@ -160,3 +160,13 @@ export function markMushafTourSeenForUser(
   if (typeof window === 'undefined' || !userKey) return;
   localStorage.setItem(buildMushafTourSeenStorageKey(userKey, mushafVersion), 'true');
 }
+
+/**
+ * يعيد تصفير علامة مشاهدة عروض التحديث الفرعية (إعداد المقررات + المصحف في الرصد الذكي)
+ * لحساب معيّن عند إعادة عرض الجولة، بحيث إذا تخطى المستخدم الجولة الأساسية يظهر له عرض كل قسم مرة واحدة عند دخوله.
+ */
+export function clearSubToursSeenForUser(userKey: string): void {
+  if (typeof window === 'undefined' || !userKey) return;
+  localStorage.removeItem(buildCurriculumTourSeenStorageKey(userKey));
+  localStorage.removeItem(buildMushafTourSeenStorageKey(userKey));
+}

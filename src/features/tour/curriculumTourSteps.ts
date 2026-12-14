@@ -35,6 +35,7 @@ export function openCurriculumSectionForTour(
  */
 export function isCurriculumWalkthroughStep(step: TourStepId): boolean {
   return (
+    step === 'curriculum_update_banner' ||
     step === 'closing_curriculum_intro' ||
     step === 'closing_curriculum_create' ||
     step === 'closing_curriculum_sections' ||

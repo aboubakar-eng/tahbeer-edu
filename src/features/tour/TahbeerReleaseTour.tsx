@@ -80,7 +80,7 @@ const TahbeerReleaseTourSession: React.FC<TahbeerReleaseTourProps> = ({
 
   const [step, setStep] = useState<TourStepId>(() =>
     mode === 'curriculum_only'
-      ? 'closing_curriculum_intro'
+      ? 'curriculum_update_banner'
       : mode === 'mushaf_only'
         ? 'mushaf_update_banner'
         : 'opening'
@@ -160,7 +160,7 @@ const TahbeerReleaseTourSession: React.FC<TahbeerReleaseTourProps> = ({
     mushafReachedEmittedRef.current = false;
 
     if (mode === 'curriculum_only') {
-      setStep('closing_curriculum_intro');
+      setStep('curriculum_update_banner');
       openCurriculumSectionForTour(null);
     } else if (mode === 'mushaf_only') {
       setStep('mushaf_update_banner');
@@ -530,6 +530,21 @@ const TahbeerReleaseTourSession: React.FC<TahbeerReleaseTourProps> = ({
   }
 
   // Inter-stage banners — manual-first with sparkly «متابعة» button so the teacher is never rushed
+  if (step === 'curriculum_update_banner') {
+    return (
+      <TourStageTransitionBanner
+        testId="tour-curriculum-update-banner"
+        copy={TOUR_STAGE_TRANSITIONS.curriculum_update}
+        reducedMotion={reducedMotion}
+        onContinue={() => {
+          clearAllTimers();
+          setStep('closing_curriculum_intro');
+        }}
+        onSkip={handleSkip}
+      />
+    );
+  }
+
   if (step === 'mushaf_update_banner') {
     return (
       <TourStageTransitionBanner

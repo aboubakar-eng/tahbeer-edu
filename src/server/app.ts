@@ -4,6 +4,8 @@
  * يربط جميع وحدات الخادم (المصادقة، الصلاحيات، الطلاب، الحلقات، الحضور، الرصد، الأرشفة، المزامنة، واتساب، التراخيص، والنسخ الاحتياطي).
  */
 
+import fs from 'fs';
+import path from 'path';
 import helmet from 'helmet';
 import express, { Express } from 'express';
 import cors from 'cors';
@@ -92,6 +94,31 @@ export function createTahbeerServerApp(): TahbeerServerBundle {
   registerArchivesRoutes(app, io);
   registerNotificationsRoutes(app, io);
   registerCyclesRoutes(app, io);
+
+  // مسار احتياطي موثوق لملف المصحف المحلي (604 صفحات) مع تخزين مؤقت في الذاكرة
+  let cachedMushafJsonBuffer: Buffer | null = null;
+  app.get('/api/mushaf/pages', (_req, res) => {
+    try {
+      if (!cachedMushafJsonBuffer) {
+        const candidates = [
+          path.join(process.cwd(), 'public', 'mushaf', 'mushaf-uthmani-604.json'),
+          path.join(process.cwd(), 'dist', 'mushaf', 'mushaf-uthmani-604.json'),
+        ];
+        const foundPath = candidates.find((p) => fs.existsSync(p));
+        if (!foundPath) {
+          res.status(404).json({ error: 'ملف المصحف المحلي غير متوفر على الخادم' });
+          return;
+        }
+        cachedMushafJsonBuffer = fs.readFileSync(foundPath);
+      }
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+      res.send(cachedMushafJsonBuffer);
+    } catch (err) {
+      console.error('[Mushaf API] Failed to read local mushaf JSON:', err);
+      res.status(500).json({ error: 'تعذر قراءة ملف المصحف المحلي' });
+    }
+  });
 
   return { app, httpServer, io, waManager };
 }

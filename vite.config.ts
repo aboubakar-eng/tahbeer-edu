@@ -20,11 +20,26 @@ export default defineConfig(({mode}) => {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,json,woff,woff2,ttf}'],
           maximumFileSizeToCacheInBytes: 25000000,
           navigateFallback: '/index.html',
-          navigateFallbackDenylist: [/^\/api\//, /^\/socket\.io/, /^\/__cookie_check\.html/, /^\/_aistudio/],
+          navigateFallbackDenylist: [/^\/api\//, /^\/mushaf\//, /^\/socket\.io/, /^\/__cookie_check\.html/, /^\/_aistudio/],
           cleanupOutdatedCaches: true,
           clientsClaim: true,
           skipWaiting: true,
           runtimeCaching: [
+            {
+              urlPattern: /\/mushaf\/.*\.json$/i,
+              handler: 'NetworkFirst',
+              options: {
+                cacheName: 'mushaf-data-cache',
+                networkTimeoutSeconds: 8,
+                expiration: {
+                  maxEntries: 4,
+                  maxAgeSeconds: 60 * 60 * 24 * 365
+                },
+                cacheableResponse: {
+                  statuses: [200]
+                }
+              }
+            },
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
               handler: 'CacheFirst',

@@ -66,6 +66,7 @@ import {
   markCurriculumTourSeenForUser,
   hasUserSeenMushafTour,
   markMushafTourSeenForUser,
+  clearSubToursSeenForUser,
   resetWelcomeReturnCelebrationForAllUsers,
   markFreshLoginForWelcomeCelebration,
   consumeFreshLoginForWelcomeCelebration,
@@ -408,8 +409,8 @@ runTest('جولة إعداد المقررات المستقلة (curriculum_only)
       onClose: () => {},
     }),
   );
-  assert.ok(soloTourHtml.includes('data-testid="tour-spotlight-closing_curriculum_intro"'));
-  assert.ok(soloTourHtml.includes('إعداد المقررات'));
+  assert.ok(soloTourHtml.includes('data-testid="tour-curriculum-update-banner"'));
+  assert.ok(soloTourHtml.includes('تم تحديث واجهة إعداد المقررات'));
 
   const memAyahStep = resolveCurriculumTourStep('closing_curriculum_mem_ayah', {
     mode: 'curriculum_only',
@@ -420,6 +421,13 @@ runTest('جولة إعداد المقررات المستقلة (curriculum_only)
 
   markCurriculumTourSeenForUser('teacher_existing');
   assert.equal(hasUserSeenCurriculumTour('teacher_existing'), true);
+
+  // Replay reset clears sub-tours so skipping main tour shows each update banner once again
+  markMushafTourSeenForUser('teacher_existing');
+  clearSubToursSeenForUser('teacher_existing');
+  assert.equal(hasUserSeenCurriculumTour('teacher_existing'), false);
+  assert.equal(hasUserSeenMushafTour('teacher_existing'), false);
+  assert.equal(hasUserSeenWelcomeReturn('teacher_existing'), true);
 });
 
 runTest('جولة المصحف التفاعلي داخل الرصد الذكي (المدمجة والمستقلة mushaf_only) وعناصر المصحف', () => {

@@ -1,4 +1,4 @@
-<!-- CODEMAP_FINGERPRINT: efd6f4810819a44c854e835f -->
+<!-- CODEMAP_FINGERPRINT: 3c3b881dc367a24356318462 -->
 # خريطة الاعتماديات ونطاق التأثير (DEPENDENCY_MAP.md)
 
 > **مستند مولّد آلياً عبر `ts-morph` (`npm run codemap`).**
@@ -10,7 +10,7 @@
 3. **واجب المطور / الـ AI Agent:** راجع دائماً قسم **"قنوات الاقتران الديناميكي"** أدناه وشغّل الاختبارات المرجعية والوظيفية بعد كل تعديل.
 
 - **حالة حدود الطبقات المعمارية:** `سليمة (0 مخالفات)`
-- **البصمة الهيكلية (AST Fingerprint):** `efd6f4810819a44c854e835f`
+- **البصمة الهيكلية (AST Fingerprint):** `3c3b881dc367a24356318462`
 
 ---
 
@@ -62,6 +62,7 @@
 | `src/features/circles/modals/index.ts` | Features/Circles | **5** | `🟡 MEDIUM_IMPACT` |
 | `src/features/students/components/UnconfiguredCurriculumCard.tsx` | Features/Students | **5** | `🟡 MEDIUM_IMPACT` |
 | `src/features/tour/components/TahbeerStarMark.tsx` | Application/Root | **5** | `🟡 MEDIUM_IMPACT` |
+| `src/utils/localAuth.ts` | Core/Engines & Utils | **5** | `🟡 MEDIUM_IMPACT` |
 | `src/core/engines/calendar/cyclesEngine.ts` | Core/Engines | **4** | `🟡 MEDIUM_IMPACT` |
 | `src/features/attendance/modals/index.ts` | Features/Attendance | **4** | `🟡 MEDIUM_IMPACT` |
 | `src/features/cycles/CycleFormFields.tsx` | Application/Root | **4** | `🟡 MEDIUM_IMPACT` |
@@ -75,7 +76,6 @@
 | `src/server/modules/backup/backupService.ts` | Server/Backend | **4** | `🟡 MEDIUM_IMPACT` |
 | `src/server/modules/cycles/cyclesMigrationService.ts` | Server/Backend | **4** | `🟡 MEDIUM_IMPACT` |
 | `src/services/offlineSyncQueue.ts` | Client/Services | **4** | `🟡 MEDIUM_IMPACT` |
-| `src/utils/localAuth.ts` | Core/Engines & Utils | **4** | `🟡 MEDIUM_IMPACT` |
 | `packages/ui/tokens/tokens.ts` | DesignSystem/Tokens | **3** | `🟢 LOW_IMPACT` |
 | `src/app/index.ts` | Application/Shell | **3** | `🟢 LOW_IMPACT` |
 | `src/app/services/studentStatsResolver.ts` | Application/Shell | **3** | `🟢 LOW_IMPACT` |
@@ -921,8 +921,9 @@
 - **يتأثر بتعديله (`Used By` — 4):** `src/app/views/AppViewRouter.tsx`, `src/components/StudentDetailFullView.tsx`, `src/features/tracking/components/SessionOverlays.tsx`, `src/features/tracking/hooks/useSmartTrackingSession.ts`
 
 ### `src/features/mushaf/services/mushafDataStore.ts` — `[🟢 LOW_IMPACT]`
-- **يعتمد على (`Depends On` — 1):** `src/features/mushaf/types.ts`
+- **يعتمد على (`Depends On` — 2):** `src/features/mushaf/types.ts`, `src/utils/localAuth.ts`
 - **يتأثر بتعديله (`Used By` — 2):** `src/features/mushaf/components/InteractiveMushafModal.tsx`, `src/features/mushaf/index.ts`
+- **مسارات `REST API` المرتبطة:** `/api/mushaf/pages`
 
 ### `src/features/mushaf/types.ts` — `[🟡 MEDIUM_IMPACT]`
 - **يعتمد على (`Depends On` — 1):** `src/types.ts`
@@ -1366,6 +1367,7 @@
 ### `src/server/app.ts` — `[🟢 LOW_IMPACT]`
 - **يعتمد على (`Depends On` — 13):** `src/server/modules/archives/archivesRoutes.ts`, `src/server/modules/auth/authRoutes.ts`, `src/server/modules/backup/backupRoutes.ts`, `src/server/modules/complex/complexRoutes.ts`, `src/server/modules/cycles/cyclesMigrationService.ts`, `src/server/modules/cycles/cyclesRoutes.ts`, `src/server/modules/data/collectionsRoutes.ts`, `src/server/modules/notifications/notificationsRoutes.ts`, `src/server/modules/parentReports/parentReportsRoutes.ts`, `src/server/modules/tracking/trackingSettingsRoutes.ts`, `src/server/modules/whatsapp/whatsappEngine.ts`, `src/server/modules/whatsapp/whatsappRoutes.ts`, `src/server/storage/fileStore.ts`
 - **يتأثر بتعديله (`Used By` — 1):** `server.ts`
+- **مسارات `REST API` المرتبطة:** `/api/mushaf/pages`
 
 ### `src/server/auth.ts` — `[🔴 HIGH_IMPACT]`
 - **يعتمد على (`Depends On` — 0):** *(لا يستورد وحدات داخلية)*
@@ -1571,7 +1573,7 @@
 
 ### `src/utils/localAuth.ts` — `[🟡 MEDIUM_IMPACT]`
 - **يعتمد على (`Depends On` — 0):** *(لا يستورد وحدات داخلية)*
-- **يتأثر بتعديله (`Used By` — 4):** `src/components/LoginView.tsx`, `src/hooks/useAcademicCycles.ts`, `src/hooks/useSharedDB.ts`, `src/utils/api.ts`
+- **يتأثر بتعديله (`Used By` — 5):** `src/components/LoginView.tsx`, `src/features/mushaf/services/mushafDataStore.ts`, `src/hooks/useAcademicCycles.ts`, `src/hooks/useSharedDB.ts`, `src/utils/api.ts`
 - **مفاتيح `localStorage` المرتبطة:** `sms_custom_server_url`, `sms_teachers`, `sms_users`
 
 ### `src/utils/phone.ts` — `[🟡 MEDIUM_IMPACT]`

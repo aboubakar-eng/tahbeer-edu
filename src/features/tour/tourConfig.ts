@@ -67,7 +67,7 @@ export interface TourTransitionCopy {
 }
 
 export const TOUR_STAGE_TRANSITIONS: Record<
-  'to_smart_tracking' | 'to_student_sheets' | 'to_curriculum_setup' | 'mushaf_update',
+  'to_smart_tracking' | 'to_student_sheets' | 'to_curriculum_setup' | 'mushaf_update' | 'curriculum_update',
   TourTransitionCopy
 > = {
   to_smart_tracking: {
@@ -93,6 +93,13 @@ export const TOUR_STAGE_TRANSITIONS: Record<
     headline: 'تم تحديث واجهة الرصد الذكي بإضافة المصحف التفاعلي',
     detail:
       'كمّل هذا العرض السريع عشان تعرف وش الجديد في معاينة المصحف، تعديل المقرر من الآيات، ورصد الأخطاء والملاحظات مباشرة.',
+    actionLabel: 'تعرّف على الجديد',
+  },
+  curriculum_update: {
+    kicker: 'تحديث جديد · إعداد المقررات',
+    headline: 'تم تحديث واجهة إعداد المقررات لتصبح أسرع وأوضح',
+    detail:
+      'كمّل هذا العرض السريع عشان تعرف وش الجديد وطريقة ضبط مقررات الحفظ والتراكمي والمراجعة خطوة بخطوة.',
     actionLabel: 'تعرّف على الجديد',
   },
 };
@@ -161,6 +168,7 @@ export type TourStepId =
   | 'closing_go_home'
   | 'closing_open_more'
   | 'closing_click_curriculum'
+  | 'curriculum_update_banner'
   | 'closing_curriculum_intro'
   | 'closing_curriculum_create'
   | 'closing_curriculum_sections'

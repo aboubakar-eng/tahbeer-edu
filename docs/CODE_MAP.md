@@ -1,4 +1,4 @@
-<!-- CODEMAP_FINGERPRINT: efd6f4810819a44c854e835f -->
+<!-- CODEMAP_FINGERPRINT: 3c3b881dc367a24356318462 -->
 # الخريطة الهندسية الذكية لمنصة تحبير 2.0 (CODE_MAP.md)
 
 > **مستند مولّد آلياً عبر `ts-morph` (`npm run codemap`).**
@@ -6,9 +6,9 @@
 
 ## ملخص المؤشرات الهندسية
 - **إجمالي الملفات المفهرسة:** `315`
-- **إجمالي الدوال والمكونات والأنواع المصدّرة:** `948`
+- **إجمالي الدوال والمكونات والأنواع المصدّرة:** `949`
 - **ملفات تتجاوز مؤشر المراجعة (> 300 سطر):** `132` *(تنبيه لمراجعة وحدة المسؤولية SRP وليس تفكيكاً إجبارياً)*
-- **البصمة الهيكلية (AST Fingerprint):** `efd6f4810819a44c854e835f`
+- **البصمة الهيكلية (AST Fingerprint):** `3c3b881dc367a24356318462`
 
 ## فهرس النطاقات السريع
 - **DesignSystem/Core:** 1 ملف
@@ -357,7 +357,7 @@
 - **المسؤولية:** اختبارات شاملة لمحرك التقييم الموحد ولوحة الإحصاءات والترتيب والمتابعة (تحبير 2.0):
 - **الصادرات (Exports):** *(ملف تنفيذي داخلي بدون صادرات مباشرة)*
 
-### `scripts/tests/tahbeer-release-tour.test.ts` — `[⚠️ REVIEW_SIZE: 710 lines > 300]`
+### `scripts/tests/tahbeer-release-tour.test.ts` — `[⚠️ REVIEW_SIZE: 718 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات (Exports):** *(ملف تنفيذي داخلي بدون صادرات مباشرة)*
 
@@ -373,11 +373,11 @@
   - `startServer` **[Function | L36-L113]** · Inputs: `()` $\rightarrow$ Output: `auto`
   - `stopServerInstance` **[Function | L115-L137]** · Inputs: `()` $\rightarrow$ Output: `Promise<void>`
 
-### `src/server/app.ts` — `(98 lines)`
+### `src/server/app.ts` — `(125 lines)`
 - **المسؤولية:** مصنع تهيئة تطبيق الخادم المركزي (Express + Socket.IO + Domain Modules Factory).
 - **الصادرات والدوال (2):**
-  - `TahbeerServerBundle` **[Type/Interface | L26-L31]**
-  - `createTahbeerServerApp` **[Function | L36-L97]** · Inputs: `()` $\rightarrow$ Output: `TahbeerServerBundle` — ينشئ ويهيئ تطبيق Express وخادم HTTP وSocket.IO ويربط جميع مسارات الوحدات المستقلة.
+  - `TahbeerServerBundle` **[Type/Interface | L28-L33]**
+  - `createTahbeerServerApp` **[Function | L38-L124]** · Inputs: `()` $\rightarrow$ Output: `TahbeerServerBundle` — ينشئ ويهيئ تطبيق Express وخادم HTTP وSocket.IO ويربط جميع مسارات الوحدات المستقلة.
 
 ### `src/server/auth.ts` — `(165 lines)`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
@@ -631,10 +631,10 @@
 
 ## النطاق: `Application/Root`
 
-### `src/App.tsx` — `[⚠️ REVIEW_SIZE: 1431 lines > 300]`
+### `src/App.tsx` — `[⚠️ REVIEW_SIZE: 1435 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (1):**
-  - `App` **[Component | L56-L1430]** · Inputs: `()` $\rightarrow$ Output: `auto`
+  - `App` **[Component | L57-L1434]** · Inputs: `()` $\rightarrow$ Output: `auto`
 
 ### `src/AppComponents.tsx` — `(24 lines)`
 - **المسؤولية:** Modular component exports
@@ -762,11 +762,11 @@
   onAdjustTargetRange,
 }: any)` $\rightarrow$ Output: `JSX.Element`
 
-### `src/features/mushaf/components/InteractiveMushafModal.tsx` — `[⚠️ REVIEW_SIZE: 610 lines > 300]`
+### `src/features/mushaf/components/InteractiveMushafModal.tsx` — `[⚠️ REVIEW_SIZE: 618 lines > 300]`
 - **المسؤولية:** نافذة المصحف التفاعلي للمعلم أثناء التسميع (متاحة دون إنترنت، تدعم 604 صفحات، تظليل المقرر،
 - **الصادرات والدوال (2):**
   - `InteractiveMushafModalProps` **[Type/Interface | L45-L67]**
-  - `InteractiveMushafModal` **[Component | L92-L609]** · Inputs: `({
+  - `InteractiveMushafModal` **[Component | L92-L617]** · Inputs: `({
   isOpen,
   onClose,
   studentName,
@@ -843,14 +843,14 @@
 - **المسؤولية:** نقطة التصدير العامة لميزة المصحف التفاعلي ومصحف الطالب.
 - **الصادرات (Exports):** *(ملف تنفيذي داخلي بدون صادرات مباشرة)*
 
-### `src/features/mushaf/services/mushafDataStore.ts` — `(146 lines)`
-- **المسؤولية:** مخزن بيانات المصحف العثماني المحلي (604 صفحات) مع التحميل الكسول والفهرسة الفورية داخل Map.
+### `src/features/mushaf/services/mushafDataStore.ts` — `(236 lines)`
+- **المسؤولية:** مخزن بيانات المصحف العثماني المحلي (604 صفحات) مع التحميل الكسول والفهرسة الفورية داخل Map
 - **الصادرات والدوال (5):**
-  - `loadMushafPagesMap` **[Function | L51-L75]** · Inputs: `()` $\rightarrow$ Output: `Promise<Map<number, MushafPageData>>` — يحمّل ملف الـ 604 صفحات محلياً (مرة واحدة فقط) ويفهرسه داخل Map<number, MushafPageData>.
-  - `getMushafPageSync` **[Function | L80-L84]** · Inputs: `(pageNumber: number)` $\rightarrow$ Output: `MushafPageData | undefined` — استرجاع صفحة مفردة (1 إلى 604) من الفهرس المحمّل في الذاكرة.
-  - `getMushafPagesInRange` **[Function | L89-L102]** · Inputs: `(pagesMap: Map<number, MushafPageData>, startPage: number, endPage: number)` $\rightarrow$ Output: `MushafPageData[]` — استخراج نطاق صفحات محدد [startPage, endPage] من المصحف المفهرس.
-  - `findAyahInMushaf` **[Function | L107-L121]** · Inputs: `(pagesMap: Map<number, MushafPageData>, surahNumber: number, ayahNumber: number)` $\rightarrow$ Output: `{ pageNumber: number; ayah: MushafAyah } | null` — البحث عن آية محددة برقم السورة ورقم الآية وإرجاع الصفحة والآية.
-  - `getSurahsInPageRange` **[Function | L126-L145]** · Inputs: `(pagesMap: Map<number, MushafPageData>, minPage: number, maxPage: number)` $\rightarrow$ Output: `Array<{ surahNumber: number; surahName: string; firstPage: number }>` — استخراج قائمة السور المتوفرة داخل نطاق صفحات محدد مع أول صفحة لكل سورة في النطاق.
+  - `loadMushafPagesMap` **[Function | L121-L165]** · Inputs: `()` $\rightarrow$ Output: `Promise<Map<number, MushafPageData>>` — يحمّل ملف الـ 604 صفحات محلياً (مرة واحدة فقط) ويفهرسه داخل Map<number, MushafPageData>.
+  - `getMushafPageSync` **[Function | L170-L174]** · Inputs: `(pageNumber: number)` $\rightarrow$ Output: `MushafPageData | undefined` — استرجاع صفحة مفردة (1 إلى 604) من الفهرس المحمّل في الذاكرة.
+  - `getMushafPagesInRange` **[Function | L179-L192]** · Inputs: `(pagesMap: Map<number, MushafPageData>, startPage: number, endPage: number)` $\rightarrow$ Output: `MushafPageData[]` — استخراج نطاق صفحات محدد [startPage, endPage] من المصحف المفهرس.
+  - `findAyahInMushaf` **[Function | L197-L211]** · Inputs: `(pagesMap: Map<number, MushafPageData>, surahNumber: number, ayahNumber: number)` $\rightarrow$ Output: `{ pageNumber: number; ayah: MushafAyah } | null` — البحث عن آية محددة برقم السورة ورقم الآية وإرجاع الصفحة والآية.
+  - `getSurahsInPageRange` **[Function | L216-L235]** · Inputs: `(pagesMap: Map<number, MushafPageData>, minPage: number, maxPage: number)` $\rightarrow$ Output: `Array<{ surahNumber: number; surahName: string; firstPage: number }>` — استخراج قائمة السور المتوفرة داخل نطاق صفحات محدد مع أول صفحة لكل سورة في النطاق.
 
 ### `src/features/mushaf/types.ts` — `(75 lines)`
 - **المسؤولية:** أنواع بيانات المصحف التفاعلي وملاحظات التسميع ومصحف الطالب.
@@ -1079,14 +1079,14 @@
   onSkip,
 }: any)` $\rightarrow$ Output: `JSX.Element`
 
-### `src/features/tour/curriculumTourSteps.ts` — `[⚠️ REVIEW_SIZE: 472 lines > 300]`
+### `src/features/tour/curriculumTourSteps.ts` — `[⚠️ REVIEW_SIZE: 473 lines > 300]`
 - **المسؤولية:** Dispatches an accordion open/close request to StudentSmartSetup during the guided tour.
 - **الصادرات والدوال (5):**
   - `CurriculumTourStepResolution` **[Type/Interface | L7-L11]**
   - `CurriculumTourStepContext` **[Type/Interface | L13-L17]**
   - `openCurriculumSectionForTour` **[Function | L22-L31]** · Inputs: `(section: 'track' | 'memorization' | 'cumulative' | 'review' | null)` $\rightarrow$ Output: `void` — Dispatches an accordion open/close request to StudentSmartSetup during the guided tour.
-  - `isCurriculumWalkthroughStep` **[Function | L36-L59]** · Inputs: `(step: TourStepId)` $\rightarrow$ Output: `boolean` — Checks whether a given step belongs to the detailed Curriculum Setup walkthrough.
-  - `resolveCurriculumTourStep` **[Function | L69-L471]** · Inputs: `(step: TourStepId, ctx: CurriculumTourStepContext)` $\rightarrow$ Output: `CurriculumTourStepResolution | null` — Resolves the spotlight presentation and transitions for all Curriculum Setup walkthrough steps.
+  - `isCurriculumWalkthroughStep` **[Function | L36-L60]** · Inputs: `(step: TourStepId)` $\rightarrow$ Output: `boolean` — Checks whether a given step belongs to the detailed Curriculum Setup walkthrough.
+  - `resolveCurriculumTourStep` **[Function | L70-L472]** · Inputs: `(step: TourStepId, ctx: CurriculumTourStepContext)` $\rightarrow$ Output: `CurriculumTourStepResolution | null` — Resolves the spotlight presentation and transitions for all Curriculum Setup walkthrough steps.
 
 ### `src/features/tour/index.ts` — `(28 lines)`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
@@ -1104,13 +1104,13 @@
   - `isMushafWalkthroughStep` **[Function | L50-L66]** · Inputs: `(step: TourStepId)` $\rightarrow$ Output: `boolean` — Checks whether a given step belongs to the Smart Tracking Interactive Mushaf walkthrough.
   - `resolveMushafTourStep` **[Function | L76-L344]** · Inputs: `(step: TourStepId, ctx: MushafTourStepContext)` $\rightarrow$ Output: `MushafTourStepResolution | null` — Resolves the spotlight presentation and transitions for all Interactive Mushaf walkthrough steps.
 
-### `src/features/tour/TahbeerReleaseTour.tsx` — `[⚠️ REVIEW_SIZE: 973 lines > 300]`
+### `src/features/tour/TahbeerReleaseTour.tsx` — `[⚠️ REVIEW_SIZE: 988 lines > 300]`
 - **المسؤولية:** غلاف الجولة: يفصل الجلسة كليًا عند الإغلاق لضمان بدء كل إعادة تشغيل بحالة نظيفة
 - **الصادرات والدوال (2):**
   - `TahbeerReleaseTourProps` **[Type/Interface | L29-L39]**
-  - `TahbeerReleaseTour` **[Component | L969-L972]** · Inputs: `(props: any)` $\rightarrow$ Output: `JSX.Element` — غلاف الجولة: يفصل الجلسة كليًا عند الإغلاق لضمان بدء كل إعادة تشغيل بحالة نظيفة
+  - `TahbeerReleaseTour` **[Component | L984-L987]** · Inputs: `(props: any)` $\rightarrow$ Output: `JSX.Element` — غلاف الجولة: يفصل الجلسة كليًا عند الإغلاق لضمان بدء كل إعادة تشغيل بحالة نظيفة
 
-### `src/features/tour/tourConfig.ts` — `(203 lines)`
+### `src/features/tour/tourConfig.ts` — `(211 lines)`
 - **المسؤولية:** إصدار جولة «جديد تحبير».
 - **الصادرات والدوال (13):**
   - `TOUR_RELEASE_VERSION` **[Const | L8-L8]** — إصدار جولة «جديد تحبير».
@@ -1120,16 +1120,16 @@
   - `TourUpdateMessage` **[Type/Interface | L30-L34]** — عبارات التحديثات الفعلية المعروضة في افتتاح الجولة واحدة تلو الأخرى.
   - `TOUR_UPDATE_MESSAGES` **[Const | L36-L57]**
   - `TourTransitionCopy` **[Type/Interface | L62-L67]** — عبارات الانتقال الحماسية بين المحطات الكبرى في الجولة (قابلة للتعديل بحرية).
-  - `TOUR_STAGE_TRANSITIONS` **[Const | L69-L98]**
-  - `TOUR_AUTO_NAV_NARRATION` **[Const | L103-L107]** — عبارات التوجيه التفاعلي خطوة بخطوة للوصول إلى «إعداد المقررات» في نهاية الجولة.
-  - `TOUR_TIMINGS` **[Const | L112-L126]** — توقيتات الحركة والقراءة المريحة (بالملي ثانية) — يتم تصفيرها تلقائياً عند تفعيل تقليل الحركة.
-  - `TourStepId` **[Type/Interface | L128-L184]**
-  - `TourAppBridge` **[Type/Interface | L186-L198]**
-  - `getTourUpdateMessages` **[Function | L200-L202]** · Inputs: `()` $\rightarrow$ Output: `TourUpdateMessage[]`
+  - `TOUR_STAGE_TRANSITIONS` **[Const | L69-L105]**
+  - `TOUR_AUTO_NAV_NARRATION` **[Const | L110-L114]** — عبارات التوجيه التفاعلي خطوة بخطوة للوصول إلى «إعداد المقررات» في نهاية الجولة.
+  - `TOUR_TIMINGS` **[Const | L119-L133]** — توقيتات الحركة والقراءة المريحة (بالملي ثانية) — يتم تصفيرها تلقائياً عند تفعيل تقليل الحركة.
+  - `TourStepId` **[Type/Interface | L135-L192]**
+  - `TourAppBridge` **[Type/Interface | L194-L206]**
+  - `getTourUpdateMessages` **[Function | L208-L210]** · Inputs: `()` $\rightarrow$ Output: `TourUpdateMessage[]`
 
-### `src/features/tour/tourStorage.ts` — `(163 lines)`
+### `src/features/tour/tourStorage.ts` — `(173 lines)`
 - **المسؤولية:** Extracts the teacher/user's first name cleanly (e.g. "محمد عبدالله" -> "محمد").
-- **الصادرات والدوال (16):**
+- **الصادرات والدوال (17):**
   - `extractUserFirstName` **[Function | L30-L42]** · Inputs: `(rawName: string | null)` $\rightarrow$ Output: `string` — Extracts the teacher/user's first name cleanly (e.g. "محمد عبدالله" -> "محمد").
   - `isWelcomeReturnCelebrationEnabled` **[Function | L44-L48]** · Inputs: `()` $\rightarrow$ Output: `boolean`
   - `setWelcomeReturnCelebrationEnabled` **[Function | L50-L58]** · Inputs: `(enabled: boolean)` $\rightarrow$ Output: `void`
@@ -1146,6 +1146,7 @@
   - `buildMushafTourSeenStorageKey` **[Function | L140-L146]** · Inputs: `(userKey: string, mushafVersion: string)` $\rightarrow$ Output: `string`
   - `hasUserSeenMushafTour` **[Function | L148-L154]** · Inputs: `(userKey: string, mushafVersion: string)` $\rightarrow$ Output: `boolean`
   - `markMushafTourSeenForUser` **[Function | L156-L162]** · Inputs: `(userKey: string, mushafVersion: string)` $\rightarrow$ Output: `void`
+  - `clearSubToursSeenForUser` **[Function | L168-L172]** · Inputs: `(userKey: string)` $\rightarrow$ Output: `void` — يعيد تصفير علامة مشاهدة عروض التحديث الفرعية (إعداد المقررات + المصحف في الرصد الذكي)
 
 ### `src/firebase.ts` — `(211 lines)`
 - **المسؤولية:** Helper function to fetch a parent report by its unique token from Firestore
@@ -2112,11 +2113,11 @@
   onResetClick,
 }: { teachers: Teacher[]; records: any[]; attendanceDate: string; setAttendanceDate: (d: stri)` $\rightarrow$ Output: `auto`
 
-### `src/components/WelcomeReturnCelebrationModal.tsx` — `(77 lines)`
+### `src/components/WelcomeReturnCelebrationModal.tsx` — `(78 lines)`
 - **المسؤولية:** غلاف متوافق عكسياً يعرض جولة «جديد تحبير» التفاعلية الكاملة
 - **الصادرات والدوال (2):**
-  - `WelcomeReturnCelebrationModalProps` **[Type/Interface | L34-L44]**
-  - `WelcomeReturnCelebrationModal` **[Component | L50-L76]** · Inputs: `({
+  - `WelcomeReturnCelebrationModalProps` **[Type/Interface | L35-L45]**
+  - `WelcomeReturnCelebrationModal` **[Component | L51-L77]** · Inputs: `({
   isOpen,
   mode = 'full',
   userFullName,

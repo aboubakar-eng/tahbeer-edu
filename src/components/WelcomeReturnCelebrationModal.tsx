@@ -29,6 +29,7 @@ export {
   buildMushafTourSeenStorageKey,
   hasUserSeenMushafTour,
   markMushafTourSeenForUser,
+  clearSubToursSeenForUser,
 } from '../features/tour';
 
 export interface WelcomeReturnCelebrationModalProps {
