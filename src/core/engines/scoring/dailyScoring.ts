@@ -105,7 +105,11 @@ export function calculateDailyStudentScore(
       ? resolvedTarget.dailyCumulativePages
       : 0;
   const revTarget =
-    plan.enableReview !== false ? resolvedTarget.dailyReviewPages : 0;
+    plan.enableReview !== false
+      ? typeof pRec?.tracks?.review?.targetPages === 'number' && pRec.tracks.review.targetPages > 0
+        ? pRec.tracks.review.targetPages
+        : resolvedTarget.dailyReviewPages
+      : 0;
 
   let academicScore = 0;
   if (status === 'absent' && !hasRecitation) {

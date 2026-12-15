@@ -1,4 +1,4 @@
-<!-- CODEMAP_FINGERPRINT: 3c3b881dc367a24356318462 -->
+<!-- CODEMAP_FINGERPRINT: db8126d53ed969c4855b597e -->
 # خريطة الاعتماديات ونطاق التأثير (DEPENDENCY_MAP.md)
 
 > **مستند مولّد آلياً عبر `ts-morph` (`npm run codemap`).**
@@ -10,7 +10,7 @@
 3. **واجب المطور / الـ AI Agent:** راجع دائماً قسم **"قنوات الاقتران الديناميكي"** أدناه وشغّل الاختبارات المرجعية والوظيفية بعد كل تعديل.
 
 - **حالة حدود الطبقات المعمارية:** `سليمة (0 مخالفات)`
-- **البصمة الهيكلية (AST Fingerprint):** `3c3b881dc367a24356318462`
+- **البصمة الهيكلية (AST Fingerprint):** `db8126d53ed969c4855b597e`
 
 ---
 
@@ -21,7 +21,7 @@
 | `src/types.ts` | Application/Root | **136** | `🔴 HIGH_IMPACT` |
 | `src/core/engines/calendar/index.ts` | Core/Engines | **56** | `🔴 HIGH_IMPACT` |
 | `src/utils/api.ts` | Core/Engines & Utils | **32** | `🔴 HIGH_IMPACT` |
-| `src/core/engines/quran/index.ts` | Core/Engines | **27** | `🔴 HIGH_IMPACT` |
+| `src/core/engines/quran/index.ts` | Core/Engines | **28** | `🔴 HIGH_IMPACT` |
 | `src/context/CircleSettingsContext.tsx` | Client/Context | **25** | `🔴 HIGH_IMPACT` |
 | `src/utils/complexManager.ts` | Core/Engines & Utils | **25** | `🔴 HIGH_IMPACT` |
 | `src/core/engines/scoring/index.ts` | Core/Engines | **18** | `🔴 HIGH_IMPACT` |
@@ -481,7 +481,7 @@
 - **يتأثر بتعديله (`Used By` — 0):** *(نقطة طرفية / غير مستورد داخلياً)*
 
 ### `src/components/CircleTracksManager.tsx` — `[🟢 LOW_IMPACT]`
-- **يعتمد على (`Depends On` — 4):** `src/context/CircleSettingsContext.tsx`, `src/data/quranBlocks.ts`, `src/data/quranMetadata.ts`, `src/types.ts`
+- **يعتمد على (`Depends On` — 5):** `src/context/CircleSettingsContext.tsx`, `src/core/engines/quran/index.ts`, `src/data/quranBlocks.ts`, `src/data/quranMetadata.ts`, `src/types.ts`
 - **يتأثر بتعديله (`Used By` — 2):** `src/AppComponents.tsx`, `src/components/CircleDetailView.tsx`
 
 ### `src/components/CloseMonthModal.tsx` — `[🟢 LOW_IMPACT]`
@@ -772,7 +772,7 @@
 
 ### `src/core/engines/quran/index.ts` — `[🔴 HIGH_IMPACT]`
 - **يعتمد على (`Depends On` — 4):** `src/core/engines/quran/curriculumSegments.ts`, `src/core/engines/quran/mushafLines.ts`, `src/core/engines/quran/planProgression.ts`, `src/core/engines/quran/weeklyTargets.ts`
-- **يتأثر بتعديله (`Used By` — 27):** `scripts/tests/engines-equivalence.test.ts`, `scripts/tests/phase1-unified-tracking.test.ts`, `scripts/tests/phase2-cycles-archives.test.ts`, `scripts/tests/phase5-app-tracking.test.ts`, `src/App.tsx`, `src/app/services/studentStatsResolver.ts`, `src/app/views/StudentsAndTeachersDirectoryView.tsx`, `src/components/CircleDetailView.tsx`, `src/components/ManualTrackingView.tsx`, `src/components/StudentDetailFullView.tsx`, `src/components/StudentModal.tsx`, `src/components/StudentSmartSetup.tsx`, `src/components/TeacherRecordingStats.tsx`, `src/core/engines/index.ts`, `src/core/engines/scoring/dailyScoring.ts`, `src/core/engines/scoring/periodScoring.ts`, `src/core/engines/scoring/unifiedEvaluation.ts`, `src/features/reports/metrics/studentFollowupSheetEngine.ts`, `src/features/reports/metrics/studentReportMetrics.ts`, `src/features/reports/modals/BatchPerformanceReportModal.tsx`, `src/features/students/components/CurriculumQuickSetupView.tsx`, `src/features/students/modals/DetailsModal.tsx`, `src/features/tracking/SmartTrackingSession.tsx`, `src/features/tracking/components/StudentProfileBanner.tsx`, `src/features/tracking/hooks/useSmartTrackingSession.ts`, `src/features/tracking/services/smartTrackingService.ts`, `src/utils/quranLinesEngine.ts`
+- **يتأثر بتعديله (`Used By` — 28):** `scripts/tests/engines-equivalence.test.ts`, `scripts/tests/phase1-unified-tracking.test.ts`, `scripts/tests/phase2-cycles-archives.test.ts`, `scripts/tests/phase5-app-tracking.test.ts`, `src/App.tsx`, `src/app/services/studentStatsResolver.ts`, `src/app/views/StudentsAndTeachersDirectoryView.tsx`, `src/components/CircleDetailView.tsx`, `src/components/CircleTracksManager.tsx`, `src/components/ManualTrackingView.tsx`, `src/components/StudentDetailFullView.tsx`, `src/components/StudentModal.tsx`, `src/components/StudentSmartSetup.tsx`, `src/components/TeacherRecordingStats.tsx`, `src/core/engines/index.ts`, `src/core/engines/scoring/dailyScoring.ts`, `src/core/engines/scoring/periodScoring.ts`, `src/core/engines/scoring/unifiedEvaluation.ts`, `src/features/reports/metrics/studentFollowupSheetEngine.ts`, `src/features/reports/metrics/studentReportMetrics.ts`, `src/features/reports/modals/BatchPerformanceReportModal.tsx`, `src/features/students/components/CurriculumQuickSetupView.tsx`, `src/features/students/modals/DetailsModal.tsx`, `src/features/tracking/SmartTrackingSession.tsx`, `src/features/tracking/components/StudentProfileBanner.tsx`, `src/features/tracking/hooks/useSmartTrackingSession.ts`, `src/features/tracking/services/smartTrackingService.ts`, `src/utils/quranLinesEngine.ts`
 
 ### `src/core/engines/quran/mushafLines.ts` — `[🟡 MEDIUM_IMPACT]`
 - **يعتمد على (`Depends On` — 2):** `src/data/quranLayout.ts`, `src/data/quranMetadata.ts`

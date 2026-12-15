@@ -136,10 +136,42 @@ export function linesToPages(lines: number): number {
 
 /**
  * Converts Mushaf pages (including fractional pages like 0.25, 0.5, 1.5, 5) to lines (15 lines = 1 page).
+ * Notably 0.5 page -> Math.round(7.5) = 8 lines (half page in 15-line Madinah Mushaf).
  */
 export function pagesToLines(pages: number): number {
   if (!Number.isFinite(pages) || pages <= 0) return LINES_PER_PAGE;
   return Math.max(1, Math.round(pages * LINES_PER_PAGE));
+}
+
+/**
+ * Normalizes Arabic-Indic/Persian numerals and comma decimal separators before parsing a decimal input.
+ * Supports values like "0.5", ".5", "0,5", "٠.٥", "٠،٥".
+ */
+export function parseArabicDecimalInput(raw: string): number {
+  if (!raw) return NaN;
+  const normalized = raw
+    .trim()
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .replace(/[٫،,]/g, '.');
+  return parseFloat(normalized);
+}
+
+/**
+ * Converts a Mushaf line count to a clean teacher-friendly page display value so standard
+ * rounded fractions round-trip cleanly (e.g. 8 lines -> 0.5, 23 lines -> 1.5, 4 lines -> 0.25, 11 lines -> 0.75)
+ * instead of displaying 0.53 or 1.53 in curriculum setup inputs.
+ */
+export function linesToFriendlyPages(lines: number): number {
+  if (!Number.isFinite(lines) || lines <= 0) return 0;
+  const safeLines = Math.round(lines);
+  const whole = Math.floor(safeLines / LINES_PER_PAGE);
+  const rem = safeLines % LINES_PER_PAGE;
+  if (rem === 0) return whole;
+  if (rem === 8) return Number((whole + 0.5).toFixed(2));
+  if (rem === 4) return Number((whole + 0.25).toFixed(2));
+  if (rem === 11) return Number((whole + 0.75).toFixed(2));
+  return linesToPages(safeLines);
 }
 
 /**

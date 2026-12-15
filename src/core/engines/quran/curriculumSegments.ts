@@ -10,9 +10,7 @@
 import { getSurahByNumber } from '../../../data/quranMetadata';
 import { getAyahLayout } from '../../../data/quranLayout';
 import {
-  ALL_HALF_JUZ_BLOCKS,
   findBlockContainingAyah,
-  formatBackwardBlock,
   getDirectionalBlockBounds,
 } from '../../../data/quranBlocks';
 import { StudentSmartPlan, CurriculumSegment } from '../../../types';
@@ -146,46 +144,28 @@ export function calculateTargetSegment(
 
 /**
  * Gets the standard Quran Block / Hizb boundary for cumulative consolidation.
- * Uses the complete 60 half-juz / ahzab list across the entire Quran.
+ * Uses exact (Surah, Ayah) containment across all 60 Ahzab / half-juz blocks.
  */
 export function getQuranBlockEnd(
   surah: number,
   ayah: number,
   direction: 'forward' | 'backward' = 'forward'
 ): { endSurah: number; endAyah: number; blockName: string; blockId: string } {
-  const blocks = ALL_HALF_JUZ_BLOCKS;
-
-  for (const block of blocks) {
-    const minSurah = Math.min(block.startSurah, block.endSurah);
-    const maxSurah = Math.max(block.startSurah, block.endSurah);
-
-    if (surah >= minSurah && surah <= maxSurah) {
-      if (direction === 'backward') {
-        const minSurahMeta = getSurahByNumber(minSurah);
-        const maxAyahInMinSurah = minSurahMeta ? minSurahMeta.numberOfAyahs : (block.startAyah || 1);
-        const bName = formatBackwardBlock(block).name;
-        return {
-          endSurah: minSurah,
-          endAyah: maxAyahInMinSurah,
-          blockName: bName,
-          blockId: block.id,
-        };
-      } else {
-        return {
-          endSurah: maxSurah,
-          endAyah: block.endAyah,
-          blockName: block.name,
-          blockId: block.id,
-        };
-      }
-    }
+  const found = findBlockContainingAyah(surah, ayah, 'half_juz', direction);
+  if (found) {
+    const bounds = getDirectionalBlockBounds(found.block, direction);
+    return {
+      endSurah: bounds.endSurah,
+      endAyah: bounds.endAyah,
+      blockName: found.block.name,
+      blockId: found.block.id,
+    };
   }
 
   if (direction === 'backward') {
     return { endSurah: 1, endAyah: 7, blockName: 'ختام القرآن', blockId: 'half-1-1' };
-  } else {
-    return { endSurah: 114, endAyah: 6, blockName: 'ختام القرآن', blockId: 'half-30-2' };
   }
+  return { endSurah: 114, endAyah: 6, blockName: 'ختام القرآن', blockId: 'half-30-2' };
 }
 
 /**

@@ -43,8 +43,9 @@ import {
   resolveCumulativeReviewStatus,
 } from '../data/quranBlocks';
 import {
-  linesToPages,
+  linesToFriendlyPages,
   pagesToLines,
+  parseArabicDecimalInput,
   calculateTargetSegment,
   calculateCumulativeSegment,
   clampDirectMemorizationStart,
@@ -187,7 +188,7 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
     if (plan.cumulativeGapDailyPagesDisplay !== undefined && plan.cumulativeGapDailyPagesDisplay > 0) {
       return plan.cumulativeGapDailyPagesDisplay;
     }
-    return linesToPages(plan.cumulativeGapDailyLines || 15);
+    return linesToFriendlyPages(plan.cumulativeGapDailyLines || 15);
   });
 
   // Unit toggle state: 'pages' | 'lines'
@@ -313,7 +314,7 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
     if (plan.targetPagesDisplay !== undefined && plan.targetPagesDisplay > 0) {
       return plan.targetPagesDisplay;
     }
-    return linesToPages(plan.targetLinesPerDay || 15);
+    return linesToFriendlyPages(plan.targetLinesPerDay || 15);
   });
 
   // Draft string states so users can delete digits freely without snapping while typing
@@ -324,7 +325,7 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
     String(
       plan.targetPagesDisplay !== undefined && plan.targetPagesDisplay > 0
         ? plan.targetPagesDisplay
-        : linesToPages(plan.targetLinesPerDay || 15)
+        : linesToFriendlyPages(plan.targetLinesPerDay || 15)
     )
   );
   const [linesDraft, setLinesDraft] = useState<string>(() =>
@@ -349,7 +350,7 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
     String(
       plan.cumulativeGapDailyPagesDisplay !== undefined && plan.cumulativeGapDailyPagesDisplay > 0
         ? plan.cumulativeGapDailyPagesDisplay
-        : linesToPages(plan.cumulativeGapDailyLines || 15)
+        : linesToFriendlyPages(plan.cumulativeGapDailyLines || 15)
     )
   );
   const [gapLinesDraft, setGapLinesDraft] = useState<string>(() =>
@@ -368,7 +369,7 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
     const memPages =
       plan.targetPagesDisplay !== undefined && plan.targetPagesDisplay > 0
         ? plan.targetPagesDisplay
-        : linesToPages(memLines);
+        : linesToFriendlyPages(memLines);
     const nextUnit: 'pages' | 'lines' =
       plan.targetUnit || (memLines % 15 === 0 || memLines === 8 ? 'pages' : 'lines');
 
@@ -376,7 +377,7 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
     const gPages =
       plan.cumulativeGapDailyPagesDisplay !== undefined && plan.cumulativeGapDailyPagesDisplay > 0
         ? plan.cumulativeGapDailyPagesDisplay
-        : linesToPages(gLines);
+        : linesToFriendlyPages(gLines);
     const nextGapUnit: 'pages' | 'lines' =
       plan.cumulativeGapDailyUnit || (gLines % 15 === 0 || gLines === 8 ? 'pages' : 'lines');
 
@@ -669,13 +670,13 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
     );
   }, [reviewBlocks, searchReviewQuery]);
 
-  // Handle Gap Pages Input Change (supports fractional pages > 0 and empty typing without snapping to 1)
+  // Handle Gap Pages Input Change (supports fractional pages > 0 and Arabic numerals/commas without snapping to 1)
   const handleGapPagesInputChange = (rawText: string) => {
     setGapPagesDraft(rawText);
     setHasUserModified(true);
     hasModifiedCumulativeRef.current = true;
     if (rawText.trim() === '') return;
-    const parsed = parseFloat(rawText);
+    const parsed = parseArabicDecimalInput(rawText);
     if (!Number.isFinite(parsed) || parsed <= 0) return;
     const safePages = Number(parsed.toFixed(2));
     setGapPagesInput(safePages);
@@ -700,7 +701,7 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
     if (rawText.trim() === '') return;
     const parsed = parseInt(rawText, 10);
     if (!Number.isFinite(parsed) || parsed < 1) return;
-    const equivPages = linesToPages(parsed);
+    const equivPages = linesToFriendlyPages(parsed);
     setGapPagesInput(equivPages);
     setGapPagesDraft(String(equivPages));
     const cumDir = plan.cumulativeDirection || plan.memorizationDirection || 'backward';
@@ -730,10 +731,13 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
 
     const found = circleTracks.find((t) => t.id === trackId);
     if (found) {
-      const pVal = linesToPages(found.linesPerDay);
+      const pVal = linesToFriendlyPages(found.linesPerDay);
       const dir = found.defaultDirection || 'forward';
       const cumLines = found.cumulativeDailyLines || found.linesPerDay;
-      const cumPages = found.cumulativeDailyPages !== undefined ? found.cumulativeDailyPages : linesToPages(cumLines);
+      const cumPages =
+        found.cumulativeDailyPages !== undefined
+          ? found.cumulativeDailyPages
+          : linesToFriendlyPages(cumLines);
       const cumUnit = found.cumulativeUnit || 'pages';
 
       setPagesInput(pVal);
@@ -779,12 +783,12 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
     }
   };
 
-  // Handle Pages Input Change (supports fractional pages > 0 and empty typing without snapping to 1)
+  // Handle Pages Input Change (supports fractional pages > 0 and Arabic numerals/commas without snapping to 1)
   const handlePagesInputChange = (rawText: string) => {
     setPagesDraft(rawText);
     setHasUserModified(true);
     if (rawText.trim() === '') return;
-    const parsed = parseFloat(rawText);
+    const parsed = parseArabicDecimalInput(rawText);
     if (!Number.isFinite(parsed) || parsed <= 0) return;
     const safePages = Number(parsed.toFixed(2));
     setPagesInput(safePages);
@@ -809,7 +813,7 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
     if (rawText.trim() === '') return;
     const parsed = parseInt(rawText, 10);
     if (!Number.isFinite(parsed) || parsed < 1) return;
-    const equivPages = linesToPages(parsed);
+    const equivPages = linesToFriendlyPages(parsed);
     setPagesInput(equivPages);
     setPagesDraft(String(equivPages));
     updatePlanAndSync({
@@ -834,9 +838,9 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
     setCurrentAyahDraft(String(clampedStart.currentAyah));
 
     let safeMemLines = Math.max(1, plan.targetLinesPerDay || 15);
-    let safeMemPages = pagesInput > 0 ? pagesInput : linesToPages(safeMemLines);
+    let safeMemPages = pagesInput > 0 ? pagesInput : linesToFriendlyPages(safeMemLines);
     if (unit === 'pages') {
-      const rawP = parseFloat(pagesDraft);
+      const rawP = parseArabicDecimalInput(pagesDraft);
       safeMemPages = Number.isFinite(rawP) && rawP > 0 ? Number(rawP.toFixed(2)) : safeMemPages;
       safeMemLines = pagesToLines(safeMemPages);
       setPagesInput(safeMemPages);
@@ -845,16 +849,17 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
     } else {
       const rawL = parseInt(linesDraft, 10);
       safeMemLines = Number.isFinite(rawL) && rawL >= 1 ? rawL : safeMemLines;
-      safeMemPages = pagesToLines(pagesInput) === safeMemLines ? pagesInput : linesToPages(safeMemLines);
+      safeMemPages =
+        pagesToLines(pagesInput) === safeMemLines ? pagesInput : linesToFriendlyPages(safeMemLines);
       setPagesInput(safeMemPages);
       setLinesDraft(String(safeMemLines));
       setPagesDraft(String(safeMemPages));
     }
 
     let safeGapLines = Math.max(1, plan.cumulativeGapDailyLines || 15);
-    let safeGapPages = gapPagesInput > 0 ? gapPagesInput : linesToPages(safeGapLines);
+    let safeGapPages = gapPagesInput > 0 ? gapPagesInput : linesToFriendlyPages(safeGapLines);
     if (gapUnit === 'pages') {
-      const rawGapP = parseFloat(gapPagesDraft);
+      const rawGapP = parseArabicDecimalInput(gapPagesDraft);
       safeGapPages = Number.isFinite(rawGapP) && rawGapP > 0 ? Number(rawGapP.toFixed(2)) : safeGapPages;
       safeGapLines = pagesToLines(safeGapPages);
       setGapPagesInput(safeGapPages);
@@ -863,7 +868,8 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
     } else {
       const rawGapL = parseInt(gapLinesDraft, 10);
       safeGapLines = Number.isFinite(rawGapL) && rawGapL >= 1 ? rawGapL : safeGapLines;
-      safeGapPages = pagesToLines(gapPagesInput) === safeGapLines ? gapPagesInput : linesToPages(safeGapLines);
+      safeGapPages =
+        pagesToLines(gapPagesInput) === safeGapLines ? gapPagesInput : linesToFriendlyPages(safeGapLines);
       setGapPagesInput(safeGapPages);
       setGapLinesDraft(String(safeGapLines));
       setGapPagesDraft(String(safeGapPages));
@@ -1387,7 +1393,7 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
                   const nextPages =
                     pagesToLines(pagesInput) === currentLines
                       ? pagesInput
-                      : linesToPages(currentLines);
+                      : linesToFriendlyPages(currentLines);
                   setUnit('pages');
                   setPagesInput(nextPages);
                   setPagesDraft(String(nextPages));
@@ -1437,10 +1443,10 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <input
-                    type="number"
-                    step="any"
-                    min={0.1}
+                    type="text"
+                    dir="ltr"
                     inputMode="decimal"
+                    placeholder="0.5"
                     className="w-24 px-2.5 py-1.5 text-xs font-black bg-white border border-emerald-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-emerald-500 text-center tabular-nums"
                     value={pagesDraft}
                     onChange={(e) => handlePagesInputChange(e.target.value)}
@@ -1465,7 +1471,7 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
                   <span className="text-xs font-black text-emerald-950">سطراً يومياً</span>
                 </div>
                 <p className="text-[11px] font-bold text-emerald-800 pt-0.5 tabular-nums">
-                  💡 يعادل تقريباً: <strong className="font-black text-emerald-950">{linesToPages(plan.targetLinesPerDay || 15)} وجه</strong>
+                  💡 يعادل تقريباً: <strong className="font-black text-emerald-950">{linesToFriendlyPages(plan.targetLinesPerDay || 15)} وجه</strong>
                 </p>
               </div>
             )}
@@ -1757,7 +1763,7 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
                     const nextPages =
                       pagesToLines(gapPagesInput) === currentLines
                         ? gapPagesInput
-                        : linesToPages(currentLines);
+                        : linesToFriendlyPages(currentLines);
                     setGapUnit('pages');
                     setGapPagesInput(nextPages);
                     setGapPagesDraft(String(nextPages));
@@ -1810,10 +1816,10 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <input
-                      type="number"
-                      step="any"
-                      min={0.1}
+                      type="text"
+                      dir="ltr"
                       inputMode="decimal"
+                      placeholder="0.5"
                       className="w-24 px-2.5 py-1.5 text-xs font-black bg-slate-50 border border-amber-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-amber-500 text-center tabular-nums"
                       value={gapPagesDraft}
                       onChange={(e) => handleGapPagesInputChange(e.target.value)}
@@ -1838,7 +1844,7 @@ export const StudentSmartSetup: React.FC<StudentSmartSetupProps> = ({
                     <span className="text-xs font-black text-amber-950">سطراً يومياً</span>
                   </div>
                   <p className="text-[11px] font-bold text-amber-900 pt-0.5 tabular-nums">
-                    💡 يعادل تقريباً: <strong className="font-black text-amber-950">{linesToPages(plan.cumulativeGapDailyLines || 15)} وجه</strong>
+                    💡 يعادل تقريباً: <strong className="font-black text-amber-950">{linesToFriendlyPages(plan.cumulativeGapDailyLines || 15)} وجه</strong>
                   </p>
                 </div>
               )}

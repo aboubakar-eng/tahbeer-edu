@@ -30,6 +30,11 @@ import { Circle, Student, TrackDefinition, ReviewTrackType, StudentSmartPlan } f
 import { useCircleSettings, getInitialCircleTracks } from '../context/CircleSettingsContext';
 import { POPULAR_HALF_JUZ_BLOCKS, QURAN_AJZAA } from '../data/quranBlocks';
 import { getSurahByNumber } from '../data/quranMetadata';
+import {
+  pagesToLines,
+  linesToFriendlyPages,
+  parseArabicDecimalInput,
+} from '../core/engines/quran';
 
 interface CircleTracksManagerProps {
   circle: Circle;
@@ -223,9 +228,12 @@ export const CircleTracksManager: React.FC<CircleTracksManagerProps> = ({
   // Open modal to edit track
   const handleOpenEditTrack = (track: TrackDefinition) => {
     setEditingTrack(track);
-    const pagesVal = Number((track.linesPerDay / 15).toFixed(2));
+    const pagesVal = linesToFriendlyPages(track.linesPerDay);
     const cumLines = track.cumulativeDailyLines || track.linesPerDay;
-    const cumPagesVal = track.cumulativeDailyPages !== undefined ? track.cumulativeDailyPages : Number((cumLines / 15).toFixed(2));
+    const cumPagesVal =
+      track.cumulativeDailyPages !== undefined
+        ? track.cumulativeDailyPages
+        : linesToFriendlyPages(cumLines);
     const cumUnit = track.cumulativeUnit || (cumLines % 15 === 0 || cumLines === 8 ? 'pages' : 'lines');
 
     setTrackForm({
@@ -259,32 +267,40 @@ export const CircleTracksManager: React.FC<CircleTracksManagerProps> = ({
     e.preventDefault();
     if (!trackForm.name.trim()) return;
 
-    const parsedMemPages = parseFloat(trackDrafts.pagesValue);
-    const safeMemPages = Number.isFinite(parsedMemPages) && parsedMemPages >= 1 ? parsedMemPages : 1;
+    const parsedMemPages = parseArabicDecimalInput(trackDrafts.pagesValue);
+    const safeMemPages =
+      Number.isFinite(parsedMemPages) && parsedMemPages > 0
+        ? Number(parsedMemPages.toFixed(2))
+        : 1;
     const parsedMemLines = parseInt(trackDrafts.linesPerDay, 10);
     const safeMemLines = Number.isFinite(parsedMemLines) && parsedMemLines >= 1 ? parsedMemLines : 1;
 
     let computedLines = safeMemLines;
     if (trackForm.targetUnit === 'pages') {
-      computedLines = Math.max(1, Math.round(safeMemPages * 15));
+      computedLines = pagesToLines(safeMemPages);
     }
 
-    const parsedCumPages = parseFloat(trackDrafts.cumulativeDailyPages);
-    const safeCumPages = Number.isFinite(parsedCumPages) && parsedCumPages >= 1 ? parsedCumPages : 1;
+    const parsedCumPages = parseArabicDecimalInput(trackDrafts.cumulativeDailyPages);
+    const safeCumPages =
+      Number.isFinite(parsedCumPages) && parsedCumPages > 0
+        ? Number(parsedCumPages.toFixed(2))
+        : 1;
     const parsedCumLines = parseInt(trackDrafts.cumulativeDailyLines, 10);
     const safeCumLines = Number.isFinite(parsedCumLines) && parsedCumLines >= 1 ? parsedCumLines : 1;
 
     let computedCumLines = safeCumLines;
-    const finalCumDailyPages = trackForm.cumulativeUnit === 'pages' ? safeCumPages : Number((safeCumLines / 15).toFixed(2));
+    const finalCumDailyPages =
+      trackForm.cumulativeUnit === 'pages' ? safeCumPages : linesToFriendlyPages(safeCumLines);
     if (trackForm.cumulativeUnit === 'pages') {
-      computedCumLines = Math.max(1, Math.round(safeCumPages * 15));
+      computedCumLines = pagesToLines(safeCumPages);
     }
 
     const parsedCapPages = parseInt(trackDrafts.cumulativeCapPages, 10);
     const safeCapPages = Number.isFinite(parsedCapPages) && parsedCapPages >= 1 ? parsedCapPages : 1;
 
-    const parsedReviewPages = parseFloat(trackDrafts.reviewPagesPerDay);
-    const safeReviewPages = Number.isFinite(parsedReviewPages) && parsedReviewPages >= 1 ? parsedReviewPages : 1;
+    const parsedReviewPages = parseArabicDecimalInput(trackDrafts.reviewPagesPerDay);
+    const safeReviewPages =
+      Number.isFinite(parsedReviewPages) && parsedReviewPages >= 1 ? parsedReviewPages : 1;
 
     if (editingTrack) {
       const updatedData = {
@@ -316,6 +332,11 @@ export const CircleTracksManager: React.FC<CircleTracksManagerProps> = ({
                 ...plan,
                 assignedTrackName: trackForm.name.trim(),
                 targetLinesPerDay: computedLines,
+                targetUnit: trackForm.targetUnit,
+                targetPagesDisplay:
+                  trackForm.targetUnit === 'pages'
+                    ? safeMemPages
+                    : linesToFriendlyPages(computedLines),
                 reviewTrack: trackForm.reviewTrackType,
                 cumulativeCapPages: safeCapPages,
                 cumulativeGapDailyLines: computedCumLines,
@@ -1065,7 +1086,7 @@ export const CircleTracksManager: React.FC<CircleTracksManagerProps> = ({
                       <button
                         type="button"
                         onClick={() => {
-                          const nextPages = Number((trackForm.linesPerDay / 15).toFixed(2)) || 1;
+                          const nextPages = linesToFriendlyPages(trackForm.linesPerDay) || 1;
                           setTrackForm({
                             ...trackForm,
                             targetUnit: 'pages',
@@ -1087,7 +1108,7 @@ export const CircleTracksManager: React.FC<CircleTracksManagerProps> = ({
                       <button
                         type="button"
                         onClick={() => {
-                          const nextLines = Math.max(1, Math.round(trackForm.pagesValue * 15)) || 15;
+                          const nextLines = pagesToLines(trackForm.pagesValue) || 15;
                           setTrackForm({
                             ...trackForm,
                             targetUnit: 'lines',
@@ -1113,16 +1134,21 @@ export const CircleTracksManager: React.FC<CircleTracksManagerProps> = ({
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
                         <input
-                          type="number"
-                          step="any"
+                          type="text"
+                          dir="ltr"
                           inputMode="decimal"
-                          className="w-24 px-2.5 py-1.5 text-xs font-black bg-white border border-emerald-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-emerald-500 text-center"
+                          placeholder="0.5"
+                          className="w-24 px-2.5 py-1.5 text-xs font-black bg-white border border-emerald-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-emerald-500 text-center tabular-nums"
                           value={trackDrafts.pagesValue}
                           onChange={(e) => {
                             const raw = e.target.value;
-                            const parsed = parseFloat(raw);
-                            const safeVal = Number.isFinite(parsed) && parsed >= 1 ? parsed : 1;
-                            const lines = Math.max(1, Math.round(safeVal * 15));
+                            const parsed = parseArabicDecimalInput(raw);
+                            if (raw.trim() === '' || !Number.isFinite(parsed) || parsed <= 0) {
+                              setTrackDrafts((prev) => ({ ...prev, pagesValue: raw }));
+                              return;
+                            }
+                            const safeVal = Number(parsed.toFixed(2));
+                            const lines = pagesToLines(safeVal);
                             setTrackDrafts((prev) => ({
                               ...prev,
                               pagesValue: raw,
@@ -1137,8 +1163,8 @@ export const CircleTracksManager: React.FC<CircleTracksManagerProps> = ({
                         />
                         <span className="text-xs font-black text-emerald-950">وجه يومياً</span>
                       </div>
-                      <p className="text-[11px] font-bold text-emerald-800 pt-0.5">
-                        💡 يعادل تقريباً: <strong className="font-black text-emerald-950">{trackForm.linesPerDay || Math.max(1, Math.round(trackForm.pagesValue * 15))} سطراً</strong>
+                      <p className="text-[11px] font-bold text-emerald-800 pt-0.5 tabular-nums">
+                        💡 يعادل تقريباً: <strong className="font-black text-emerald-950">{trackForm.linesPerDay || pagesToLines(trackForm.pagesValue)} سطراً</strong>
                       </p>
                     </div>
                   ) : (
@@ -1147,13 +1173,16 @@ export const CircleTracksManager: React.FC<CircleTracksManagerProps> = ({
                         <input
                           type="number"
                           inputMode="numeric"
-                          className="w-24 px-2.5 py-1.5 text-xs font-black bg-white border border-emerald-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-emerald-500 text-center"
+                          className="w-24 px-2.5 py-1.5 text-xs font-black bg-white border border-emerald-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-emerald-500 text-center tabular-nums"
                           value={trackDrafts.linesPerDay}
                           onChange={(e) => {
                             const raw = e.target.value;
                             const parsed = parseInt(raw, 10);
-                            const safeLines = Number.isFinite(parsed) && parsed >= 1 ? parsed : 1;
-                            const nextPages = Number((safeLines / 15).toFixed(2));
+                            if (raw.trim() === '' || !Number.isFinite(parsed) || parsed < 1) {
+                              setTrackDrafts((prev) => ({ ...prev, linesPerDay: raw }));
+                              return;
+                            }
+                            const nextPages = linesToFriendlyPages(parsed);
                             setTrackDrafts((prev) => ({
                               ...prev,
                               linesPerDay: raw,
@@ -1161,15 +1190,15 @@ export const CircleTracksManager: React.FC<CircleTracksManagerProps> = ({
                             }));
                             setTrackForm({
                               ...trackForm,
-                              linesPerDay: safeLines,
+                              linesPerDay: parsed,
                               pagesValue: nextPages,
                             });
                           }}
                         />
                         <span className="text-xs font-black text-emerald-950">سطراً يومياً</span>
                       </div>
-                      <p className="text-[11px] font-bold text-emerald-800 pt-0.5">
-                        💡 يعادل تقريباً: <strong className="font-black text-emerald-950">{((trackForm.linesPerDay || 15) / 15).toFixed(2)} وجه</strong>
+                      <p className="text-[11px] font-bold text-emerald-800 pt-0.5 tabular-nums">
+                        💡 يعادل تقريباً: <strong className="font-black text-emerald-950">{linesToFriendlyPages(trackForm.linesPerDay || 15)} وجه</strong>
                       </p>
                     </div>
                   )}
@@ -1188,10 +1217,18 @@ export const CircleTracksManager: React.FC<CircleTracksManagerProps> = ({
                       <button
                         type="button"
                         onClick={() => {
-                          setTrackForm({ ...trackForm, cumulativeUnit: 'pages' });
+                          const nextCumPages =
+                            pagesToLines(trackForm.cumulativeDailyPages) === trackForm.cumulativeDailyLines
+                              ? trackForm.cumulativeDailyPages
+                              : linesToFriendlyPages(trackForm.cumulativeDailyLines);
+                          setTrackForm({
+                            ...trackForm,
+                            cumulativeUnit: 'pages',
+                            cumulativeDailyPages: nextCumPages,
+                          });
                           setTrackDrafts((prev) => ({
                             ...prev,
-                            cumulativeDailyPages: String(trackForm.cumulativeDailyPages),
+                            cumulativeDailyPages: String(nextCumPages),
                           }));
                         }}
                         className={`px-2.5 py-1 rounded-md transition-all cursor-pointer text-[11px] ${
@@ -1227,16 +1264,21 @@ export const CircleTracksManager: React.FC<CircleTracksManagerProps> = ({
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
                         <input
-                          type="number"
-                          step="any"
+                          type="text"
+                          dir="ltr"
                           inputMode="decimal"
-                          className="w-24 px-2.5 py-1.5 text-xs font-black bg-white border border-amber-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-amber-500 text-center"
+                          placeholder="0.5"
+                          className="w-24 px-2.5 py-1.5 text-xs font-black bg-white border border-amber-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-amber-500 text-center tabular-nums"
                           value={trackDrafts.cumulativeDailyPages}
                           onChange={(e) => {
                             const raw = e.target.value;
-                            const parsed = parseFloat(raw);
-                            const safeP = Number.isFinite(parsed) && parsed >= 1 ? parsed : 1;
-                            const lines = Math.max(1, Math.round(safeP * 15));
+                            const parsed = parseArabicDecimalInput(raw);
+                            if (raw.trim() === '' || !Number.isFinite(parsed) || parsed <= 0) {
+                              setTrackDrafts((prev) => ({ ...prev, cumulativeDailyPages: raw }));
+                              return;
+                            }
+                            const safeP = Number(parsed.toFixed(2));
+                            const lines = pagesToLines(safeP);
                             setTrackDrafts((prev) => ({
                               ...prev,
                               cumulativeDailyPages: raw,
@@ -1251,8 +1293,8 @@ export const CircleTracksManager: React.FC<CircleTracksManagerProps> = ({
                         />
                         <span className="text-xs font-black text-amber-950">وجه يومياً</span>
                       </div>
-                      <p className="text-[11px] font-bold text-amber-800 pt-0.5">
-                        💡 يعادل تقريباً: <strong className="font-black text-amber-950">{trackForm.cumulativeDailyLines || Math.round(trackForm.cumulativeDailyPages * 15)} سطراً</strong>
+                      <p className="text-[11px] font-bold text-amber-800 pt-0.5 tabular-nums">
+                        💡 يعادل تقريباً: <strong className="font-black text-amber-950">{trackForm.cumulativeDailyLines || pagesToLines(trackForm.cumulativeDailyPages)} سطراً</strong>
                       </p>
                     </div>
                   ) : (
@@ -1261,13 +1303,16 @@ export const CircleTracksManager: React.FC<CircleTracksManagerProps> = ({
                         <input
                           type="number"
                           inputMode="numeric"
-                          className="w-24 px-2.5 py-1.5 text-xs font-black bg-white border border-amber-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-amber-500 text-center"
+                          className="w-24 px-2.5 py-1.5 text-xs font-black bg-white border border-amber-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-amber-500 text-center tabular-nums"
                           value={trackDrafts.cumulativeDailyLines}
                           onChange={(e) => {
                             const raw = e.target.value;
                             const parsed = parseInt(raw, 10);
-                            const safeL = Number.isFinite(parsed) && parsed >= 1 ? parsed : 1;
-                            const nextPages = Number((safeL / 15).toFixed(2));
+                            if (raw.trim() === '' || !Number.isFinite(parsed) || parsed < 1) {
+                              setTrackDrafts((prev) => ({ ...prev, cumulativeDailyLines: raw }));
+                              return;
+                            }
+                            const nextPages = linesToFriendlyPages(parsed);
                             setTrackDrafts((prev) => ({
                               ...prev,
                               cumulativeDailyLines: raw,
@@ -1275,15 +1320,15 @@ export const CircleTracksManager: React.FC<CircleTracksManagerProps> = ({
                             }));
                             setTrackForm({
                               ...trackForm,
-                              cumulativeDailyLines: safeL,
+                              cumulativeDailyLines: parsed,
                               cumulativeDailyPages: nextPages,
                             });
                           }}
                         />
                         <span className="text-xs font-black text-amber-950">سطراً يومياً</span>
                       </div>
-                      <p className="text-[11px] font-bold text-amber-800 pt-0.5">
-                        💡 يعادل تقريباً: <strong className="font-black text-amber-950">{((trackForm.cumulativeDailyLines || 15) / 15).toFixed(2)} وجه</strong>
+                      <p className="text-[11px] font-bold text-amber-800 pt-0.5 tabular-nums">
+                        💡 يعادل تقريباً: <strong className="font-black text-amber-950">{linesToFriendlyPages(trackForm.cumulativeDailyLines || 15)} وجه</strong>
                       </p>
                     </div>
                   )}

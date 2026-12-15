@@ -1,4 +1,4 @@
-<!-- CODEMAP_FINGERPRINT: 3c3b881dc367a24356318462 -->
+<!-- CODEMAP_FINGERPRINT: db8126d53ed969c4855b597e -->
 # الخريطة الهندسية الذكية لمنصة تحبير 2.0 (CODE_MAP.md)
 
 > **مستند مولّد آلياً عبر `ts-morph` (`npm run codemap`).**
@@ -6,9 +6,9 @@
 
 ## ملخص المؤشرات الهندسية
 - **إجمالي الملفات المفهرسة:** `315`
-- **إجمالي الدوال والمكونات والأنواع المصدّرة:** `949`
+- **إجمالي الدوال والمكونات والأنواع المصدّرة:** `951`
 - **ملفات تتجاوز مؤشر المراجعة (> 300 سطر):** `132` *(تنبيه لمراجعة وحدة المسؤولية SRP وليس تفكيكاً إجبارياً)*
-- **البصمة الهيكلية (AST Fingerprint):** `3c3b881dc367a24356318462`
+- **البصمة الهيكلية (AST Fingerprint):** `db8126d53ed969c4855b597e`
 
 ## فهرس النطاقات السريع
 - **DesignSystem/Core:** 1 ملف
@@ -1564,17 +1564,17 @@
 - **الصادرات والدوال (1):**
   - `CircleTrackingSettingsPanel` **[Component | L24-L505]** · Inputs: `()` $\rightarrow$ Output: `JSX.Element`
 
-### `src/components/CircleTracksManager.tsx` — `[⚠️ REVIEW_SIZE: 1990 lines > 300]`
+### `src/components/CircleTracksManager.tsx` — `[⚠️ REVIEW_SIZE: 2035 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (2):**
-  - `CircleTracksManager` **[Component | L42-L1923]** · Inputs: `({
+  - `CircleTracksManager` **[Component | L47-L1968]** · Inputs: `({
   circle,
   students,
   onUpdateStudent,
   onBulkUpdateStudents,
   onClose,
 }: any)` $\rightarrow$ Output: `JSX.Element`
-  - `AllCirclesTracksView` **[Component | L1925-L1988]** · Inputs: `({ circles, students, onUpdateStudent, selectedCircleId: initialId, onSelectCircle }: any)` $\rightarrow$ Output: `JSX.Element`
+  - `AllCirclesTracksView` **[Component | L1970-L2033]** · Inputs: `({ circles, students, onUpdateStudent, selectedCircleId: initialId, onSelectCircle }: any)` $\rightarrow$ Output: `JSX.Element`
 
 ### `src/components/CloseMonthModal.tsx` — `(278 lines)`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
@@ -2033,10 +2033,10 @@
   onSave,
 }: { student: Student; onSave: (updatedStudent: Student) => void; })` $\rightarrow$ Output: `auto`
 
-### `src/components/StudentSmartSetup.tsx` — `[⚠️ REVIEW_SIZE: 2526 lines > 300]`
+### `src/components/StudentSmartSetup.tsx` — `[⚠️ REVIEW_SIZE: 2532 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (1):**
-  - `StudentSmartSetup` **[Component | L146-L2525]** · Inputs: `({
+  - `StudentSmartSetup` **[Component | L147-L2531]** · Inputs: `({
   plan,
   onChange,
   studentId,
@@ -2277,28 +2277,30 @@
 - **المسؤولية:** Central Entry Point for Tahbeer 2.0 Core Calculation & Data Engines (`src/core/engines`).
 - **الصادرات (Exports):** *(ملف تنفيذي داخلي بدون صادرات مباشرة)*
 
-### `src/core/engines/quran/curriculumSegments.ts` — `(287 lines)`
+### `src/core/engines/quran/curriculumSegments.ts` — `(267 lines)`
 - **المسؤولية:** Quran Curriculum & Smart Segments Engine
 - **الصادرات والدوال (3):**
-  - `calculateTargetSegment` **[Function | L36-L145]** · Inputs: `(startSurah: number, startAyah: number, targetLines: number, direction: 'forward' | 'backward')` $\rightarrow$ Output: `CurriculumSegment` — Computes the recommended daily curriculum segment for a student,
-  - `getQuranBlockEnd` **[Function | L151-L189]** · Inputs: `(surah: number, ayah: number, direction: 'forward' | 'backward')` $\rightarrow$ Output: `{ endSurah: number; endAyah: number; blockName: string; blockId: string }` — Gets the standard Quran Block / Hizb boundary for cumulative consolidation.
-  - `calculateCumulativeSegment` **[Function | L197-L286]** · Inputs: `(plan: StudentSmartPlan, todayTargetSegment: CurriculumSegment)` $\rightarrow$ Output: `CurriculumSegment` — Computes the cumulative segment based on the student's mode:
+  - `calculateTargetSegment` **[Function | L34-L143]** · Inputs: `(startSurah: number, startAyah: number, targetLines: number, direction: 'forward' | 'backward')` $\rightarrow$ Output: `CurriculumSegment` — Computes the recommended daily curriculum segment for a student,
+  - `getQuranBlockEnd` **[Function | L149-L169]** · Inputs: `(surah: number, ayah: number, direction: 'forward' | 'backward')` $\rightarrow$ Output: `{ endSurah: number; endAyah: number; blockName: string; blockId: string }` — Gets the standard Quran Block / Hizb boundary for cumulative consolidation.
+  - `calculateCumulativeSegment` **[Function | L177-L266]** · Inputs: `(plan: StudentSmartPlan, todayTargetSegment: CurriculumSegment)` $\rightarrow$ Output: `CurriculumSegment` — Computes the cumulative segment based on the student's mode:
 
-### `src/core/engines/quran/index.ts` — `(44 lines)`
+### `src/core/engines/quran/index.ts` — `(46 lines)`
 - **المسؤولية:** Barrel export for Quran Lines, Curriculum, Plan Progression, and Weekly Targets Engines.
 - **الصادرات (Exports):** *(ملف تنفيذي داخلي بدون صادرات مباشرة)*
 
-### `src/core/engines/quran/mushafLines.ts` — `(251 lines)`
+### `src/core/engines/quran/mushafLines.ts` — `(283 lines)`
 - **المسؤولية:** Madinah Mushaf 15-Line Layout & Physical Line Counting Engine
-- **الصادرات والدوال (8):**
+- **الصادرات والدوال (10):**
   - `AyahCoordinate` **[Type/Interface | L19-L24]**
   - `getAyahCoordinate` **[Function | L30-L50]** · Inputs: `(surahNumber: number, ayahNumber: number)` $\rightarrow$ Output: `AyahCoordinate` — Returns physical page and line coordinate for any given Ayah
   - `calculateLinesBetween` **[Function | L59-L128]** · Inputs: `(fromSurah: number, fromAyah: number, toSurah: number, toAyah: number)` $\rightarrow$ Output: `number` — Calculates the exact physical line count between two Ayah coordinates
   - `linesToPages` **[Function | L133-L135]** · Inputs: `(lines: number)` $\rightarrow$ Output: `number` — Converts lines count to Mushaf pages (15 lines = 1 page).
-  - `pagesToLines` **[Function | L140-L143]** · Inputs: `(pages: number)` $\rightarrow$ Output: `number` — Converts Mushaf pages (including fractional pages like 0.25, 0.5, 1.5, 5) to lines (15 lines = 1 page).
-  - `getNextAyah` **[Function | L150-L176]** · Inputs: `(surahNumber: number, ayahNumber: number, direction: 'forward' | 'backward')` $\rightarrow$ Output: `{ surah: number; ayah: number }` — Returns the next contiguous Ayah in the Quran according to direction:
-  - `formatQuranSegmentText` **[Function | L181-L198]** · Inputs: `(fromSurah: number, fromAyah: number, toSurah: number, toAyah: number)` $\rightarrow$ Output: `string` — Returns a human-friendly Arabic text for a Quran passage.
-  - `calculateSegmentLines` **[Function | L215-L250]** · Inputs: `(startSurah: number, startAyah: number, currSurah: number, currAyah: number, _direction: 'forward' | 'backward')` $\rightarrow$ Output: `number` — Calculates continuous recited lines between two points taking into account progression direction.
+  - `pagesToLines` **[Function | L141-L144]** · Inputs: `(pages: number)` $\rightarrow$ Output: `number` — Converts Mushaf pages (including fractional pages like 0.25, 0.5, 1.5, 5) to lines (15 lines = 1 page).
+  - `parseArabicDecimalInput` **[Function | L150-L158]** · Inputs: `(raw: string)` $\rightarrow$ Output: `number` — Normalizes Arabic-Indic/Persian numerals and comma decimal separators before parsing a decimal input.
+  - `linesToFriendlyPages` **[Function | L165-L175]** · Inputs: `(lines: number)` $\rightarrow$ Output: `number` — Converts a Mushaf line count to a clean teacher-friendly page display value so standard
+  - `getNextAyah` **[Function | L182-L208]** · Inputs: `(surahNumber: number, ayahNumber: number, direction: 'forward' | 'backward')` $\rightarrow$ Output: `{ surah: number; ayah: number }` — Returns the next contiguous Ayah in the Quran according to direction:
+  - `formatQuranSegmentText` **[Function | L213-L230]** · Inputs: `(fromSurah: number, fromAyah: number, toSurah: number, toAyah: number)` $\rightarrow$ Output: `string` — Returns a human-friendly Arabic text for a Quran passage.
+  - `calculateSegmentLines` **[Function | L247-L282]** · Inputs: `(startSurah: number, startAyah: number, currSurah: number, currAyah: number, _direction: 'forward' | 'backward')` $\rightarrow$ Output: `number` — Calculates continuous recited lines between two points taking into account progression direction.
 
 ### `src/core/engines/quran/planProgression.ts` — `[⚠️ REVIEW_SIZE: 847 lines > 300]`
 - **المسؤولية:** Smart Plan Progression & Review Block Rotation Engine
@@ -2331,10 +2333,10 @@
   - `calculateUnifiedCycleWeekCohortSummary` **[Function | L367-L485]** · Inputs: `(params: { cycle: Pick<AcademicCycle, 'id' | 'startDate' | 'endDate' | 'createdAt' | 'holidays'>; w)` $\rightarrow$ Output: `UnifiedCohortSummary` — يحسب ملخص المجمع أو الحلقة لأسبوع محدد داخل الدورة الأكاديمية.
   - `calculateUnifiedCycleCohortSummary` **[Function | L490-L588]** · Inputs: `(params: { cycle: Pick<AcademicCycle, 'id' | 'startDate' | 'endDate' | 'createdAt' | 'holidays'>; s)` $\rightarrow$ Output: `UnifiedCohortSummary` — يحسب ملخص المجمع أو الحلقة للدورة الأكاديمية كاملة مهما كان عدد أسابيعها.
 
-### `src/core/engines/scoring/dailyScoring.ts` — `(223 lines)`
+### `src/core/engines/scoring/dailyScoring.ts` — `(227 lines)`
 - **المسؤولية:** Daily Student Composite Scoring Engine
 - **الصادرات والدوال (1):**
-  - `calculateDailyStudentScore` **[Function | L22-L222]** · Inputs: `(student: Student, dateStr: string, attendanceRecords: AttendanceRecord[], progressRecords: DailyProgressRecord[], customSettings: ScoringPenaltiesSettings)` $\rightarrow$ Output: `DailyScoreResult` — Calculates a student's single daily composite score (0-100%) for a given date.
+  - `calculateDailyStudentScore` **[Function | L22-L226]** · Inputs: `(student: Student, dateStr: string, attendanceRecords: AttendanceRecord[], progressRecords: DailyProgressRecord[], customSettings: ScoringPenaltiesSettings)` $\rightarrow$ Output: `DailyScoreResult` — Calculates a student's single daily composite score (0-100%) for a given date.
 
 ### `src/core/engines/scoring/index.ts` — `(66 lines)`
 - **المسؤولية:** Barrel export for Unified Results & Scoring Engines.
@@ -2404,20 +2406,20 @@
 
 ## النطاق: `Core/QuranData`
 
-### `src/data/quranBlocks.ts` — `[⚠️ REVIEW_SIZE: 978 lines > 300]`
+### `src/data/quranBlocks.ts` — `[⚠️ REVIEW_SIZE: 1005 lines > 300]`
 - **المسؤولية:** Standard Ajza' (30 Parts) of the Holy Quran
 - **الصادرات والدوال (11):**
   - `QURAN_AJZAA` **[Const | L8-L399]** — Standard Ajza' (30 Parts) of the Holy Quran
-  - `ALL_HALF_JUZ_BLOCKS` **[Const | L406-L553]** — Common Half-Juz Blocks (أنصاف الأجزاء - 10 أوجه لكل نصف)
-  - `POPULAR_HALF_JUZ_BLOCKS` **[Const | L555-L555]**
-  - `ALL_AHZAB_BLOCKS` **[Const | L560-L573]** — Standard 60 Ahzab (الأحزاب الستون)
-  - `getDirectionalBlockBounds` **[Function | L580-L618]** · Inputs: `(block: Pick<QuranBlock, 'startSurah' | 'startAyah' | 'endSurah' | 'endAyah'>, direction: 'forward' | 'backward')` $\rightarrow$ Output: `{ startSurah: number; startAyah: number; endSurah: number; endAyah: number }` — Resolves the directional start and end (Surah, Ayah) for a QuranBlock
-  - `formatBackwardBlock` **[Function | L623-L708]** · Inputs: `(block: QuranBlock)` $\rightarrow$ Output: `QuranBlock` — Helper to format block titles and verse bounds in backward/descending mode (from An-Nas upwards to Al-Fatihah)
-  - `getQuranBlocksByTrack` **[Function | L721-L760]** · Inputs: `(trackType: 'juz' | 'half_juz' | 'hizb' | 'rub', direction: 'forward' | 'backward')` $\rightarrow$ Output: `QuranBlock[]` — Helper to fetch blocks by track type with direction awareness (cached once per track+direction for O(1) reuse):
-  - `getBlockById` **[Function | L793-L799]** · Inputs: `(blockId: string)` $\rightarrow$ Output: `QuranBlock | undefined` — Find block by ID across all Quran blocks
-  - `getBlocksCoveredByRange` **[Function | L807-L842]** · Inputs: `(fromSurah: number, fromAyah: number, toSurah: number, toAyah: number, direction: 'forward' | 'backward', trackType: 'juz' | 'half_juz' | 'hizb' | 'rub')` $\rightarrow$ Output: `QuranBlock[]` — Automatically discovers all Quran review blocks (Half-Juz / Ahzab) that have been
-  - `findBlockContainingAyah` **[Function | L848-L898]** · Inputs: `(surah: number, ayah: number, trackType: 'juz' | 'half_juz' | 'hizb' | 'rub', direction: 'forward' | 'backward')` $\rightarrow$ Output: `{ block: QuranBlock; index: number } | undefined` — Finds which Quran block contains a specific (surah, ayah) given a track type and direction.
-  - `resolveCumulativeReviewStatus` **[Function | L916-L976]** · Inputs: `(plan: { cumulativeStartSurah?: number; cumulativeStartAyah?: number; cumulativeCurrentEndSurah?:)` $\rightarrow$ Output: `{ currentCumulativeBlock: QuranBlock; currentCumulativeBlockId: string; currentCumulativeB` — Resolves the student's exact cumulative block and all unlocked review blocks.
+  - `ALL_HALF_JUZ_BLOCKS` **[Const | L550-L572]** — Common Half-Juz Blocks (أنصاف الأجزاء - 60 حزباً بالآية الدقيقة)
+  - `POPULAR_HALF_JUZ_BLOCKS` **[Const | L574-L574]**
+  - `ALL_AHZAB_BLOCKS` **[Const | L579-L597]** — Standard 60 Ahzab (الأحزاب الستون)
+  - `getDirectionalBlockBounds` **[Function | L631-L670]** · Inputs: `(block: Pick<QuranBlock, 'startSurah' | 'startAyah' | 'endSurah' | 'endAyah'> & { id?: string }, direction: 'forward' | 'backward')` $\rightarrow$ Output: `{ startSurah: number; startAyah: number; endSurah: number; endAyah: number }` — Resolves the directional start and end (Surah, Ayah) for a QuranBlock
+  - `formatBackwardBlock` **[Function | L675-L725]** · Inputs: `(block: QuranBlock)` $\rightarrow$ Output: `QuranBlock` — Helper to format block titles and verse bounds in backward/descending mode (from An-Nas upwards to Al-Fatihah)
+  - `getQuranBlocksByTrack` **[Function | L738-L777]** · Inputs: `(trackType: 'juz' | 'half_juz' | 'hizb' | 'rub', direction: 'forward' | 'backward')` $\rightarrow$ Output: `QuranBlock[]` — Helper to fetch blocks by track type with direction awareness (cached once per track+direction for O(1) reuse):
+  - `getBlockById` **[Function | L810-L812]** · Inputs: `(blockId: string)` $\rightarrow$ Output: `QuranBlock | undefined` — Find block by ID across all Quran blocks
+  - `getBlocksCoveredByRange` **[Function | L820-L872]** · Inputs: `(fromSurah: number, fromAyah: number, toSurah: number, toAyah: number, direction: 'forward' | 'backward', trackType: 'juz' | 'half_juz' | 'hizb' | 'rub')` $\rightarrow$ Output: `QuranBlock[]` — Automatically discovers all Quran review blocks (Half-Juz / Ahzab) that have been
+  - `findBlockContainingAyah` **[Function | L878-L925]** · Inputs: `(surah: number, ayah: number, trackType: 'juz' | 'half_juz' | 'hizb' | 'rub', direction: 'forward' | 'backward')` $\rightarrow$ Output: `{ block: QuranBlock; index: number } | undefined` — Finds which Quran block contains a specific (surah, ayah) given a track type and direction.
+  - `resolveCumulativeReviewStatus` **[Function | L943-L1003]** · Inputs: `(plan: { cumulativeStartSurah?: number; cumulativeStartAyah?: number; cumulativeCurrentEndSurah?:)` $\rightarrow$ Output: `{ currentCumulativeBlock: QuranBlock; currentCumulativeBlockId: string; currentCumulativeB` — Resolves the student's exact cumulative block and all unlocked review blocks.
 
 ### `src/data/quranLayout.ts` — `(47 lines)`
 - **المسؤولية:** Quran Physical Layout Data & Coordinates

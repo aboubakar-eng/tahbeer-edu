@@ -1,5 +1,5 @@
 import { QuranBlock } from '../types';
-import { getSurahByNumber, estimatePageForAyah, getSurahsForPageRange } from './quranMetadata';
+import { getSurahByNumber, estimatePageForAyah } from './quranMetadata';
 
 /**
  * Standard Ajza' (30 Parts) of the Holy Quran
@@ -399,178 +399,229 @@ export const QURAN_AJZAA: QuranBlock[] = [
 ];
 
 /**
- * Common Half-Juz Blocks (أنصاف الأجزاء - 10 أوجه لكل نصف)
- * Synthesizes all 60 half-juz blocks for the entire Quran (from Juz 1 to 30)
- * with special canonical names for popular circle segments.
+ * Canonical 60 Ahzab / Half-Juz specifications:
+ * [hizbNumber, juzNumber, startSurah, startAyah, endSurah, endAyah, startPage, endPage, totalPages]
+ *
+ * Follows the official King Fahd Madinah Mushaf 60-Hizb division by exact Surah & Ayah,
+ * with agreed whole-surah alignment on Hizbs 51–53 (الأحقاف–محمد، الفتح–ق، الذاريات–القمر)
+ * so the final 5 Ajza' (Hizbs 51–60) are 100% whole-surah blocks without mid-surah splits.
  */
-export const ALL_HALF_JUZ_BLOCKS: QuranBlock[] = QURAN_AJZAA.flatMap((juz) => {
-  const midPage = juz.startPage + Math.floor((juz.endPage - juz.startPage) / 2);
+type CanonicalHizbSpec = readonly [
+  hizbNumber: number,
+  juzNumber: number,
+  startSurah: number,
+  startAyah: number,
+  endSurah: number,
+  endAyah: number,
+  startPage: number,
+  endPage: number,
+  totalPages: number,
+];
 
-  // Famous half-juz overrides with exact surah/ayah precision
-  if (juz.juzNumber === 30) {
-    return [
-      {
-        id: 'half-30-1',
-        name: 'نصف عمّ الأول (النبأ إلى الطارق)',
-        type: 'half_juz',
-        juzNumber: 30,
-        startSurah: 78,
-        startAyah: 1,
-        startPage: 582,
-        endSurah: 86,
-        endAyah: 17,
-        endPage: 591,
-        totalPages: 10,
-      },
-      {
-        id: 'half-30-2',
-        name: 'نصف عمّ الثاني (الأعلى إلى الناس)',
-        type: 'half_juz',
-        juzNumber: 30,
-        startSurah: 87,
-        startAyah: 1,
-        startPage: 591,
-        endSurah: 114,
-        endAyah: 6,
-        endPage: 604,
-        totalPages: 13,
-      },
-    ];
+const CANONICAL_HIZB_SPECS: readonly CanonicalHizbSpec[] = [
+  // الجزء 1
+  [1, 1, 1, 1, 2, 74, 1, 11, 9.7],
+  [2, 1, 2, 75, 2, 141, 11, 21, 10.3],
+  // الجزء 2
+  [3, 2, 2, 142, 2, 202, 22, 31, 10],
+  [4, 2, 2, 203, 2, 252, 32, 41, 10],
+  // الجزء 3
+  [5, 3, 2, 253, 3, 14, 42, 51, 9.8],
+  [6, 3, 3, 15, 3, 92, 51, 62, 10.4],
+  // الجزء 4
+  [7, 4, 3, 93, 3, 170, 62, 72, 10.6],
+  [8, 4, 3, 171, 4, 23, 72, 81, 9.4],
+  // الجزء 5
+  [9, 5, 4, 24, 4, 87, 82, 92, 10.1],
+  [10, 5, 4, 88, 4, 147, 92, 101, 9.9],
+  // الجزء 6
+  [11, 6, 4, 148, 5, 26, 102, 112, 10.3],
+  [12, 6, 5, 27, 5, 81, 112, 121, 9.3],
+  // الجزء 7
+  [13, 7, 5, 82, 6, 35, 121, 131, 10.5],
+  [14, 7, 6, 36, 6, 110, 132, 141, 10],
+  // الجزء 8
+  [15, 8, 6, 111, 6, 165, 142, 150, 9],
+  [16, 8, 7, 1, 7, 87, 151, 161, 11],
+  // الجزء 9
+  [17, 9, 7, 88, 7, 170, 162, 172, 11],
+  [18, 9, 7, 171, 8, 40, 173, 181, 9],
+  // الجزء 10
+  [19, 10, 8, 41, 9, 33, 182, 192, 10.3],
+  [20, 10, 9, 34, 9, 92, 192, 201, 9.7],
+  // الجزء 11
+  [21, 11, 9, 93, 10, 25, 201, 211, 10.2],
+  [22, 11, 10, 26, 11, 5, 212, 221, 10],
+  // الجزء 12
+  [23, 12, 11, 6, 11, 83, 222, 231, 9.2],
+  [24, 12, 11, 84, 12, 52, 231, 241, 10.9],
+  // الجزء 13
+  [25, 13, 12, 53, 13, 18, 242, 251, 10],
+  [26, 13, 13, 19, 14, 52, 252, 261, 10],
+  // الجزء 14
+  [27, 14, 15, 1, 16, 50, 262, 272, 10.7],
+  [28, 14, 16, 51, 16, 128, 272, 281, 9.3],
+  // الجزء 15
+  [29, 15, 17, 1, 17, 98, 282, 292, 10.3],
+  [30, 15, 17, 99, 18, 74, 292, 301, 9.7],
+  // الجزء 16
+  [31, 16, 18, 75, 19, 98, 302, 312, 10.3],
+  [32, 16, 20, 1, 20, 135, 312, 321, 9.7],
+  // الجزء 17
+  [33, 17, 21, 1, 21, 112, 322, 331, 10],
+  [34, 17, 22, 1, 22, 78, 332, 341, 10],
+  // الجزء 18
+  [35, 18, 23, 1, 24, 20, 342, 351, 10],
+  [36, 18, 24, 21, 25, 20, 352, 361, 10],
+  // الجزء 19
+  [37, 19, 25, 21, 26, 110, 362, 371, 10],
+  [38, 19, 26, 111, 27, 55, 371, 381, 10.1],
+  // الجزء 20
+  [39, 20, 27, 56, 28, 50, 382, 391, 10],
+  [40, 20, 28, 51, 29, 45, 392, 401, 10],
+  // الجزء 21
+  [41, 21, 29, 46, 31, 21, 402, 413, 11.3],
+  [42, 21, 31, 22, 33, 30, 413, 421, 8.7],
+  // الجزء 22
+  [43, 22, 33, 31, 34, 23, 422, 431, 9.1],
+  [44, 22, 34, 24, 36, 27, 431, 441, 10.9],
+  // الجزء 23
+  [45, 23, 36, 28, 37, 144, 442, 451, 9.7],
+  [46, 23, 37, 145, 39, 31, 451, 461, 10.4],
+  // الجزء 24
+  [47, 24, 39, 32, 40, 40, 462, 471, 10],
+  [48, 24, 40, 41, 41, 46, 472, 481, 10],
+  // الجزء 25
+  [49, 25, 41, 47, 43, 23, 482, 491, 9.1],
+  [50, 25, 43, 24, 45, 37, 491, 502, 11.3],
+  // الجزء 26 (سور كاملة: الأحقاف–محمد | الفتح–ق)
+  [51, 26, 46, 1, 47, 38, 502, 510, 8.6],
+  [52, 26, 48, 1, 50, 45, 511, 520, 9.7],
+  // الجزء 27 (سور كاملة: الذاريات–القمر | الرحمن–الحديد)
+  [53, 27, 51, 1, 54, 55, 520, 531, 10.5],
+  [54, 27, 55, 1, 57, 29, 531, 541, 10.7],
+  // الجزء 28 (قد سمع)
+  [55, 28, 58, 1, 61, 14, 542, 552, 11],
+  [56, 28, 62, 1, 66, 12, 553, 561, 9],
+  // الجزء 29 (تبارك)
+  [57, 29, 67, 1, 71, 28, 562, 571, 10],
+  [58, 29, 72, 1, 77, 50, 572, 581, 10],
+  // الجزء 30 (عمّ)
+  [59, 30, 78, 1, 86, 17, 582, 591, 10],
+  [60, 30, 87, 1, 114, 6, 591, 604, 13],
+] as const;
+
+function formatCanonicalRangeLabel(
+  startSurah: number,
+  startAyah: number,
+  endSurah: number,
+  endAyah: number,
+  direction: 'forward' | 'backward' = 'forward',
+): string {
+  const sMeta = getSurahByNumber(startSurah);
+  const eMeta = getSurahByNumber(endSurah);
+  if (!sMeta || !eMeta) return '';
+
+  if (startSurah === endSurah) {
+    if (startAyah === 1 && endAyah === sMeta.numberOfAyahs) {
+      return `سورة ${sMeta.name}`;
+    }
+    return `${sMeta.name} (${startAyah}–${endAyah})`;
   }
 
-  if (juz.juzNumber === 29) {
-    return [
-      {
-        id: 'half-29-1',
-        name: 'نصف تبارك الأول (الملك إلى نوح)',
-        type: 'half_juz',
-        juzNumber: 29,
-        startSurah: 67,
-        startAyah: 1,
-        startPage: 562,
-        endSurah: 71,
-        endAyah: 28,
-        endPage: 571,
-        totalPages: 10,
-      },
-      {
-        id: 'half-29-2',
-        name: 'نصف تبارك الثاني (الجن إلى المرسلات)',
-        type: 'half_juz',
-        juzNumber: 29,
-        startSurah: 72,
-        startAyah: 1,
-        startPage: 572,
-        endSurah: 77,
-        endAyah: 50,
-        endPage: 581,
-        totalPages: 10,
-      },
-    ];
-  }
+  const startPart = startAyah === 1 ? sMeta.name : `${sMeta.name} (${startAyah})`;
+  const endPart = endAyah === eMeta.numberOfAyahs ? eMeta.name : `${eMeta.name} (${endAyah})`;
 
-  if (juz.juzNumber === 28) {
-    return [
-      {
-        id: 'half-28-1',
-        name: 'نصف قد سمع الأول (المجادلة إلى الصف)',
-        type: 'half_juz',
-        juzNumber: 28,
-        startSurah: 58,
-        startAyah: 1,
-        startPage: 542,
-        endSurah: 61,
-        endAyah: 14,
-        endPage: 552,
-        totalPages: 11,
-      },
-      {
-        id: 'half-28-2',
-        name: 'نصف قد سمع الثاني (الجمعة إلى التحريم)',
-        type: 'half_juz',
-        juzNumber: 28,
-        startSurah: 62,
-        startAyah: 1,
-        startPage: 553,
-        endSurah: 66,
-        endAyah: 12,
-        endPage: 561,
-        totalPages: 9,
-      },
-    ];
-  }
+  return direction === 'backward' ? `${endPart} إلى ${startPart}` : `${startPart} إلى ${endPart}`;
+}
 
-  // Standard synthesized half-juz for all other parts (1 to 27)
-  const hizb1Num = ((juz.juzNumber || 1) - 1) * 2 + 1;
-  const hizb2Num = hizb1Num + 1;
+function getCleanJuzTitle(juzNumber: number): string {
+  if (juzNumber === 30) return 'عمّ';
+  if (juzNumber === 29) return 'تبارك';
+  if (juzNumber === 28) return 'قد سمع';
+  const juz = QURAN_AJZAA.find((j) => j.juzNumber === juzNumber);
+  return juz ? juz.name.replace(/\s*\([^)]*\)/g, '').trim() : `الجزء ${juzNumber}`;
+}
 
-  const surahs1 = getSurahsForPageRange(juz.startPage, midPage);
-  const surahs2 = getSurahsForPageRange(midPage + 1, juz.endPage);
+/**
+ * Common Half-Juz Blocks (أنصاف الأجزاء - 60 حزباً بالآية الدقيقة)
+ * Built directly from CANONICAL_HIZB_SPECS with exact Surah & Ayah precision.
+ */
+export const ALL_HALF_JUZ_BLOCKS: QuranBlock[] = CANONICAL_HIZB_SPECS.map(
+  ([hizbNumber, juzNumber, startSurah, startAyah, endSurah, endAyah, startPage, endPage, totalPages]) => {
+    const isFirstHalf = hizbNumber % 2 === 1;
+    const halfOrder = isFirstHalf ? 'الأول' : 'الثاني';
+    const cleanJuzName = getCleanJuzTitle(juzNumber);
+    const rangeLabel = formatCanonicalRangeLabel(startSurah, startAyah, endSurah, endAyah, 'forward');
 
-  const part1SurahsName =
-    surahs1.startSurah.number === surahs1.endSurah.number
-      ? `سورة ${surahs1.startSurah.name}`
-      : `${surahs1.startSurah.name} إلى ${surahs1.endSurah.name}`;
-
-  const part2SurahsName =
-    surahs2.startSurah.number === surahs2.endSurah.number
-      ? `سورة ${surahs2.startSurah.name}`
-      : `${surahs2.startSurah.name} إلى ${surahs2.endSurah.name}`;
-
-  const cleanJuzName = juz.name.replace(/\s*\([^)]*\)/g, '').trim();
-
-  const half1: QuranBlock = {
-    id: `half-${juz.juzNumber}-1`,
-    name: `نصف ${cleanJuzName} الأول (${part1SurahsName})`,
-    type: 'half_juz',
-    juzNumber: juz.juzNumber,
-    hizbNumber: hizb1Num,
-    startSurah: surahs1.startSurah.number,
-    startAyah: 1,
-    startPage: juz.startPage,
-    endSurah: surahs1.endSurah.number,
-    endAyah: surahs1.endSurah.numberOfAyahs,
-    endPage: midPage,
-    totalPages: midPage - juz.startPage + 1,
-  };
-
-  const half2: QuranBlock = {
-    id: `half-${juz.juzNumber}-2`,
-    name: `نصف ${cleanJuzName} الثاني (${part2SurahsName})`,
-    type: 'half_juz',
-    juzNumber: juz.juzNumber,
-    hizbNumber: hizb2Num,
-    startSurah: surahs2.startSurah.number,
-    startAyah: 1,
-    startPage: midPage + 1,
-    endSurah: surahs2.endSurah.number,
-    endAyah: surahs2.endSurah.numberOfAyahs,
-    endPage: juz.endPage,
-    totalPages: juz.endPage - midPage,
-  };
-
-  return [half1, half2];
-});
+    return {
+      id: `half-${juzNumber}-${isFirstHalf ? 1 : 2}`,
+      name: `نصف ${cleanJuzName} ${halfOrder} (${rangeLabel})`,
+      type: 'half_juz',
+      juzNumber,
+      hizbNumber,
+      startSurah,
+      startAyah,
+      startPage,
+      endSurah,
+      endAyah,
+      endPage,
+      totalPages,
+    };
+  },
+);
 
 export const POPULAR_HALF_JUZ_BLOCKS = ALL_HALF_JUZ_BLOCKS;
 
 /**
  * Standard 60 Ahzab (الأحزاب الستون)
  */
-export const ALL_AHZAB_BLOCKS: QuranBlock[] = ALL_HALF_JUZ_BLOCKS.map((half, idx) => ({
-  id: `hizb-${idx + 1}`,
-  name: `الحزب ${idx + 1} (${half.name})`,
-  type: 'hizb',
-  hizbNumber: idx + 1,
-  juzNumber: half.juzNumber,
-  startSurah: half.startSurah,
-  startAyah: half.startAyah,
-  startPage: half.startPage,
-  endSurah: half.endSurah,
-  endAyah: half.endAyah,
-  endPage: half.endPage,
-  totalPages: half.totalPages,
-}));
+export const ALL_AHZAB_BLOCKS: QuranBlock[] = CANONICAL_HIZB_SPECS.map(
+  ([hizbNumber, juzNumber, startSurah, startAyah, endSurah, endAyah, startPage, endPage, totalPages]) => {
+    const rangeLabel = formatCanonicalRangeLabel(startSurah, startAyah, endSurah, endAyah, 'forward');
+    return {
+      id: `hizb-${hizbNumber}`,
+      name: `الحزب ${hizbNumber} (${rangeLabel})`,
+      type: 'hizb',
+      hizbNumber,
+      juzNumber,
+      startSurah,
+      startAyah,
+      startPage,
+      endSurah,
+      endAyah,
+      endPage,
+      totalPages,
+    };
+  },
+);
+
+const CANONICAL_BLOCK_MAP = new Map<string, QuranBlock>([
+  ...QURAN_AJZAA.map((b) => [b.id, b] as const),
+  ...ALL_HALF_JUZ_BLOCKS.map((b) => [b.id, b] as const),
+  ...ALL_AHZAB_BLOCKS.map((b) => [b.id, b] as const),
+]);
+
+function compareAyahPos(s1: number, a1: number, s2: number, a2: number): number {
+  if (s1 !== s2) return s1 - s2;
+  return a1 - a2;
+}
+
+function isAyahInsideCanonicalBlock(block: QuranBlock, surah: number, ayah: number): boolean {
+  const canon = CANONICAL_BLOCK_MAP.get(block.id) || block;
+  const startS = Math.min(canon.startSurah, canon.endSurah);
+  const endS = Math.max(canon.startSurah, canon.endSurah);
+  const startA = canon.startSurah <= canon.endSurah ? canon.startAyah || 1 : canon.endAyah || 1;
+  const endA =
+    canon.startSurah <= canon.endSurah
+      ? canon.endAyah || getSurahByNumber(endS)?.numberOfAyahs || 1
+      : canon.startAyah || getSurahByNumber(endS)?.numberOfAyahs || 1;
+
+  return (
+    compareAyahPos(surah, ayah, startS, startA) >= 0 &&
+    compareAyahPos(surah, ayah, endS, endA) <= 0
+  );
+}
 
 /**
  * Resolves the directional start and end (Surah, Ayah) for a QuranBlock
@@ -578,15 +629,16 @@ export const ALL_AHZAB_BLOCKS: QuranBlock[] = ALL_HALF_JUZ_BLOCKS.map((half, idx
  * or descending ('backward': An-Nas -> Al-Fatihah) order.
  */
 export function getDirectionalBlockBounds(
-  block: Pick<QuranBlock, 'startSurah' | 'startAyah' | 'endSurah' | 'endAyah'>,
+  block: Pick<QuranBlock, 'startSurah' | 'startAyah' | 'endSurah' | 'endAyah'> & { id?: string },
   direction: 'forward' | 'backward' = 'forward',
 ): { startSurah: number; startAyah: number; endSurah: number; endAyah: number } {
-  const minS = Math.min(block.startSurah, block.endSurah);
-  const maxS = Math.max(block.startSurah, block.endSurah);
+  const canon = block.id ? CANONICAL_BLOCK_MAP.get(block.id) || block : block;
+  const minS = Math.min(canon.startSurah, canon.endSurah);
+  const maxS = Math.max(canon.startSurah, canon.endSurah);
 
   if (minS === maxS) {
-    const minA = Math.min(block.startAyah || 1, block.endAyah || 1);
-    const maxA = Math.max(block.startAyah || 1, block.endAyah || 1);
+    const minA = Math.min(canon.startAyah || 1, canon.endAyah || 1);
+    const maxA = Math.max(canon.startAyah || 1, canon.endAyah || 1);
     return {
       startSurah: minS,
       startAyah: minA,
@@ -601,18 +653,18 @@ export function getDirectionalBlockBounds(
       startSurah: maxS,
       startAyah: 1,
       endSurah: minS,
-      endAyah: minSurahMeta?.numberOfAyahs || block.endAyah || 1,
+      endAyah: minSurahMeta?.numberOfAyahs || canon.endAyah || 1,
     };
   }
 
   const maxSurahMeta = getSurahByNumber(maxS);
   return {
     startSurah: minS,
-    startAyah: block.startSurah === minS ? block.startAyah || 1 : 1,
+    startAyah: canon.startSurah === minS ? canon.startAyah || 1 : 1,
     endSurah: maxS,
     endAyah:
-      block.endSurah === maxS
-        ? block.endAyah || maxSurahMeta?.numberOfAyahs || 1
+      canon.endSurah === maxS
+        ? canon.endAyah || maxSurahMeta?.numberOfAyahs || 1
         : maxSurahMeta?.numberOfAyahs || 1,
   };
 }
@@ -621,60 +673,29 @@ export function getDirectionalBlockBounds(
  * Helper to format block titles and verse bounds in backward/descending mode (from An-Nas upwards to Al-Fatihah)
  */
 export function formatBackwardBlock(block: QuranBlock): QuranBlock {
-  const minS = Math.min(block.startSurah, block.endSurah);
-  const maxS = Math.max(block.startSurah, block.endSurah);
-  const startSurahMeta = getSurahByNumber(minS);
-  const endSurahMeta = getSurahByNumber(maxS);
-  const dirBounds = getDirectionalBlockBounds(block, 'backward');
+  const canon = CANONICAL_BLOCK_MAP.get(block.id) || block;
+  const minS = Math.min(canon.startSurah, canon.endSurah);
+  const maxS = Math.max(canon.startSurah, canon.endSurah);
+  const dirBounds = getDirectionalBlockBounds(canon, 'backward');
   const backwardBase: QuranBlock = {
-    ...block,
+    ...canon,
     ...dirBounds,
   };
 
-  // Well-known half-juz names in descending direction (from An-Nas upwards):
-  if (block.id === 'half-30-2') {
-    return { ...backwardBase, name: 'نصف عمّ الثاني (الناس إلى الأعلى)' };
-  }
-  if (block.id === 'half-30-1') {
-    return { ...backwardBase, name: 'نصف عمّ الأول (الطارق إلى النبأ)' };
-  }
-  if (block.id === 'half-29-2') {
-    return { ...backwardBase, name: 'نصف تبارك الثاني (المرسلات إلى الجن)' };
-  }
-  if (block.id === 'half-29-1') {
-    return { ...backwardBase, name: 'نصف تبارك الأول (نوح إلى الملك)' };
-  }
-  if (block.id === 'half-28-2') {
-    return { ...backwardBase, name: 'نصف قد سمع الثاني (التحريم إلى الجمعة)' };
-  }
-  if (block.id === 'half-28-1') {
-    return { ...backwardBase, name: 'نصف قد سمع الأول (الصف إلى المجادلة)' };
-  }
-
-  // Well-known Ahzab in descending direction:
-  if (block.id === 'hizb-60') {
-    return { ...backwardBase, name: 'الحزب 60 (الناس إلى الأعلى)' };
-  }
-  if (block.id === 'hizb-59') {
-    return { ...backwardBase, name: 'الحزب 59 (الطارق إلى النبأ)' };
-  }
-  if (block.id === 'hizb-58') {
-    return { ...backwardBase, name: 'الحزب 58 (المرسلات إلى الجن)' };
-  }
-  if (block.id === 'hizb-57') {
-    return { ...backwardBase, name: 'الحزب 57 (نوح إلى الملك)' };
-  }
-  if (block.id === 'hizb-56') {
-    return { ...backwardBase, name: 'الحزب 56 (التحريم إلى الجمعة)' };
-  }
-  if (block.id === 'hizb-55') {
-    return { ...backwardBase, name: 'الحزب 55 (الصف إلى المجادلة)' };
-  }
+  const backwardRangeLabel = formatCanonicalRangeLabel(
+    canon.startSurah,
+    canon.startAyah,
+    canon.endSurah,
+    canon.endAyah,
+    'backward',
+  );
 
   // For full Ajzaa in descending mode:
-  if (block.type === 'juz') {
+  if (canon.type === 'juz') {
+    const startSurahMeta = getSurahByNumber(minS);
+    const endSurahMeta = getSurahByNumber(maxS);
     if (startSurahMeta && endSurahMeta && minS !== maxS) {
-      const cleanName = block.name.replace(/\s*\([^)]*\)/g, '').trim();
+      const cleanName = canon.name.replace(/\s*\([^)]*\)/g, '').trim();
       return {
         ...backwardBase,
         name: `${cleanName} (${endSurahMeta.name} إلى ${startSurahMeta.name})`,
@@ -683,24 +704,20 @@ export function formatBackwardBlock(block: QuranBlock): QuranBlock {
     return backwardBase;
   }
 
-  // For any other half-juz or hizb with multi-surahs:
-  if (startSurahMeta && endSurahMeta && minS !== maxS) {
-    const halfSuffix = block.id.endsWith('-2') ? 'الثاني' : block.id.endsWith('-1') ? 'الأول' : '';
-    const cleanTitle = block.name.replace(/\s*\([^)]*\)/g, '').trim();
-    const formattedTitle = halfSuffix && !cleanTitle.includes(halfSuffix) ? `${cleanTitle} ${halfSuffix}` : cleanTitle;
+  if (canon.type === 'hizb' && canon.hizbNumber) {
     return {
       ...backwardBase,
-      name: `${formattedTitle} (${endSurahMeta.name} إلى ${startSurahMeta.name})`,
+      name: `الحزب ${canon.hizbNumber} (${backwardRangeLabel})`,
     };
   }
 
-  if (startSurahMeta && minS === maxS) {
-    const halfSuffix = block.id.endsWith('-2') ? 'الثاني' : block.id.endsWith('-1') ? 'الأول' : '';
-    const cleanTitle = block.name.replace(/\s*\([^)]*\)/g, '').trim();
-    const formattedTitle = halfSuffix && !cleanTitle.includes(halfSuffix) ? `${cleanTitle} ${halfSuffix}` : cleanTitle;
+  if (canon.type === 'half_juz' && canon.juzNumber) {
+    const isFirstHalf = canon.id.endsWith('-1');
+    const halfOrder = isFirstHalf ? 'الأول' : 'الثاني';
+    const cleanJuzName = getCleanJuzTitle(canon.juzNumber);
     return {
       ...backwardBase,
-      name: `${formattedTitle} (سورة ${startSurahMeta.name})`,
+      name: `نصف ${cleanJuzName} ${halfOrder} (${backwardRangeLabel})`,
     };
   }
 
@@ -791,11 +808,7 @@ function getSurahBlockIndex(
  * Find block by ID across all Quran blocks
  */
 export function getBlockById(blockId: string): QuranBlock | undefined {
-  return (
-    QURAN_AJZAA.find((b) => b.id === blockId) ||
-    ALL_HALF_JUZ_BLOCKS.find((b) => b.id === blockId) ||
-    ALL_AHZAB_BLOCKS.find((b) => b.id === blockId)
-  );
+  return CANONICAL_BLOCK_MAP.get(blockId);
 }
 
 /**
@@ -815,25 +828,42 @@ export function getBlocksCoveredByRange(
   const allTrackBlocks = getQuranBlocksByTrack(trackType, direction);
   const coveredBlocks: QuranBlock[] = [];
 
-  const p1 = estimatePageForAyah(fromSurah, fromAyah || 1);
-  const p2 = estimatePageForAyah(toSurah, toAyah || 1);
-  const minPage = Math.min(p1, p2);
-  const maxPage = Math.max(p1, p2);
+  const aStartS = fromSurah;
+  const aStartA = fromAyah || 1;
+  const aEndS = toSurah;
+  const aEndA = toAyah || 1;
 
-  const minRangeSurah = Math.min(fromSurah, toSurah);
-  const maxRangeSurah = Math.max(fromSurah, toSurah);
+  // Normalize range in canonical ascending Surah:Ayah order:
+  // Note: when descending across distinct surahs (e.g. An-Nas 1 -> Al-A'la 19),
+  // the recited span covers from (minS, 1) up to (maxS, end of maxS).
+  let minS: number;
+  let minA: number;
+  let maxS: number;
+  let maxA: number;
+  if (aStartS === aEndS) {
+    minS = aStartS;
+    maxS = aEndS;
+    minA = Math.min(aStartA, aEndA);
+    maxA = Math.max(aStartA, aEndA);
+  } else if (aStartS < aEndS) {
+    minS = aStartS;
+    minA = aStartA;
+    maxS = aEndS;
+    maxA = aEndA;
+  } else {
+    minS = aEndS;
+    minA = 1;
+    maxS = aStartS;
+    maxA = getSurahByNumber(aStartS)?.numberOfAyahs || aStartA;
+  }
 
   for (const block of allTrackBlocks) {
-    const minBlockSurah = Math.min(block.startSurah, block.endSurah);
-    const maxBlockSurah = Math.max(block.startSurah, block.endSurah);
+    const canon = CANONICAL_BLOCK_MAP.get(block.id) || block;
+    const coversByAyah =
+      compareAyahPos(minS, minA, canon.startSurah, canon.startAyah) <= 0 &&
+      compareAyahPos(maxS, maxA, canon.endSurah, canon.endAyah) >= 0;
 
-    // Check 1: By page span (allowing ±1 page tolerance for juz edge boundaries)
-    const coversByPage = minPage <= (block.startPage + 1) && maxPage >= (block.endPage - 1);
-
-    // Check 2: By Surah coverage span
-    const coversBySurah = minRangeSurah <= minBlockSurah && maxRangeSurah >= maxBlockSurah;
-
-    if (coversByPage || coversBySurah) {
+    if (coversByAyah) {
       coveredBlocks.push(block);
     }
   }
@@ -843,7 +873,7 @@ export function getBlocksCoveredByRange(
 
 /**
  * Finds which Quran block contains a specific (surah, ayah) given a track type and direction.
- * Matches by Surah range first to eliminate page-boundary collisions, with page/ayah refinement for multi-block Surahs.
+ * Matches by exact canonical (Surah, Ayah) containment first, eliminating split-surah ambiguity.
  */
 export function findBlockContainingAyah(
   surah: number,
@@ -855,24 +885,20 @@ export function findBlockContainingAyah(
   const surahIndex = getSurahBlockIndex(trackType, direction);
   const candidates = surahIndex.get(surah) || [];
 
-  // Fast path: exactly one block contains this surah (true for almost all Surahs)
+  // Fast path: exactly one block contains this surah
   if (candidates.length === 1) {
     return candidates[0];
   }
 
-  const targetPage = estimatePageForAyah(surah, ayah || 1);
-
-  // Multi-block Surahs (e.g. Al-Baqarah spanning multiple ajzaa)
+  // Multi-block Surahs (e.g. Al-Baqarah, Al-Imran, Az-Zukhruf): exact canonical Ayah containment
   if (candidates.length > 1) {
+    const safeAyah = Math.max(1, ayah || 1);
     for (const c of candidates) {
-      if (c.block.startSurah === surah && c.block.endSurah === surah) {
-        const minA = Math.min(c.block.startAyah || 1, c.block.endAyah || 999);
-        const maxA = Math.max(c.block.startAyah || 1, c.block.endAyah || 999);
-        if (ayah >= minA && ayah <= maxA) {
-          return c;
-        }
+      if (isAyahInsideCanonicalBlock(c.block, surah, safeAyah)) {
+        return c;
       }
     }
+    const targetPage = estimatePageForAyah(surah, safeAyah);
     for (const c of candidates) {
       const minP = Math.min(c.block.startPage, c.block.endPage);
       const maxP = Math.max(c.block.startPage, c.block.endPage);
@@ -884,6 +910,7 @@ export function findBlockContainingAyah(
   }
 
   // 2. Fallback check by page across cached blocks
+  const targetPage = estimatePageForAyah(surah, ayah || 1);
   const blocks = getQuranBlocksByTrack(trackType, direction);
   for (let i = 0; i < blocks.length; i++) {
     const b = blocks[i];
