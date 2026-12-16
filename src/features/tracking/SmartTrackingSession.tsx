@@ -212,8 +212,9 @@ export function SmartTrackingSession(props: SmartTrackingSessionProps) {
                         {session.currentDateInfo.dayNum} {session.currentDateInfo.monthShort})
                       </div>
                       <div className="text-[11px] text-indigo-100 font-bold mt-0.5">
-                        لم يتم رصد هذا اليوم للطالب مسبقاً. يمكنك رصد الجلسة واعتمادها لتُسجل بتاريخ ذلك اليوم
-                        وتُضاف للإنجاز الأسبوعي.
+                        {session.historicalPreview.isRetroactiveWithNewer && session.historicalPreview.hintMessage
+                          ? session.historicalPreview.hintMessage
+                          : 'لم يتم رصد هذا اليوم للطالب مسبقاً. يمكنك رصد الجلسة واعتمادها لتُسجل بتاريخ ذلك اليوم وتُضاف للإنجاز الأسبوعي.'}
                       </div>
                     </div>
                   </div>

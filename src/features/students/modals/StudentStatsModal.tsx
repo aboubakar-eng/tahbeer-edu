@@ -7,7 +7,7 @@ import {
   Student, AttendanceRecord, Circle, MonthArchive
 } from "../../../types";
 import { ACADEMIC_MONTHS, getHijriParts, getSchoolWeeksInMonth, inferStartDateFromAttendance } from "../../../core/engines/calendar";
-import { calculateStudentWeekScore } from "../../../core/engines/scoring";
+import { evaluateStudentUnifiedPeriod } from "../../../core/engines/scoring";
 import {
   Bar
 } from "recharts";
@@ -395,19 +395,26 @@ export function StudentStatsModal({
               <div className="space-y-4">
                 {weeks.map((weekObj) => {
                   const week = weekObj.weekNum;
-                  const wScore = calculateStudentWeekScore(
+                  const wScore = evaluateStudentUnifiedPeriod(
+                    {
+                      attendanceRecords: targetAttendance,
+                      archives,
+                      activeTrackingYear,
+                      activeTrackingMonth,
+                    },
                     targetStudent,
-                    selectedYear,
-                    selectedMonth,
-                    week,
-                    targetAttendance,
-                    targetStudent.dailyProgressRecords || [],
-                    undefined,
-                    archiveStartDate
+                    {
+                      period: "week",
+                      year: selectedYear,
+                      month: selectedMonth,
+                      week,
+                      archiveStartDate,
+                      archive: activeArchive,
+                    }
                   );
-                  const memTotal = Number(currentMonthData[`${week}-memorization-total`]) || wScore.memTotal || 0;
-                  const cumTotal = Number(currentMonthData[`${week}-cumulative-total`]) || wScore.cumTotal || 0;
-                  const revTotal = Number(currentMonthData[`${week}-review-total`]) || wScore.revTotal || 0;
+                  const memTotal = Number(currentMonthData[`${week}-memorization-total`]) || wScore.totalMemTarget || 0;
+                  const cumTotal = Number(currentMonthData[`${week}-cumulative-total`]) || wScore.totalCumTarget || 0;
+                  const revTotal = Number(currentMonthData[`${week}-review-total`]) || wScore.totalRevTarget || 0;
 
                   let memAmount = 0;
                   let cumAmount = 0;
@@ -419,9 +426,9 @@ export function StudentStatsModal({
                     revAmount += Number(currentMonthData[`${week}-${i}-review-amount`]) || 0;
                   }
                   if (memAmount === 0 && cumAmount === 0 && revAmount === 0) {
-                    memAmount = wScore.memAmount;
-                    cumAmount = wScore.cumAmount;
-                    revAmount = wScore.revAmount;
+                    memAmount = wScore.totalMemAmount;
+                    cumAmount = wScore.totalCumAmount;
+                    revAmount = wScore.totalRevAmount;
                   }
 
                   let weekMistakes = 0;
@@ -431,7 +438,7 @@ export function StudentStatsModal({
                     weekMistakes += Number(currentMonthData[`${week}-${i}-review-mistakes`] || 0);
                   }
                   if (weekMistakes === 0) {
-                    weekMistakes = wScore.mistakes;
+                    weekMistakes = wScore.totalMistakes;
                   }
 
                   return (

@@ -105,6 +105,8 @@ export interface BuildStudentFollowupSheetInput {
   academicMonthStartDate?: string;
   circleSettings?: CircleTrackingSettings & { enableWeeklyConsolidation?: boolean };
   customCircleTracks?: TrackDefinition[];
+  /** اختياري: تمرير إعدادات الخصومات مرة واحدة لتجنب تكرار قراءتها من localStorage لكل طالب */
+  penaltiesSettingsOverride?: ReturnType<typeof loadUnifiedPenaltiesSettings>;
 }
 
 const WEEKDAY_LABELS: ReadonlyArray<{ index: number; label: string; key: 'sunday' | 'monday' | 'tuesday' | 'wednesday' | 'thursday' }> = [
@@ -363,6 +365,7 @@ export function buildStudentFollowupSheetData(
     academicMonthStartDate,
     circleSettings,
     customCircleTracks,
+    penaltiesSettingsOverride,
   } = input;
 
   const curHijri = getHijriParts(new Date().toISOString());
@@ -507,10 +510,6 @@ export function buildStudentFollowupSheetData(
     let weekToAyah = runningAyah;
     let activeMemorizationDaysCount = 0;
 
-    // Track actual recorded review cells across Sunday..Wednesday of this week for Thursday consolidation
-    let firstWeekRevFromCell = '';
-    let lastWeekRevToCell = '';
-
     const days: FollowupDayRow[] = WEEKDAY_LABELS.map((wd) => {
       const dateIso = addDaysToIsoDate(sundayIso, wd.index);
       const rec = recordsByDate.get(dateIso);
@@ -561,25 +560,15 @@ export function buildStudentFollowupSheetData(
           ? extractReviewCells(rec, revDirection)
           : { fromCell: '', toCell: '' };
 
-      if (!isConsolidationDay && rev.fromCell && rev.toCell) {
-        if (!firstWeekRevFromCell) firstWeekRevFromCell = rev.fromCell;
-        lastWeekRevToCell = rev.toCell;
-      }
-
-      if (isConsolidationDay && rec && !isAbsent) {
-        // On Thursday consolidation day, if a review session was recorded, ensure it displays
-        // the consolidated week range (from Sunday's first review surah to Wednesday's last review surah)
+      if (isConsolidationDay && rec && !isAbsent && student.smartPlan) {
+        // On Thursday consolidation day, always resolve the smart merged weekly review range
+        // (self-healing legacy consolidated records and avoiding naive Sunday-to-Wednesday stitching)
         const isAlreadyConsolidatedId = Boolean(
           rec.reviewBlockId?.startsWith('weekly-consolidated-') ||
             rec.reviewDetails?.blockId?.startsWith('weekly-consolidated-') ||
             rec.tracks?.review?.completedRange?.blockId?.startsWith('weekly-consolidated-'),
         );
-        if (!isAlreadyConsolidatedId && firstWeekRevFromCell && lastWeekRevToCell) {
-          rev = {
-            fromCell: firstWeekRevFromCell,
-            toCell: lastWeekRevToCell,
-          };
-        } else if (!rev.fromCell && !rev.toCell && student.smartPlan) {
+        if (isAlreadyConsolidatedId || (!rev.fromCell && !rev.toCell)) {
           const consolidatedBlock = resolveWeeklyConsolidatedOldReviewBlock({
             studentPlan: student.smartPlan,
             records: allDailyRecords,
@@ -693,7 +682,7 @@ export function buildStudentFollowupSheetData(
   });
 
   // 5. Evaluate student's academic performance score via the central unified evaluation engine
-  const penaltiesSettings = loadUnifiedPenaltiesSettings();
+  const penaltiesSettings = penaltiesSettingsOverride ?? loadUnifiedPenaltiesSettings();
   const effectiveAttendance = archive?.attendanceSnapshot || attendanceRecords;
 
   const unifiedEval = evaluateStudentUnifiedPeriod(

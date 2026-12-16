@@ -59,6 +59,7 @@ import {
   formatLocalDateIso,
   getDisplayDateInfo,
   resolveEffectiveLinesTarget,
+  resolveHistoricalDatePreview,
   resolveNearestWorkingDateIso,
   resolveTrackBadgeInfo,
   stepWorkingDateIso,
@@ -216,12 +217,30 @@ export function useSmartTrackingSession({
     [isOffDay, student.dailyProgressRecords, selectedDateObj, rawDayOfWeek, workingDays],
   );
 
+  const historicalPreview = useMemo(
+    () =>
+      resolveHistoricalDatePreview({
+        studentPlan,
+        records: student.dailyProgressRecords || [],
+        selectedDateIso,
+        targetLines,
+        isOffDay,
+        isEditingSession,
+      }),
+    [studentPlan, student.dailyProgressRecords, selectedDateIso, targetLines, isOffDay, isEditingSession],
+  );
+
   useEffect(() => {
     if (isEditingSession) return;
     const lines = effectiveLinesTarget;
     setTargetLines(lines);
 
-    if (studentPlan.customMemorizationSegment) {
+    if (historicalPreview.isRetroactiveWithNewer && historicalPreview.suggestedMemorizationSegment) {
+      setManualStartSurah(historicalPreview.suggestedMemorizationSegment.fromSurah);
+      setManualStartAyah(historicalPreview.suggestedMemorizationSegment.fromAyah);
+      setManualEndSurah(historicalPreview.suggestedMemorizationSegment.toSurah);
+      setManualEndAyah(historicalPreview.suggestedMemorizationSegment.toAyah);
+    } else if (studentPlan.customMemorizationSegment) {
       setManualStartSurah(studentPlan.customMemorizationSegment.fromSurah);
       setManualStartAyah(studentPlan.customMemorizationSegment.fromAyah);
       setManualEndSurah(studentPlan.customMemorizationSegment.toSurah);
@@ -254,6 +273,7 @@ export function useSmartTrackingSession({
     studentPlan.currentAyah,
     studentPlan.memorizationDirection,
     studentPlan.customMemorizationSegment,
+    historicalPreview,
     isEditingSession,
     isOffDay,
   ]);
@@ -272,6 +292,10 @@ export function useSmartTrackingSession({
       };
     }
 
+    if (historicalPreview.isRetroactiveWithNewer && historicalPreview.suggestedMemorizationSegment) {
+      return historicalPreview.suggestedMemorizationSegment;
+    }
+
     if (studentPlan.customMemorizationSegment) {
       return studentPlan.customMemorizationSegment;
     }
@@ -284,6 +308,7 @@ export function useSmartTrackingSession({
     );
   }, [
     isOffDay,
+    historicalPreview,
     studentPlan.currentSurah,
     studentPlan.currentAyah,
     studentPlan.memorizationDirection,
@@ -414,11 +439,14 @@ export function useSmartTrackingSession({
         note: 'المقدار المطلوب في التراكمي: 0 — لا يحسب ولا ينقص أي درجة من الطالب',
       };
     }
+    if (historicalPreview.isRetroactiveWithNewer && historicalPreview.suggestedCumulativeSegment) {
+      return historicalPreview.suggestedCumulativeSegment;
+    }
     if (studentPlan.customCumulativeSegment) {
       return studentPlan.customCumulativeSegment;
     }
     return calculateCumulativeSegment(studentPlan, plannedMemorizationSegment);
-  }, [isOffDay, studentPlan, plannedMemorizationSegment]);
+  }, [isOffDay, historicalPreview, studentPlan, plannedMemorizationSegment]);
 
   const currentCumulativeSegment: CurriculumSegment = useMemo(() => {
     if (isOffDay) {
@@ -447,7 +475,10 @@ export function useSmartTrackingSession({
         note: 'مقرر تراكمي بتعديل يدوي من المعلم',
       };
     }
-    const baseCumSeg = studentPlan.customCumulativeSegment || calculateCumulativeSegment(studentPlan, currentMemorizationSegment);
+    const baseCumSeg =
+      (historicalPreview.isRetroactiveWithNewer && historicalPreview.suggestedCumulativeSegment) ||
+      studentPlan.customCumulativeSegment ||
+      calculateCumulativeSegment(studentPlan, currentMemorizationSegment);
     if (quickCumEndAyah !== null && quickCumEndAyah !== baseCumSeg.toAyah) {
       const fromS = baseCumSeg.fromSurah;
       const fromA = baseCumSeg.fromAyah;
@@ -525,6 +556,9 @@ export function useSmartTrackingSession({
   );
 
   const availableReviewBlocks = useMemo(() => {
+    if (historicalPreview.isRetroactiveWithNewer && !historicalPreview.wasReviewUnlockedOnDate) {
+      return [];
+    }
     const track = studentPlan.reviewTrack || 'half_juz';
     const dir = cumulativeReviewStatus.direction;
     const allBlocks = getQuranBlocksByTrack(track, dir);
@@ -541,6 +575,7 @@ export function useSmartTrackingSession({
     }
     return baseList;
   }, [
+    historicalPreview,
     studentPlan.reviewTrack,
     studentPlan.masteredReviewBlocks,
     cumulativeReviewStatus.direction,
@@ -569,9 +604,17 @@ export function useSmartTrackingSession({
 
   useEffect(() => {
     if (isEditingSession) return;
+    const preferredHistoricalId =
+      historicalPreview.isRetroactiveWithNewer &&
+      historicalPreview.suggestedReviewBlockId &&
+      availableReviewBlocks.some((b) => b.id === historicalPreview.suggestedReviewBlockId)
+        ? historicalPreview.suggestedReviewBlockId
+        : undefined;
     const validBlockId =
       isOffDay && weeklyConsolidatedOldReviewBlock
         ? weeklyConsolidatedOldReviewBlock.id
+        : preferredHistoricalId
+        ? preferredHistoricalId
         : studentPlan.currentReviewBlockId && availableReviewBlocks.some((b) => b.id === studentPlan.currentReviewBlockId)
         ? studentPlan.currentReviewBlockId
         : availableReviewBlocks[0]?.id || '';
@@ -580,19 +623,36 @@ export function useSmartTrackingSession({
     setRevEditMode(false);
     setRevMistakes(0);
     setReviewApproved(availableReviewBlocks.length > 0);
-  }, [student.id, studentPlan.currentReviewBlockId, availableReviewBlocks, isOffDay, weeklyConsolidatedOldReviewBlock]);
+  }, [
+    student.id,
+    studentPlan.currentReviewBlockId,
+    availableReviewBlocks,
+    historicalPreview,
+    isOffDay,
+    weeklyConsolidatedOldReviewBlock,
+  ]);
 
   const plannedReviewBlock: QuranBlock | undefined = useMemo(() => {
     if (isOffDay && weeklyConsolidatedOldReviewBlock) {
       return weeklyConsolidatedOldReviewBlock;
     }
     if (availableReviewBlocks.length === 0) return undefined;
+    if (historicalPreview.isRetroactiveWithNewer && historicalPreview.suggestedReviewBlockId) {
+      const matched = availableReviewBlocks.find((b) => b.id === historicalPreview.suggestedReviewBlockId);
+      if (matched) return matched;
+    }
     return (
       (studentPlan.currentReviewBlockId
         ? availableReviewBlocks.find((b) => b.id === studentPlan.currentReviewBlockId)
         : undefined) || availableReviewBlocks[0]
     );
-  }, [isOffDay, weeklyConsolidatedOldReviewBlock, studentPlan.currentReviewBlockId, availableReviewBlocks]);
+  }, [
+    isOffDay,
+    weeklyConsolidatedOldReviewBlock,
+    historicalPreview,
+    studentPlan.currentReviewBlockId,
+    availableReviewBlocks,
+  ]);
 
   const currentReviewBlock: QuranBlock | undefined = useMemo(() => {
     if (availableReviewBlocks.length === 0) return undefined;
@@ -1799,5 +1859,6 @@ export function useSmartTrackingSession({
     isReadOnlyArchive,
     isOffDay,
     mergedHolidays,
+    historicalPreview,
   };
 }

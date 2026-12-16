@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import {
   Users, User, Compass, Calendar, Star, MessageSquare, BarChart, Award,
   ArrowRight, Download, FileText, CheckCircle2, CheckCircle, XCircle,
@@ -157,6 +157,25 @@ export const StudentDetailFullView: React.FC<StudentDetailFullViewProps> = ({
   const circleGeneral = student.circleId ? getCircleGeneralSettings(student.circleId) : null;
   const configuredTrackingMode: "smart" | "classic" =
     circleGeneral?.trackingMode || globalCircleSettings.trackingMode || (isSmartMode ? "smart" : "classic");
+
+  const followupCircleSettings = useMemo(
+    () =>
+      circleGeneral
+        ? {
+            ...globalCircleSettings,
+            workingDaysPerWeek: circleGeneral.workingDaysPerWeek,
+            weeklyWorkingDays: circleGeneral.workingDaysPerWeek,
+            enableWeeklyConsolidation: circleGeneral.enableWeeklyConsolidation,
+            trackingMode: circleGeneral.trackingMode,
+          }
+        : globalCircleSettings,
+    [circleGeneral, globalCircleSettings],
+  );
+
+  const followupCustomCircleTracks = useMemo(
+    () => (student.circleId ? getCircleTracks(student.circleId) : undefined),
+    [student.circleId, getCircleTracks],
+  );
 
   const [trackingData, setTrackingData] = useState<Record<string, string>>(
     student.trackingData || {},
@@ -1293,20 +1312,8 @@ export const StudentDetailFullView: React.FC<StudentDetailFullViewProps> = ({
               trackingYear={activeTrackingYear}
               trackingMonth={activeTrackingMonth}
               academicMonthStartDate={archiveDate}
-              circleSettings={
-                circleGeneral
-                  ? {
-                      ...globalCircleSettings,
-                      workingDaysPerWeek: circleGeneral.workingDaysPerWeek,
-                      weeklyWorkingDays: circleGeneral.workingDaysPerWeek,
-                      enableWeeklyConsolidation: circleGeneral.enableWeeklyConsolidation,
-                      trackingMode: circleGeneral.trackingMode,
-                    }
-                  : globalCircleSettings
-              }
-              customCircleTracks={
-                student.circleId ? getCircleTracks(student.circleId) : undefined
-              }
+              circleSettings={followupCircleSettings}
+              customCircleTracks={followupCustomCircleTracks}
             />
           )}
 

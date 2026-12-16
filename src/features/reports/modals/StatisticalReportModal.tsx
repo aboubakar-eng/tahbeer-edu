@@ -19,11 +19,7 @@ import { ACADEMIC_MONTHS, getHijriParts, getSchoolWeeksInMonth, inferStartDateFr
 import { useCircleSettings } from "../../../context/CircleSettingsContext";
 import { getBlockById } from "../../../data/quranBlocks";
 import {
-  calculateDailyStudentScore,
-  calculateCircleAverage,
-  calculateStudentWeekScore,
-  calculateStudentMonthScore,
-  aggregatePeriodScore,
+  evaluateStudentUnifiedPeriod,
   getStudentAttendanceForDateFast,
   getProgressRecordForDateFast,
 } from "../../../core/engines/scoring";
@@ -79,7 +75,7 @@ export function StatisticalReportModal({
   calculateStudentStats,
 }: StatisticalReportModalProps) {
   const printContainerRef = useRef<HTMLDivElement>(null);
-  const { getCircleGeneralSettings } = useCircleSettings();
+  const { settings: globalCircleSettings, getCircleTracks, getCircleGeneralSettings } = useCircleSettings();
   
   // Step state: selectType -> configure
   const [currentStep, setCurrentStep] = useState<Step>("selectType");
@@ -266,6 +262,31 @@ export function StatisticalReportModal({
     return map;
   }, [students]);
 
+  const unifiedEvalCtx = useMemo(
+    () => ({
+      attendanceRecords,
+      archives,
+      holidays,
+      globalCircleSettings,
+      getCircleTracks,
+      getCircleGeneralSettings,
+      activeTrackingYear,
+      activeTrackingMonth,
+      todayIso,
+    }),
+    [
+      attendanceRecords,
+      archives,
+      holidays,
+      globalCircleSettings,
+      getCircleTracks,
+      getCircleGeneralSettings,
+      activeTrackingYear,
+      activeTrackingMonth,
+      todayIso,
+    ]
+  );
+
   // Pre-compute all 4 weeks of (selectedYear, selectedMonth) once when modal is open in 'weeks' mode.
   // Toggling selectedWeeks (Week 1, 2, 3, 4) or calcMode then aggregates in < 0.2ms!
   const precomputedWeeksByCircle = useMemo(() => {
@@ -368,19 +389,18 @@ export function StatisticalReportModal({
         const studentWeekScores: { score: number; hasData: boolean }[] = [];
         for (let sIdx = 0; sIdx < circleStudents.length; sIdx++) {
           const student = circleStudents[sIdx];
-          const wRes = calculateStudentWeekScore(
-            student,
-            selectedYear,
-            selectedMonth,
-            wNum,
-            attendanceRecords,
-            student.dailyProgressRecords || [],
-            undefined,
-            effectiveAcademicStartDate
-          );
+          const wRes = evaluateStudentUnifiedPeriod(unifiedEvalCtx, student, {
+            period: "week",
+            year: selectedYear,
+            month: selectedMonth,
+            week: wNum,
+            archiveStartDate: effectiveAcademicStartDate,
+            archive: archiveForSelectedMonth,
+            holidays,
+          });
           studentWeekScores.push({
-            score: wRes.compositeScore,
-            hasData: Boolean(wRes.hasData || wRes.presentCount > 0),
+            score: wRes.overall ?? 0,
+            hasData: Boolean(wRes.hasData && wRes.overall !== null),
           });
         }
 
@@ -406,6 +426,9 @@ export function StatisticalReportModal({
     groupedCirclesByPeriod,
     activeStudentsByCircleMap,
     attendanceRecords,
+    unifiedEvalCtx,
+    archiveForSelectedMonth,
+    holidays,
   ]);
 
   // Data Processing Engine - UNIFIED 1:1 WITH DAILY APPROVAL & RECORDING TAB
@@ -560,26 +583,14 @@ export function StatisticalReportModal({
 
           for (let sIdx = 0; sIdx < circleStudents.length; sIdx++) {
             const student = circleStudents[sIdx];
-            let sumD = 0;
-            let activeD = 0;
-            for (let dIdx = 0; dIdx < activeDates.length; dIdx++) {
-              const dStr = activeDates[dIdx];
-              const dRes = calculateDailyStudentScore(
-                student,
-                dStr,
-                attendanceRecords,
-                student.dailyProgressRecords || []
-              );
-              const hasRec =
-                Boolean(getStudentAttendanceForDateFast(attendanceRecords, student.id, dStr)) ||
-                Boolean(getProgressRecordForDateFast(student.dailyProgressRecords, dStr));
-              if (dStr <= todayIso || hasRec) {
-                sumD += dRes.compositeScore;
-                activeD++;
-              }
-            }
-            const studentScore = activeD > 0 ? Math.round(sumD / activeD) : 0;
-            const hasStudentData = activeD > 0;
+            const rangeEval = evaluateStudentUnifiedPeriod(unifiedEvalCtx, student, {
+              period: "custom_dates",
+              customDates: activeDates,
+              cycles,
+              holidays,
+            });
+            const studentScore = rangeEval.overall ?? 0;
+            const hasStudentData = Boolean(rangeEval.hasData && rangeEval.overall !== null);
 
             if (calcMode === "all_students") {
               circleScoresSum += studentScore;
@@ -681,6 +692,9 @@ export function StatisticalReportModal({
     selectedWeeks,
     calcMode,
     todayIso,
+    unifiedEvalCtx,
+    cycles,
+    holidays,
   ]);
 
   // Formatted Text Report Generator

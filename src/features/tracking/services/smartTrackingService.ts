@@ -18,8 +18,12 @@ import {
 } from '../../../types';
 import {
   advanceStudentPlan,
+  calculateCumulativeSegment,
   calculateSegmentLines,
+  calculateTargetSegment,
+  formatQuranSegmentText,
   getNextAyah,
+  getNextReviewBlock,
   linesToPages,
 } from '../../../core/engines/quran';
 import {
@@ -324,25 +328,180 @@ export function computeWeeklyConsolidatedReview(
   if (sourceRecords.length === 0) return null;
 
   sourceRecords.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-  const earliest = sourceRecords[0].memorizationDetails!;
-  const latest = sourceRecords[sourceRecords.length - 1].memorizationDetails!;
-  const fromSurah = earliest.fromSurah;
-  const fromAyah = earliest.fromAyah;
-  const toSurah = latest.toSurah;
-  const toAyah = latest.toAyah;
-  const dir: 'forward' | 'backward' = fromSurah > toSurah ? 'backward' : 'forward';
-  const lines = calculateSegmentLines(fromSurah, fromAyah, toSurah, toAyah, dir);
-  const s1 = getSurahByNumber(fromSurah)?.name || '';
-  const s2 = getSurahByNumber(toSurah)?.name || '';
+
+  // Determine dominant progression direction across this week's memorized records
+  const firstRec = sourceRecords[0].memorizationDetails!;
+  const lastRec = sourceRecords[sourceRecords.length - 1].memorizationDetails!;
+  const isBackwardDominant =
+    firstRec.fromSurah > firstRec.toSurah ||
+    lastRec.fromSurah > lastRec.toSurah ||
+    firstRec.fromSurah > lastRec.toSurah;
+  const dir: 'forward' | 'backward' = isBackwardDominant ? 'backward' : 'forward';
+
+  interface MemInterval {
+    lowSurah: number;
+    lowAyah: number;
+    highSurah: number;
+    highAyah: number;
+    origFromSurah: number;
+    origFromAyah: number;
+    origToSurah: number;
+    origToAyah: number;
+  }
+
+  const toOrd = (s: number, a: number) => s * 1000 + a;
+  const normalizedIntervals: MemInterval[] = sourceRecords.map((r) => {
+    const md = r.memorizationDetails!;
+    const fS = md.fromSurah;
+    const fA = md.fromAyah || 1;
+    const tS = md.toSurah;
+    const tA = md.toAyah || 1;
+    if (fS > tS) {
+      // Backward cross-surah notation (e.g., 114:1 -> 112:4 covers all of 112:1..114:max)
+      const highMeta = getSurahByNumber(fS);
+      return {
+        lowSurah: tS,
+        lowAyah: 1,
+        highSurah: fS,
+        highAyah: highMeta?.numberOfAyahs || fA,
+        origFromSurah: fS,
+        origFromAyah: fA,
+        origToSurah: tS,
+        origToAyah: tA,
+      };
+    }
+    if (fS === tS && fA > tA) {
+      return {
+        lowSurah: fS,
+        lowAyah: tA,
+        highSurah: fS,
+        highAyah: fA,
+        origFromSurah: fS,
+        origFromAyah: fA,
+        origToSurah: tS,
+        origToAyah: tA,
+      };
+    }
+    return {
+      lowSurah: fS,
+      lowAyah: fA,
+      highSurah: tS,
+      highAyah: tA,
+      origFromSurah: fS,
+      origFromAyah: fA,
+      origToSurah: tS,
+      origToAyah: tA,
+    };
+  });
+
+  // Single record fast-path preserves exact original notation (e.g., 114:1 -> 112:4)
+  if (normalizedIntervals.length === 1) {
+    const only = normalizedIntervals[0];
+    const lines = calculateSegmentLines(
+      only.origFromSurah,
+      only.origFromAyah,
+      only.origToSurah,
+      only.origToAyah,
+      dir,
+    );
+    const s1 = getSurahByNumber(only.origFromSurah)?.name || '';
+    const s2 = getSurahByNumber(only.origToSurah)?.name || '';
+    return {
+      fromSurah: only.origFromSurah,
+      fromAyah: only.origFromAyah,
+      toSurah: only.origToSurah,
+      toAyah: only.origToAyah,
+      linesCount: lines,
+      pagesCount: linesToPages(lines),
+      displayText: `مراجعة شاملة لحصاد الأسبوع: سورة ${s1} (${only.origFromAyah}) إلى ${s2} (${only.origToAyah})`,
+      note: 'تجميع آلي لما تم تسميعه خلال أيام الأسبوع',
+    };
+  }
+
+  // Sort and merge overlapping / adjacent canonical ranges
+  normalizedIntervals.sort(
+    (a, b) => toOrd(a.lowSurah, a.lowAyah) - toOrd(b.lowSurah, b.lowAyah),
+  );
+  const merged: Array<{ lowSurah: number; lowAyah: number; highSurah: number; highAyah: number }> = [];
+  for (const iv of normalizedIntervals) {
+    const prev = merged[merged.length - 1];
+    if (!prev) {
+      merged.push({
+        lowSurah: iv.lowSurah,
+        lowAyah: iv.lowAyah,
+        highSurah: iv.highSurah,
+        highAyah: iv.highAyah,
+      });
+      continue;
+    }
+    const prevHighOrd = toOrd(prev.highSurah, prev.highAyah);
+    const curLowOrd = toOrd(iv.lowSurah, iv.lowAyah);
+    const curHighOrd = toOrd(iv.highSurah, iv.highAyah);
+    const prevHighMeta = getSurahByNumber(prev.highSurah);
+    const isEndOfSurahAdjacent =
+      prevHighMeta &&
+      prev.highAyah >= prevHighMeta.numberOfAyahs &&
+      iv.lowSurah === prev.highSurah + 1 &&
+      iv.lowAyah <= 1;
+    const isSameSurahAdjacent =
+      iv.lowSurah === prev.highSurah && iv.lowAyah <= prev.highAyah + 1;
+
+    if (curLowOrd <= prevHighOrd || isSameSurahAdjacent || isEndOfSurahAdjacent) {
+      if (curHighOrd > prevHighOrd) {
+        prev.highSurah = iv.highSurah;
+        prev.highAyah = iv.highAyah;
+      }
+    } else {
+      merged.push({
+        lowSurah: iv.lowSurah,
+        lowAyah: iv.lowAyah,
+        highSurah: iv.highSurah,
+        highAyah: iv.highAyah,
+      });
+    }
+  }
+
+  const ordered = dir === 'backward' ? [...merged].reverse() : merged;
+  let totalLines = 0;
+  const labelParts: string[] = [];
+  for (const iv of ordered) {
+    const segFromS = dir === 'backward' ? iv.highSurah : iv.lowSurah;
+    const segFromA = dir === 'backward' ? 1 : iv.lowAyah;
+    const segToS = dir === 'backward' ? iv.lowSurah : iv.highSurah;
+    const segToA =
+      dir === 'backward'
+        ? iv.lowSurah === iv.highSurah
+          ? iv.highAyah
+          : getSurahByNumber(iv.lowSurah)?.numberOfAyahs || iv.lowAyah
+        : iv.highAyah;
+    totalLines += calculateSegmentLines(iv.lowSurah, iv.lowAyah, iv.highSurah, iv.highAyah, 'forward');
+    const n1 = getSurahByNumber(segFromS)?.name || '';
+    const n2 = getSurahByNumber(segToS)?.name || '';
+    if (segFromS === segToS) {
+      labelParts.push(`سورة ${n1} (${iv.lowAyah} - ${iv.highAyah})`);
+    } else {
+      labelParts.push(`سورة ${n1} (${segFromA}) إلى ${n2} (${segToA})`);
+    }
+  }
+
+  const firstIv = ordered[0];
+  const lastIv = ordered[ordered.length - 1];
+  const fromSurah = dir === 'backward' ? firstIv.highSurah : firstIv.lowSurah;
+  const fromAyah = dir === 'backward' ? 1 : firstIv.lowAyah;
+  const toSurah = dir === 'backward' ? lastIv.lowSurah : lastIv.highSurah;
+  const toAyah =
+    dir === 'backward'
+      ? getSurahByNumber(toSurah)?.numberOfAyahs || lastIv.lowAyah
+      : lastIv.highAyah;
 
   return {
     fromSurah,
     fromAyah,
     toSurah,
     toAyah,
-    linesCount: lines,
-    pagesCount: linesToPages(lines),
-    displayText: `مراجعة شاملة لحصاد الأسبوع: سورة ${s1} (${fromAyah}) إلى ${s2} (${toAyah})`,
+    linesCount: totalLines,
+    pagesCount: linesToPages(totalLines),
+    displayText: `مراجعة شاملة لحصاد الأسبوع: ${labelParts.join(' + ')}`,
     note: 'تجميع آلي لما تم تسميعه خلال أيام الأسبوع',
   };
 }
@@ -895,3 +1054,316 @@ export function buildDeletedSessionPayload(
     updatedAt: now.toISOString(),
   };
 }
+
+export interface HistoricalDatePreview {
+  isRetroactiveWithNewer: boolean;
+  latestNewerDateIso?: string;
+  nearestPriorDateIso?: string;
+  nearestNextDateIso?: string;
+  suggestedMemorizationSegment?: CurriculumSegment;
+  suggestedCumulativeSegment?: CurriculumSegment;
+  wasReviewUnlockedOnDate: boolean;
+  suggestedReviewBlockId?: string;
+  hintMessage?: string;
+}
+
+function getPreviousAyah(
+  surahNumber: number,
+  ayahNumber: number,
+  direction: 'forward' | 'backward' = 'forward',
+): { surah: number; ayah: number } | null {
+  if (ayahNumber > 1) {
+    return { surah: surahNumber, ayah: ayahNumber - 1 };
+  }
+  if (direction === 'backward') {
+    if (surahNumber < 114) {
+      const prevSurah = surahNumber + 1;
+      const meta = getSurahByNumber(prevSurah);
+      return { surah: prevSurah, ayah: meta?.numberOfAyahs || 1 };
+    }
+    return null;
+  }
+  if (surahNumber > 1) {
+    const prevSurah = surahNumber - 1;
+    const meta = getSurahByNumber(prevSurah);
+    return { surah: prevSurah, ayah: meta?.numberOfAyahs || 1 };
+  }
+  return null;
+}
+
+function buildSegmentEndingAt(
+  endSurah: number,
+  endAyah: number,
+  targetLines: number,
+  direction: 'forward' | 'backward',
+): CurriculumSegment {
+  let curS = endSurah;
+  let curA = endAyah;
+  let steps = 0;
+  const maxSteps = 260;
+
+  while (steps < maxSteps) {
+    const lines = calculateSegmentLines(curS, curA, endSurah, endAyah, direction);
+    if (lines >= targetLines) break;
+    const prev = getPreviousAyah(curS, curA, direction);
+    if (!prev) break;
+    curS = prev.surah;
+    curA = prev.ayah;
+    steps++;
+  }
+
+  const finalLines = calculateSegmentLines(curS, curA, endSurah, endAyah, direction);
+  return {
+    fromSurah: curS,
+    fromAyah: curA,
+    toSurah: endSurah,
+    toAyah: endAyah,
+    linesCount: finalLines,
+    pagesCount: linesToPages(finalLines),
+    displayText: formatQuranSegmentText(curS, curA, endSurah, endAyah),
+    note: 'مقرر متوقع محسوب تلقائياً بناءً على بداية الرصد اللاحق',
+  };
+}
+
+function compareInDirection(
+  a: { surah: number; ayah: number },
+  b: { surah: number; ayah: number },
+  direction: 'forward' | 'backward',
+): number {
+  if (a.surah !== b.surah) {
+    return direction === 'backward' ? b.surah - a.surah : a.surah - b.surah;
+  }
+  return a.ayah - b.ayah;
+}
+
+/**
+ * On-demand (single-date) historical curriculum preview when the teacher clicks an
+ * unrecorded past date that has newer recorded sessions after it.
+ * Does zero work for live/today sessions or already-recorded dates.
+ */
+export function resolveHistoricalDatePreview(params: {
+  studentPlan: StudentSmartPlan;
+  records: DailyProgressRecord[];
+  selectedDateIso: string;
+  targetLines: number;
+  isOffDay: boolean;
+  isEditingSession?: boolean;
+}): HistoricalDatePreview {
+  const { studentPlan, records, selectedDateIso, targetLines, isOffDay, isEditingSession } = params;
+  const selectedIso = normalizeProgressDate(selectedDateIso);
+  if (!selectedIso || isEditingSession || !records || records.length === 0) {
+    return { isRetroactiveWithNewer: false, wasReviewUnlockedOnDate: true };
+  }
+
+  const hasRecordOnDate = records.some((r) => normalizeProgressDate(r.date) === selectedIso);
+  if (hasRecordOnDate) {
+    return { isRetroactiveWithNewer: false, wasReviewUnlockedOnDate: true };
+  }
+
+  const priorRecords: DailyProgressRecord[] = [];
+  const newerRecords: DailyProgressRecord[] = [];
+  for (const r of records) {
+    const d = normalizeProgressDate(r.date);
+    if (!d) continue;
+    if (d < selectedIso) priorRecords.push(r);
+    else if (d > selectedIso) newerRecords.push(r);
+  }
+
+  if (newerRecords.length === 0) {
+    return { isRetroactiveWithNewer: false, wasReviewUnlockedOnDate: true };
+  }
+
+  priorRecords.sort((a, b) => normalizeProgressDate(a.date).localeCompare(normalizeProgressDate(b.date)));
+  newerRecords.sort((a, b) => normalizeProgressDate(a.date).localeCompare(normalizeProgressDate(b.date)));
+
+  const memDir: 'forward' | 'backward' = studentPlan.memorizationDirection || 'backward';
+  const extractMemRange = (rec: DailyProgressRecord) => {
+    const c = rec.tracks?.memorization?.completedRange || rec.tracks?.memorization?.targetRange;
+    if (c && c.fromSurah && c.toSurah) {
+      return {
+        fromSurah: c.fromSurah,
+        fromAyah: c.fromAyah || 1,
+        toSurah: c.toSurah,
+        toAyah: c.toAyah || 1,
+      };
+    }
+    const md = rec.memorizationDetails;
+    if (md && md.fromSurah && md.toSurah && Number(rec.memorizationPages || 0) > 0) {
+      return {
+        fromSurah: md.fromSurah,
+        fromAyah: md.fromAyah || 1,
+        toSurah: md.toSurah,
+        toAyah: md.toAyah || 1,
+      };
+    }
+    return null;
+  };
+
+  let nearestPriorMemRec: DailyProgressRecord | undefined;
+  for (let i = priorRecords.length - 1; i >= 0; i--) {
+    if (!priorRecords[i].isAbsent && extractMemRange(priorRecords[i])) {
+      nearestPriorMemRec = priorRecords[i];
+      break;
+    }
+  }
+  const nearestNextMemRec = newerRecords.find((r) => !r.isAbsent && extractMemRange(r));
+
+  let suggestedMemorizationSegment: CurriculumSegment | undefined;
+  let suggestedCumulativeSegment: CurriculumSegment | undefined;
+
+  if (!isOffDay) {
+    const priorMem = nearestPriorMemRec ? extractMemRange(nearestPriorMemRec) : null;
+    const nextMem = nearestNextMemRec ? extractMemRange(nearestNextMemRec) : null;
+
+    if (priorMem) {
+      const gapStart = getNextAyah(priorMem.toSurah, priorMem.toAyah, memDir);
+      let candidate = calculateTargetSegment(gapStart.surah, gapStart.ayah, targetLines, memDir);
+
+      // If there is also a newer record right after this day, prevent overlapping into the newer record
+      if (nextMem) {
+        const beforeNext = getPreviousAyah(nextMem.fromSurah, nextMem.fromAyah, memDir);
+        if (
+          beforeNext &&
+          compareInDirection(gapStart, beforeNext, memDir) <= 0 &&
+          compareInDirection(
+            { surah: candidate.toSurah, ayah: candidate.toAyah },
+            beforeNext,
+            memDir,
+          ) > 0
+        ) {
+          const clampedLines = calculateSegmentLines(
+            gapStart.surah,
+            gapStart.ayah,
+            beforeNext.surah,
+            beforeNext.ayah,
+            memDir,
+          );
+          candidate = {
+            fromSurah: gapStart.surah,
+            fromAyah: gapStart.ayah,
+            toSurah: beforeNext.surah,
+            toAyah: beforeNext.ayah,
+            linesCount: clampedLines,
+            pagesCount: linesToPages(clampedLines),
+            displayText: formatQuranSegmentText(
+              gapStart.surah,
+              gapStart.ayah,
+              beforeNext.surah,
+              beforeNext.ayah,
+            ),
+            note: 'مقرر متوقع لسد الفجوة بين الرصد السابق واللاحق',
+          };
+        }
+      }
+      suggestedMemorizationSegment = {
+        ...candidate,
+        note: candidate.note || 'مقرر متوقع بناءً على آخر رصد سابق لهذا التاريخ',
+      };
+    } else if (nextMem) {
+      const beforeNext = getPreviousAyah(nextMem.fromSurah, nextMem.fromAyah, memDir);
+      if (beforeNext) {
+        suggestedMemorizationSegment = buildSegmentEndingAt(
+          beforeNext.surah,
+          beforeNext.ayah,
+          targetLines,
+          memDir,
+        );
+      }
+    }
+
+    if (suggestedMemorizationSegment) {
+      const priorCumRange = nearestPriorMemRec
+        ? nearestPriorMemRec.tracks?.cumulative?.completedRange ||
+          (nearestPriorMemRec.cumulativeDetails?.fromSurah
+            ? {
+                fromSurah: nearestPriorMemRec.cumulativeDetails.fromSurah,
+                fromAyah: nearestPriorMemRec.cumulativeDetails.fromAyah || 1,
+                toSurah: nearestPriorMemRec.cumulativeDetails.toSurah,
+                toAyah: nearestPriorMemRec.cumulativeDetails.toAyah || 1,
+              }
+            : null)
+        : null;
+
+      const historicalPlanForCum: StudentSmartPlan = {
+        ...studentPlan,
+        currentSurah: suggestedMemorizationSegment.fromSurah,
+        currentAyah: suggestedMemorizationSegment.fromAyah,
+        customCumulativeSegment: undefined,
+        ...(priorCumRange
+          ? {
+              cumulativeStartSurah: priorCumRange.fromSurah,
+              cumulativeStartAyah: priorCumRange.fromAyah,
+              cumulativeCurrentEndSurah: priorCumRange.toSurah,
+              cumulativeCurrentEndAyah: priorCumRange.toAyah,
+            }
+          : {}),
+      };
+      suggestedCumulativeSegment = calculateCumulativeSegment(
+        historicalPlanForCum,
+        suggestedMemorizationSegment,
+      );
+    }
+  }
+
+  // Determine whether review was actually unlocked on this historical date
+  const hasPriorReviewActivity = priorRecords.some(
+    (r) =>
+      Number(r.reviewPages || 0) > 0 ||
+      Boolean(r.reviewBlockId || r.reviewDetails?.blockId) ||
+      Boolean(r.tracks?.review && r.tracks.review.enabled && Number(r.tracks.review.targetPages || 0) > 0),
+  );
+  const nearestNextRec = newerRecords[0];
+  const nextExplicitlyHasNoReview = Boolean(
+    nearestNextRec?.tracks?.review &&
+      (nearestNextRec.tracks.review.enabled === false ||
+        Number(nearestNextRec.tracks.review.targetPages || 0) === 0) &&
+      Number(nearestNextRec.reviewPages || 0) <= 0,
+  );
+  const wasReviewUnlockedOnDate = hasPriorReviewActivity || !nextExplicitlyHasNoReview;
+
+  let suggestedReviewBlockId: string | undefined;
+  if (wasReviewUnlockedOnDate && priorRecords.length > 0) {
+    for (let i = priorRecords.length - 1; i >= 0; i--) {
+      const prevBlkId =
+        priorRecords[i].tracks?.review?.completedRange?.blockId ||
+        priorRecords[i].reviewDetails?.blockId ||
+        priorRecords[i].reviewBlockId;
+      if (prevBlkId && !prevBlkId.startsWith('weekly-consolidated-')) {
+        const revDir =
+          studentPlan.reviewDirection || studentPlan.memorizationDirection || 'backward';
+        const nextBlk = getNextReviewBlock(
+          prevBlkId,
+          studentPlan.reviewTrack || 'half_juz',
+          revDir,
+          studentPlan.masteredReviewBlocks,
+        );
+        suggestedReviewBlockId = nextBlk?.id || prevBlkId;
+        break;
+      }
+    }
+  }
+
+  const nearestPriorDateIso = priorRecords[priorRecords.length - 1]
+    ? normalizeProgressDate(priorRecords[priorRecords.length - 1].date)
+    : undefined;
+  const nearestNextDateIso = normalizeProgressDate(nearestNextRec.date);
+  const latestNewerDateIso = normalizeProgressDate(newerRecords[newerRecords.length - 1].date);
+
+  const hintMessage =
+    nearestPriorMemRec && nearestNextMemRec
+      ? `تم استنتاج المقرر المتوقع تلقائياً بين رصد (${nearestPriorDateIso}) ورصد (${nearestNextDateIso}). اعتماد هذا اليوم سيُحفظ في تاريخه دون تعديل موقع الطالب الحالي في الخطة.`
+      : `يوجد رصد أحدث بتاريخ (${latestNewerDateIso}) — تم حساب المقرر المتوقع لهذا اليوم تلقائياً، واعتماده سيُسجّل في تاريخه دون تعديل موقع الطالب الحالي في الخطة.`;
+
+  return {
+    isRetroactiveWithNewer: true,
+    latestNewerDateIso,
+    nearestPriorDateIso,
+    nearestNextDateIso,
+    suggestedMemorizationSegment,
+    suggestedCumulativeSegment,
+    wasReviewUnlockedOnDate,
+    suggestedReviewBlockId,
+    hintMessage,
+  };
+}
+

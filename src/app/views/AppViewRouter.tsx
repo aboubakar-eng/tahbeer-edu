@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { doc, setDoc } from 'firebase/firestore';
 import { db, FIREBASE_ENABLED } from '../../firebase';
@@ -326,6 +326,22 @@ export function AppViewRouter(props: AppViewRouterProps) {
     setSelectedStudent(student);
     setCurrentView('curriculumSetup');
   };
+
+  const scopedStudentsForSheets = useMemo(
+    () =>
+      selectedCircle
+        ? studentsToDisplay.filter((s) => s.circleId === selectedCircle.id)
+        : studentsToDisplay,
+    [selectedCircle, studentsToDisplay],
+  );
+
+  const scopedCirclesForSheets = useMemo(
+    () =>
+      selectedCircle
+        ? circlesToDisplay.filter((c) => c.id === selectedCircle.id)
+        : circlesToDisplay,
+    [selectedCircle, circlesToDisplay],
+  );
 
   return (
     <AnimatePresence mode="wait">
@@ -793,16 +809,8 @@ export function AppViewRouter(props: AppViewRouterProps) {
           />
         ) : currentView === 'studentSheets' ? (
           <StudentFollowupSheetsBrowserView
-            students={
-              selectedCircle
-                ? studentsToDisplay.filter((s) => s.circleId === selectedCircle.id)
-                : studentsToDisplay
-            }
-            circles={
-              selectedCircle
-                ? circlesToDisplay.filter((c) => c.id === selectedCircle.id)
-                : circlesToDisplay
-            }
+            students={scopedStudentsForSheets}
+            circles={scopedCirclesForSheets}
             attendanceRecords={allStudentRecords}
             activeCycle={activeCycle}
             activeCycleWeeks={activeCycleWeeks}

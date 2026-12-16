@@ -7,7 +7,8 @@
  * مع عارض A4 تفاعلي للهواتف (تكبير/تصغير وزر رجوع) ومستعرض كشوف الطلاب للدورات النشطة والمؤرشفة.
  */
 
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import {
   ArrowRight,
   Calendar,
@@ -17,7 +18,6 @@ import {
   Eye,
   FileText,
   Filter,
-  Printer,
   RotateCcw,
   Search,
   Users,
@@ -35,11 +35,113 @@ import type {
   Student,
   TrackDefinition,
 } from '../../../types';
+import { loadUnifiedPenaltiesSettings } from '../../../core/engines/scoring';
 import {
   buildStudentFollowupSheetData,
   type StudentFollowupSheetData,
 } from '../metrics/studentFollowupSheetEngine';
 import { BulkFollowupSheetsPdfModal } from './BulkFollowupSheetsPdfModal';
+
+const MOBILE_SHEETS_PAGE_SIZE = 10;
+const DESKTOP_MEDIA_QUERY = '(min-width: 768px)';
+
+/**
+ * مستشعر حقيقي لحجم الشاشة (يطابق نقطة md = 768px في Tailwind)
+ * لمنع بناء وحساب كشوف الجوال المخفية على الكمبيوتر ومنع بناء جداول A4 المخفية على الجوال.
+ */
+function useIsDesktopViewport(disabled = false): boolean {
+  const [isDesktop, setIsDesktop] = useState<boolean>(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return true;
+    }
+    return window.matchMedia(DESKTOP_MEDIA_QUERY).matches;
+  });
+
+  useEffect(() => {
+    if (disabled || typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return;
+    }
+    const mql = window.matchMedia(DESKTOP_MEDIA_QUERY);
+    setIsDesktop(mql.matches);
+    const handleChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+    if (typeof mql.addEventListener === 'function') {
+      mql.addEventListener('change', handleChange);
+      return () => mql.removeEventListener('change', handleChange);
+    }
+    mql.addListener(handleChange);
+    return () => mql.removeListener(handleChange);
+  }, [disabled]);
+
+  return isDesktop;
+}
+
+interface MobileSheetsPaginationBarProps {
+  currentPage: number;
+  totalPages: number;
+  totalItems: number;
+  pageSize: number;
+  onPageChange: (nextPage: number) => void;
+  compact?: boolean;
+}
+
+const MobileSheetsPaginationBar: React.FC<MobileSheetsPaginationBarProps> = ({
+  currentPage,
+  totalPages,
+  totalItems,
+  pageSize,
+  onPageChange,
+  compact = false,
+}) => {
+  if (totalPages <= 1) return null;
+
+  const startItem = (currentPage - 1) * pageSize + 1;
+  const endItem = Math.min(currentPage * pageSize, totalItems);
+  const hasPrev = currentPage > 1;
+  const hasNext = currentPage < totalPages;
+
+  return (
+    <div
+      className={`bg-white rounded-2xl border border-slate-200/90 shadow-2xs flex items-center justify-between gap-2 ${
+        compact ? 'px-3 py-2' : 'p-2.5'
+      }`}
+      dir="rtl"
+    >
+      <button
+        type="button"
+        disabled={!hasPrev}
+        onClick={() => hasPrev && onPageChange(currentPage - 1)}
+        className="h-9 px-3 rounded-xl bg-slate-50 hover:bg-emerald-50 border border-slate-200 disabled:opacity-35 disabled:pointer-events-none text-slate-800 hover:text-[#064E3B] font-black text-xs flex items-center gap-1 cursor-pointer shrink-0 transition-colors"
+      >
+        <ChevronRight size={15} />
+        <span>السابق</span>
+      </button>
+
+      <div className="flex flex-col items-center justify-center text-center min-w-0 px-1">
+        <div className="flex items-center gap-1.5 text-xs font-black text-slate-900 tabular-nums">
+          <span>صفحة</span>
+          <span className="px-2 py-0.5 rounded-lg bg-emerald-50 text-[#064E3B] border border-emerald-200 font-mono">
+            {currentPage} من {totalPages}
+          </span>
+        </div>
+        {!compact && (
+          <span className="text-[10px] font-bold text-slate-500 mt-0.5 tabular-nums">
+            عرض {startItem}–{endItem} من {totalItems} طالب
+          </span>
+        )}
+      </div>
+
+      <button
+        type="button"
+        disabled={!hasNext}
+        onClick={() => hasNext && onPageChange(currentPage + 1)}
+        className="h-9 px-3 rounded-xl bg-[#064E3B] hover:bg-emerald-900 disabled:bg-slate-100 disabled:text-slate-400 disabled:border-slate-200 disabled:pointer-events-none text-white border border-transparent font-black text-xs flex items-center gap-1 cursor-pointer shrink-0 transition-colors"
+      >
+        <span>التالي</span>
+        <ChevronLeft size={15} />
+      </button>
+    </div>
+  );
+};
 
 export interface StudentFollowupSheetViewProps {
   student: Student;
@@ -54,6 +156,9 @@ export interface StudentFollowupSheetViewProps {
   academicMonthStartDate?: string;
   circleSettings?: CircleTrackingSettings & { enableWeeklyConsolidation?: boolean };
   customCircleTracks?: TrackDefinition[];
+  penaltiesSettings?: ReturnType<typeof loadUnifiedPenaltiesSettings>;
+  /** تمرير حالة الشاشة من المستعرض الأب لتفادي تسجيل مستشعر لكل بطاقة */
+  isDesktopOverride?: boolean;
   onOpenBulkPdfModal?: () => void;
   /** عند التفعيل (مثل داخل مستعرض كشوف الطلاب) يتم إخفاء شريط الأدوات الفرعي لمنع تكرار زر تحميل PDF */
   hideToolbar?: boolean;
@@ -300,7 +405,7 @@ export interface StudentFollowupSheetPaperProps {
 /**
  * ورقة الكشف الرسمية القابلة لإعادة الاستخدام سواء للعرض المباشر أو للتوليد المتعدد (PDF / HTML)
  */
-export const StudentFollowupSheetPaper: React.FC<StudentFollowupSheetPaperProps> = ({
+export const StudentFollowupSheetPaper: React.FC<StudentFollowupSheetPaperProps> = React.memo(({
   sheet,
   sheetRef,
 }) => {
@@ -578,7 +683,7 @@ export const StudentFollowupSheetPaper: React.FC<StudentFollowupSheetPaperProps>
       <SheetFooterOrnament />
     </div>
   );
-};
+});
 
 /* ============================================================================
  * عارض الكشف بوضع A4 الكامل للهواتف (MobileFullScreenA4SheetViewer)
@@ -587,12 +692,14 @@ export const StudentFollowupSheetPaper: React.FC<StudentFollowupSheetPaperProps>
 
 interface MobileFullScreenA4SheetViewerProps {
   sheet: StudentFollowupSheetData;
+  paperRef?: React.RefObject<HTMLDivElement | null>;
   onClose: () => void;
   onPrintOrSavePdf: () => void;
 }
 
 const MobileFullScreenA4SheetViewer: React.FC<MobileFullScreenA4SheetViewerProps> = ({
   sheet,
+  paperRef,
   onClose,
   onPrintOrSavePdf,
 }) => {
@@ -768,7 +875,7 @@ const MobileFullScreenA4SheetViewer: React.FC<MobileFullScreenA4SheetViewerProps
               transition: isPinching ? 'none' : 'transform 120ms ease-out',
             }}
           >
-            <StudentFollowupSheetPaper sheet={sheet} />
+            <StudentFollowupSheetPaper sheet={sheet} sheetRef={paperRef} />
           </div>
         </div>
       </div>
@@ -776,7 +883,7 @@ const MobileFullScreenA4SheetViewer: React.FC<MobileFullScreenA4SheetViewerProps
   );
 };
 
-export const StudentFollowupSheetView: React.FC<StudentFollowupSheetViewProps> = ({
+export const StudentFollowupSheetView: React.FC<StudentFollowupSheetViewProps> = React.memo(({
   student,
   circleName,
   attendanceRecords,
@@ -789,11 +896,17 @@ export const StudentFollowupSheetView: React.FC<StudentFollowupSheetViewProps> =
   academicMonthStartDate,
   circleSettings,
   customCircleTracks,
+  penaltiesSettings,
+  isDesktopOverride,
   onOpenBulkPdfModal,
   hideToolbar = false,
 }) => {
   const sheetRef = useRef<HTMLDivElement>(null);
+  const mobilePaperRef = useRef<HTMLDivElement>(null);
   const [isMobileA4PreviewOpen, setIsMobileA4PreviewOpen] = useState(false);
+
+  const detectedIsDesktop = useIsDesktopViewport(isDesktopOverride !== undefined);
+  const isDesktop = isDesktopOverride ?? detectedIsDesktop;
 
   useEffect(() => {
     if (!isMobileA4PreviewOpen) return;
@@ -819,6 +932,7 @@ export const StudentFollowupSheetView: React.FC<StudentFollowupSheetViewProps> =
         academicMonthStartDate,
         circleSettings,
         customCircleTracks,
+        penaltiesSettingsOverride: penaltiesSettings,
       }),
     [
       student,
@@ -833,18 +947,22 @@ export const StudentFollowupSheetView: React.FC<StudentFollowupSheetViewProps> =
       academicMonthStartDate,
       circleSettings,
       customCircleTracks,
+      penaltiesSettings,
     ],
   );
 
-  const handleOpenPrintHtmlPage = () => {
-    if (!sheetRef.current || typeof window === 'undefined') return;
-    const sheetOuterHtml = sheetRef.current.outerHTML;
+  const handleOpenPrintHtmlPage = useCallback(() => {
+    if (typeof window === 'undefined') return;
+    const sheetOuterHtml =
+      sheetRef.current?.outerHTML ||
+      mobilePaperRef.current?.outerHTML ||
+      renderToStaticMarkup(<StudentFollowupSheetPaper sheet={sheet} />);
     const safeName = (sheet.studentName || 'طالب').replace(/\s+/g, '_');
     const safePeriod = (sheet.periodTitle || 'دورة').replace(/\s+/g, '_');
     const docTitle = `كشف_متابعة_${safeName}_${safePeriod}`;
 
     openFollowupSheetsPrintHtmlWindow([sheetOuterHtml], docTitle);
-  };
+  }, [sheet]);
 
   return (
     <div className="space-y-4" dir="rtl">
@@ -880,80 +998,85 @@ export const StudentFollowupSheetView: React.FC<StudentFollowupSheetViewProps> =
         </div>
       )}
 
-      {/* 1. بطاقة الهاتف المحمول المختصرة (تظهر على الهواتف فقط بدلاً من جدول الكشف العريض) */}
-      <div className="md:hidden bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0">
-            <span className="text-[11px] font-bold text-slate-400 block">
-              كشف متابعة الطالب ({sheet.periodTitle})
-            </span>
-            <h3 className="text-base font-black text-slate-900 truncate mt-0.5">
-              {sheet.studentName}
-            </h3>
-            {sheet.circleName && (
-              <span className="inline-block mt-1 px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700">
-                حلقة: {sheet.circleName}
-              </span>
-            )}
-          </div>
-          <div className="w-11 h-11 rounded-2xl bg-emerald-50 border border-emerald-200 text-[#064E3B] flex items-center justify-center shrink-0">
-            <FileText size={22} />
-          </div>
-        </div>
-
-        {/* ملخص سريع لأرقام الكشف في الهاتف */}
-        <div className="grid grid-cols-3 gap-2 text-center">
-          <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
-            <span className="text-[10px] font-bold text-slate-500 block">أوجه الحفظ</span>
-            <span className="text-sm font-black font-mono text-[#064E3B] mt-0.5 block">
-              {sheet.totalMemorizationPages}
-            </span>
-          </div>
-          <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
-            <span className="text-[10px] font-bold text-slate-500 block">أوجه المراجعة</span>
-            <span className="text-sm font-black font-mono text-[#064E3B] mt-0.5 block">
-              {sheet.totalCombinedReviewPages}
-            </span>
-          </div>
-          <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
-            <span className="text-[10px] font-bold text-slate-500 block">التقييم</span>
-            <span className="text-sm font-black font-mono text-[#064E3B] mt-0.5 block">
-              {sheet.academicScore}%
-            </span>
-          </div>
-        </div>
-
-        {/* الزر الرئيسي للهاتف: اضغط لرؤية الكشف كـ A4 */}
-        <button
-          type="button"
-          data-tour="sheets-open-first-btn"
-          onClick={() => setIsMobileA4PreviewOpen(true)}
-          className="w-full py-3.5 px-4 rounded-2xl bg-[#064E3B] hover:bg-emerald-900 active:scale-[0.99] text-white font-black text-sm flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer"
+      {/* العرض الشرطي الحقيقي: على الكمبيوتر تُبنى ورقة A4 فقط، وعلى الجوال تُبنى البطاقة الخفيفة فقط ولا تُبنى ورقة A4 إلا عند فتح المعاينة */}
+      {isDesktop ? (
+        <div
+          data-tour="sheets-paper-desktop"
+          className="overflow-x-auto pb-2"
         >
-          <Eye size={18} />
-          <span>اضغط لرؤية الكشف (عرض A4 واضح)</span>
-        </button>
-      </div>
+          <StudentFollowupSheetPaper sheet={sheet} sheetRef={sheetRef} />
+        </div>
+      ) : (
+        <>
+          {/* 1. بطاقة الهاتف المحمول المختصرة */}
+          <div className="bg-white rounded-2xl p-4 border border-slate-200/90 shadow-2xs space-y-4">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <span className="text-[11px] font-bold text-slate-400 block">
+                  كشف متابعة الطالب ({sheet.periodTitle})
+                </span>
+                <h3 className="text-base font-black text-slate-900 truncate mt-0.5">
+                  {sheet.studentName}
+                </h3>
+                {sheet.circleName && (
+                  <span className="inline-block mt-1 px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700">
+                    حلقة: {sheet.circleName}
+                  </span>
+                )}
+              </div>
+              <div className="w-11 h-11 rounded-2xl bg-emerald-50 border border-emerald-200 text-[#064E3B] flex items-center justify-center shrink-0">
+                <FileText size={22} />
+              </div>
+            </div>
 
-      {/* 2. ورقة الكشف الرسمية الكاملة للشاشات الكبيرة والكمبيوتر (تبقى في الـ DOM للطباعة أيضاً) */}
-      <div
-        data-tour="sheets-paper-desktop"
-        className="hidden md:block overflow-x-auto pb-2"
-      >
-        <StudentFollowupSheetPaper sheet={sheet} sheetRef={sheetRef} />
-      </div>
+            {/* ملخص سريع لأرقام الكشف في الهاتف */}
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
+                <span className="text-[10px] font-bold text-slate-500 block">أوجه الحفظ</span>
+                <span className="text-sm font-black font-mono text-[#064E3B] mt-0.5 block">
+                  {sheet.totalMemorizationPages}
+                </span>
+              </div>
+              <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
+                <span className="text-[10px] font-bold text-slate-500 block">أوجه المراجعة</span>
+                <span className="text-sm font-black font-mono text-[#064E3B] mt-0.5 block">
+                  {sheet.totalCombinedReviewPages}
+                </span>
+              </div>
+              <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5">
+                <span className="text-[10px] font-bold text-slate-500 block">التقييم</span>
+                <span className="text-sm font-black font-mono text-[#064E3B] mt-0.5 block">
+                  {sheet.academicScore}%
+                </span>
+              </div>
+            </div>
 
-      {/* 3. عارض A4 الكامل للهاتف مع التكبير والتصغير وزر الرجوع */}
-      {isMobileA4PreviewOpen && (
-        <MobileFullScreenA4SheetViewer
-          sheet={sheet}
-          onClose={() => setIsMobileA4PreviewOpen(false)}
-          onPrintOrSavePdf={handleOpenPrintHtmlPage}
-        />
+            {/* الزر الرئيسي للهاتف: اضغط لرؤية الكشف كـ A4 */}
+            <button
+              type="button"
+              data-tour="sheets-open-first-btn"
+              onClick={() => setIsMobileA4PreviewOpen(true)}
+              className="w-full py-3.5 px-4 rounded-2xl bg-[#064E3B] hover:bg-emerald-900 active:scale-[0.99] text-white font-black text-sm flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer"
+            >
+              <Eye size={18} />
+              <span>اضغط لرؤية الكشف (عرض A4 واضح)</span>
+            </button>
+          </div>
+
+          {/* 2. عارض A4 الكامل للهاتف (لا يُبنى في الـ DOM إلا لحظة الضغط) */}
+          {isMobileA4PreviewOpen && (
+            <MobileFullScreenA4SheetViewer
+              sheet={sheet}
+              paperRef={mobilePaperRef}
+              onClose={() => setIsMobileA4PreviewOpen(false)}
+              onPrintOrSavePdf={handleOpenPrintHtmlPage}
+            />
+          )}
+        </>
       )}
     </div>
   );
-};
+});
 
 /* ============================================================================
  * مستعرض كشوف الطلاب للدورة الحالية (StudentFollowupSheetsBrowserView)
@@ -990,7 +1113,12 @@ export const StudentFollowupSheetsBrowserView: React.FC<
 }) => {
   const [selectedCircleFilter, setSelectedCircleFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const deferredSearchQuery = useDeferredValue(searchQuery);
   const [isBulkPdfModalOpen, setIsBulkPdfModalOpen] = useState<boolean>(false);
+  const [mobilePage, setMobilePage] = useState<number>(1);
+  const isDesktop = useIsDesktopViewport();
+  const penaltiesSettings = useMemo(() => loadUnifiedPenaltiesSettings(), []);
+  const handleOpenBulkPdfModal = useCallback(() => setIsBulkPdfModalOpen(true), []);
 
   const validStudents = useMemo(
     () => (students || []).filter((s) => s && !s.isDeleted),
@@ -1003,7 +1131,7 @@ export const StudentFollowupSheetsBrowserView: React.FC<
   );
 
   const filteredStudents = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = deferredSearchQuery.trim().toLowerCase();
     return validStudents.filter((s) => {
       if (selectedCircleFilter !== 'all' && s.circleId !== selectedCircleFilter) {
         return false;
@@ -1017,7 +1145,28 @@ export const StudentFollowupSheetsBrowserView: React.FC<
       }
       return true;
     });
-  }, [validStudents, selectedCircleFilter, searchQuery]);
+  }, [validStudents, selectedCircleFilter, deferredSearchQuery]);
+
+  // إعادة ضبط صفحة الجوال للأولى عند تغيير الفلتر أو البحث
+  useEffect(() => {
+    setMobilePage(1);
+  }, [selectedCircleFilter, deferredSearchQuery]);
+
+  const totalMobilePages = Math.max(1, Math.ceil(filteredStudents.length / MOBILE_SHEETS_PAGE_SIZE));
+  const safeMobilePage = Math.min(mobilePage, totalMobilePages);
+
+  const paginatedMobileStudents = useMemo(() => {
+    if (isDesktop) return [];
+    const startIdx = (safeMobilePage - 1) * MOBILE_SHEETS_PAGE_SIZE;
+    return filteredStudents.slice(startIdx, startIdx + MOBILE_SHEETS_PAGE_SIZE);
+  }, [isDesktop, filteredStudents, safeMobilePage]);
+
+  const handleMobilePageChange = useCallback((nextPage: number) => {
+    setMobilePage(nextPage);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, []);
 
   const [activeStudentId, setActiveStudentId] = useState<string>(
     () => filteredStudents[0]?.id || '',
@@ -1165,81 +1314,101 @@ export const StudentFollowupSheetsBrowserView: React.FC<
             جرّب اختيار حلقة أخرى أو مسح نص البحث لعرض كشوف الطلاب.
           </p>
         </div>
+      ) : isDesktop ? (
+        /* للشاشات الكبيرة والكمبيوتر: يُحسب ويُبنى كشف الطالب النشط فقط (صفر حسابات مخفية لباقي الطلاب) */
+        <div>
+          <StudentFollowupSheetView
+            student={activeStudent}
+            circleName={activeStudentCircle?.name}
+            attendanceRecords={attendanceRecords}
+            activeCycle={activeCycle}
+            activeCycleWeeks={activeCycleWeeks}
+            holidays={holidays}
+            trackingYear={trackingYear}
+            trackingMonth={trackingMonth}
+            academicMonthStartDate={academicMonthStartDate}
+            circleSettings={
+              activeStudentCircle?.trackingSettings as
+                | (CircleTrackingSettings & { enableWeeklyConsolidation?: boolean })
+                | undefined
+            }
+            customCircleTracks={customCircleTracks}
+            penaltiesSettings={penaltiesSettings}
+            isDesktopOverride
+            onOpenBulkPdfModal={handleOpenBulkPdfModal}
+            hideToolbar
+          />
+        </div>
       ) : (
-        <>
-          {/* 1. للهواتف والشاشات الصغيرة: عرض كل الطلاب المفلترين تحت بعض */}
-          <div className="md:hidden space-y-3">
-            {filteredStudents.map((studentItem) => {
-              const studentCircle = studentItem.circleId
-                ? circleMap.get(studentItem.circleId)
-                : undefined;
-              return (
-                <StudentFollowupSheetView
-                  key={studentItem.id}
-                  student={studentItem}
-                  circleName={studentCircle?.name}
-                  attendanceRecords={attendanceRecords}
-                  activeCycle={activeCycle}
-                  activeCycleWeeks={activeCycleWeeks}
-                  holidays={holidays}
-                  trackingYear={trackingYear}
-                  trackingMonth={trackingMonth}
-                  academicMonthStartDate={academicMonthStartDate}
-                  circleSettings={
-                    studentCircle?.trackingSettings as
-                      | (CircleTrackingSettings & { enableWeeklyConsolidation?: boolean })
-                      | undefined
-                  }
-                  customCircleTracks={customCircleTracks}
-                  onOpenBulkPdfModal={() => setIsBulkPdfModalOpen(true)}
-                  hideToolbar
-                />
-              );
-            })}
-          </div>
+        /* للهواتف: عرض دفعات خفيفة (10 طلاب في كل صفحة) مع شريط تنقل يوضح رقم الصفحة */
+        <div className="space-y-3">
+          <MobileSheetsPaginationBar
+            currentPage={safeMobilePage}
+            totalPages={totalMobilePages}
+            totalItems={filteredStudents.length}
+            pageSize={MOBILE_SHEETS_PAGE_SIZE}
+            onPageChange={handleMobilePageChange}
+            compact
+          />
 
-          {/* 2. للشاشات الكبيرة والكمبيوتر: عرض كشف واحد مع التقليب بالأسهم كما هو */}
-          <div className="hidden md:block">
-            <StudentFollowupSheetView
-              key={activeStudent.id}
-              student={activeStudent}
-              circleName={activeStudentCircle?.name}
-              attendanceRecords={attendanceRecords}
-              activeCycle={activeCycle}
-              activeCycleWeeks={activeCycleWeeks}
-              holidays={holidays}
-              trackingYear={trackingYear}
-              trackingMonth={trackingMonth}
-              academicMonthStartDate={academicMonthStartDate}
-              circleSettings={
-                activeStudentCircle?.trackingSettings as
-                  | (CircleTrackingSettings & { enableWeeklyConsolidation?: boolean })
-                  | undefined
-              }
-              customCircleTracks={customCircleTracks}
-              onOpenBulkPdfModal={() => setIsBulkPdfModalOpen(true)}
-              hideToolbar
-            />
-          </div>
-        </>
+          {paginatedMobileStudents.map((studentItem) => {
+            const studentCircle = studentItem.circleId
+              ? circleMap.get(studentItem.circleId)
+              : undefined;
+            return (
+              <StudentFollowupSheetView
+                key={studentItem.id}
+                student={studentItem}
+                circleName={studentCircle?.name}
+                attendanceRecords={attendanceRecords}
+                activeCycle={activeCycle}
+                activeCycleWeeks={activeCycleWeeks}
+                holidays={holidays}
+                trackingYear={trackingYear}
+                trackingMonth={trackingMonth}
+                academicMonthStartDate={academicMonthStartDate}
+                circleSettings={
+                  studentCircle?.trackingSettings as
+                    | (CircleTrackingSettings & { enableWeeklyConsolidation?: boolean })
+                    | undefined
+                }
+                customCircleTracks={customCircleTracks}
+                penaltiesSettings={penaltiesSettings}
+                isDesktopOverride={false}
+                onOpenBulkPdfModal={handleOpenBulkPdfModal}
+                hideToolbar
+              />
+            );
+          })}
+
+          <MobileSheetsPaginationBar
+            currentPage={safeMobilePage}
+            totalPages={totalMobilePages}
+            totalItems={filteredStudents.length}
+            pageSize={MOBILE_SHEETS_PAGE_SIZE}
+            onPageChange={handleMobilePageChange}
+          />
+        </div>
       )}
 
-      {/* نافذة اختيار الحلقات أو الطلاب وتحميل كشوف PDF */}
-      <BulkFollowupSheetsPdfModal
-        isOpen={isBulkPdfModalOpen}
-        onClose={() => setIsBulkPdfModalOpen(false)}
-        students={validStudents}
-        circles={circles}
-        attendanceRecords={attendanceRecords}
-        activeCycle={activeCycle}
-        activeCycleWeeks={activeCycleWeeks}
-        holidays={holidays}
-        trackingYear={trackingYear}
-        trackingMonth={trackingMonth}
-        academicMonthStartDate={academicMonthStartDate}
-        customCircleTracks={customCircleTracks}
-        defaultSelectedCircleId={selectedCircleFilter}
-      />
+      {/* نافذة اختيار الحلقات أو الطلاب وتحميل كشوف PDF (تُركّب فقط عند فتحها) */}
+      {isBulkPdfModalOpen && (
+        <BulkFollowupSheetsPdfModal
+          isOpen={isBulkPdfModalOpen}
+          onClose={() => setIsBulkPdfModalOpen(false)}
+          students={validStudents}
+          circles={circles}
+          attendanceRecords={attendanceRecords}
+          activeCycle={activeCycle}
+          activeCycleWeeks={activeCycleWeeks}
+          holidays={holidays}
+          trackingYear={trackingYear}
+          trackingMonth={trackingMonth}
+          academicMonthStartDate={academicMonthStartDate}
+          customCircleTracks={customCircleTracks}
+          defaultSelectedCircleId={selectedCircleFilter}
+        />
+      )}
     </div>
   );
 };
@@ -1261,7 +1430,12 @@ export const ArchiveCycleFollowupSheetsBrowser: React.FC<
 > = ({ archive, circles, allowedCircleIds = null, onBack }) => {
   const [selectedCircleFilter, setSelectedCircleFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const deferredSearchQuery = useDeferredValue(searchQuery);
   const [isBulkPdfModalOpen, setIsBulkPdfModalOpen] = useState<boolean>(false);
+  const [mobilePage, setMobilePage] = useState<number>(1);
+  const isDesktop = useIsDesktopViewport();
+  const penaltiesSettings = useMemo(() => loadUnifiedPenaltiesSettings(), []);
+  const handleOpenBulkPdfModal = useCallback(() => setIsBulkPdfModalOpen(true), []);
 
   const availableCircles = useMemo(() => {
     const circleIdsInArchive = new Set(
@@ -1281,7 +1455,7 @@ export const ArchiveCycleFollowupSheetsBrowser: React.FC<
   );
 
   const filteredStudents = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = deferredSearchQuery.trim().toLowerCase();
     return (archive.studentsSnapshot || []).filter((s) => {
       if (!s || s.isDeleted) return false;
       if (allowedCircleIds && (!s.circleId || !allowedCircleIds.has(s.circleId))) {
@@ -1299,7 +1473,27 @@ export const ArchiveCycleFollowupSheetsBrowser: React.FC<
       }
       return true;
     });
-  }, [archive.studentsSnapshot, allowedCircleIds, selectedCircleFilter, searchQuery]);
+  }, [archive.studentsSnapshot, allowedCircleIds, selectedCircleFilter, deferredSearchQuery]);
+
+  useEffect(() => {
+    setMobilePage(1);
+  }, [selectedCircleFilter, deferredSearchQuery]);
+
+  const totalMobilePages = Math.max(1, Math.ceil(filteredStudents.length / MOBILE_SHEETS_PAGE_SIZE));
+  const safeMobilePage = Math.min(mobilePage, totalMobilePages);
+
+  const paginatedMobileStudents = useMemo(() => {
+    if (isDesktop) return [];
+    const startIdx = (safeMobilePage - 1) * MOBILE_SHEETS_PAGE_SIZE;
+    return filteredStudents.slice(startIdx, startIdx + MOBILE_SHEETS_PAGE_SIZE);
+  }, [isDesktop, filteredStudents, safeMobilePage]);
+
+  const handleMobilePageChange = useCallback((nextPage: number) => {
+    setMobilePage(nextPage);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, []);
 
   const [activeStudentId, setActiveStudentId] = useState<string>(
     () => filteredStudents[0]?.id || '',
@@ -1451,53 +1645,73 @@ export const ArchiveCycleFollowupSheetsBrowser: React.FC<
             جرّب اختيار حلقة أخرى أو مسح نص البحث لعرض كشوف الطلاب.
           </p>
         </div>
+      ) : isDesktop ? (
+        <div>
+          <StudentFollowupSheetView
+            student={activeStudent}
+            circleName={
+              (activeStudent.circleId && circleNameMap.get(activeStudent.circleId)) ||
+              undefined
+            }
+            archive={archive}
+            penaltiesSettings={penaltiesSettings}
+            isDesktopOverride
+            onOpenBulkPdfModal={handleOpenBulkPdfModal}
+            hideToolbar
+          />
+        </div>
       ) : (
-        <>
-          <div className="md:hidden space-y-3">
-            {filteredStudents.map((studentItem) => (
-              <StudentFollowupSheetView
-                key={studentItem.id}
-                student={studentItem}
-                circleName={
-                  (studentItem.circleId && circleNameMap.get(studentItem.circleId)) ||
-                  undefined
-                }
-                archive={archive}
-                onOpenBulkPdfModal={() => setIsBulkPdfModalOpen(true)}
-                hideToolbar
-              />
-            ))}
-          </div>
+        <div className="space-y-3">
+          <MobileSheetsPaginationBar
+            currentPage={safeMobilePage}
+            totalPages={totalMobilePages}
+            totalItems={filteredStudents.length}
+            pageSize={MOBILE_SHEETS_PAGE_SIZE}
+            onPageChange={handleMobilePageChange}
+            compact
+          />
 
-          <div className="hidden md:block">
+          {paginatedMobileStudents.map((studentItem) => (
             <StudentFollowupSheetView
-              key={activeStudent.id}
-              student={activeStudent}
+              key={studentItem.id}
+              student={studentItem}
               circleName={
-                (activeStudent.circleId && circleNameMap.get(activeStudent.circleId)) ||
+                (studentItem.circleId && circleNameMap.get(studentItem.circleId)) ||
                 undefined
               }
               archive={archive}
-              onOpenBulkPdfModal={() => setIsBulkPdfModalOpen(true)}
+              penaltiesSettings={penaltiesSettings}
+              isDesktopOverride={false}
+              onOpenBulkPdfModal={handleOpenBulkPdfModal}
               hideToolbar
             />
-          </div>
-        </>
+          ))}
+
+          <MobileSheetsPaginationBar
+            currentPage={safeMobilePage}
+            totalPages={totalMobilePages}
+            totalItems={filteredStudents.length}
+            pageSize={MOBILE_SHEETS_PAGE_SIZE}
+            onPageChange={handleMobilePageChange}
+          />
+        </div>
       )}
 
-      <BulkFollowupSheetsPdfModal
-        isOpen={isBulkPdfModalOpen}
-        onClose={() => setIsBulkPdfModalOpen(false)}
-        students={(archive.studentsSnapshot || []).filter(
-          (s) =>
-            s &&
-            !s.isDeleted &&
-            (!allowedCircleIds || (s.circleId && allowedCircleIds.has(s.circleId))),
-        )}
-        circles={availableCircles}
-        archive={archive}
-        defaultSelectedCircleId={selectedCircleFilter}
-      />
+      {isBulkPdfModalOpen && (
+        <BulkFollowupSheetsPdfModal
+          isOpen={isBulkPdfModalOpen}
+          onClose={() => setIsBulkPdfModalOpen(false)}
+          students={(archive.studentsSnapshot || []).filter(
+            (s) =>
+              s &&
+              !s.isDeleted &&
+              (!allowedCircleIds || (s.circleId && allowedCircleIds.has(s.circleId))),
+          )}
+          circles={availableCircles}
+          archive={archive}
+          defaultSelectedCircleId={selectedCircleFilter}
+        />
+      )}
     </div>
   );
 };

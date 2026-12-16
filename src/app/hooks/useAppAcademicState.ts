@@ -349,7 +349,10 @@ export function useAppAcademicState(options: UseAppAcademicStateOptions) {
         },
         student,
         targetPeriod,
-        statsOptions,
+        {
+          ...statsOptions,
+          unified: statsOptions?.unified ?? true,
+        },
       ),
     [
       studentRecords,

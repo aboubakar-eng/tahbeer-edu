@@ -30,7 +30,7 @@ import {
 import { getBlockById, getQuranBlocksByTrack, resolveCumulativeReviewStatus } from "../../../data/quranBlocks";
 import { getSurahByNumber } from "../../../data/quranMetadata";
 import { BaraaLogo } from "../../../components/BrandComponents";
-import { calculateDailyStudentScore, calculateCircleAverage, aggregatePeriodScore } from "../../../core/engines/scoring";
+import { evaluateStudentUnifiedPeriod } from "../../../core/engines/scoring";
 import { useCircleSettings } from "../../../context/CircleSettingsContext";
 import { getRecordsForDateO1 } from "../../../core/engines/data";
 
@@ -144,24 +144,42 @@ export function BatchPerformanceReportModal({
 
   if (!isOpen) return null;
 
-  // Helper to accurately calculate student's report performance score (matching TeacherRecordingStats & StatisticalReportModal)
+  // Helper to accurately calculate student's report performance score via Unified Evaluation Engine
   const calcStudentReportScore = (
     student: Student,
     targetPeriodType: "daily" | "week" | "month" | "year",
     stats: any,
-    metrics: any,
-    attRecord: AttendanceRecord | undefined,
-    hasRecitation: boolean
+    _metrics: any,
+    _attRecord: AttendanceRecord | undefined,
+    _hasRecitation: boolean
   ): number => {
     if (student.enrollmentStatus === "on_leave") return 100;
 
-    if (targetPeriodType === "daily") {
-      const res = calculateDailyStudentScore(student, selectedDate, attendanceRecords, student.dailyProgressRecords || []);
-      return res.compositeScore;
-    }
-
     if (stats?.overall !== null && stats?.overall !== undefined && !isNaN(stats.overall)) {
       return Math.max(0, Math.min(100, Math.round(stats.overall)));
+    }
+
+    const unified = evaluateStudentUnifiedPeriod(
+      {
+        attendanceRecords,
+        globalCircleSettings,
+        getCircleTracks,
+        getCircleGeneralSettings,
+        activeTrackingYear,
+        activeTrackingMonth,
+      },
+      student,
+      {
+        period: targetPeriodType,
+        date: selectedDate,
+        year: selectedYear,
+        month: selectedMonth,
+        week: selectedWeek,
+      }
+    );
+
+    if (unified.overall !== null && unified.overall !== undefined && !isNaN(unified.overall)) {
+      return Math.max(0, Math.min(100, Math.round(unified.overall)));
     }
 
     return 0;

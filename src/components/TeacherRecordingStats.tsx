@@ -10,7 +10,7 @@ import { useCircleSettings } from "../context/CircleSettingsContext";
 import { getHijriParts, getSchoolWeeksInMonth, getCurrentAcademicWeek, inferStartDateFromAttendance } from "../core/engines/calendar";
 import { getBlockById } from "../data/quranBlocks";
 import { isMemorizationOffDay } from "../core/engines/quran";
-import { calculateCircleAverage, calculateDailyStudentScore } from "../core/engines/scoring";
+import { evaluateStudentUnifiedPeriod } from "../core/engines/scoring";
 
 export type StatCategoryType = "approval" | "attendance";
 
@@ -73,7 +73,7 @@ export function TeacherRecordingStats({
   selectedCycleArchive,
   calculateStudentStats,
 }: TeacherRecordingStatsProps) {
-  const { getCircleGeneralSettings } = useCircleSettings();
+  const { settings: globalCircleSettings, getCircleTracks, getCircleGeneralSettings } = useCircleSettings();
 
   // Active dates calculation using local time
   const today = useMemo(() => new Date(), []);
@@ -618,12 +618,48 @@ export function TeacherRecordingStats({
     // 1) نسبة رصد المعلم للجلسة (هل المعلم اعتمد الجلسة لجميع طلابه؟)
     const teacherRecordingRate = totalStudents > 0 ? Math.round((recordedCount / totalStudents) * 100) : 0;
 
-    // 2) نسبة إنجاز وترتيب الطلبة بحسب المحرك المركزي الموحد 60%-25%-15%
-    const circleAvgAll = calculateCircleAverage(targetStudents, [effectiveTargetDate], attendanceRecords, [], undefined, 'all_students');
-    const circleAvgAttendees = calculateCircleAverage(targetStudents, [effectiveTargetDate], attendanceRecords, [], undefined, 'attendees_only');
+    // 2) نسبة إنجاز وترتيب الطلبة بحسب المحرك الموحد (Single Source of Truth)
+    let allStudentsScoreSum = 0;
+    let attendeesScoreSum = 0;
+    let evaluatedAttendeesCount = 0;
 
-    const studentsCurriculumRate = circleAvgAttendees.averageScore;
-    const overallStudentsCurriculumRate = circleAvgAll.averageScore;
+    targetStudents.forEach((student) => {
+      const ev = evaluateStudentUnifiedPeriod(
+        {
+          attendanceRecords,
+          archives,
+          holidays: selectedCycle?.holidays,
+          globalCircleSettings,
+          getCircleTracks,
+          getCircleGeneralSettings,
+          activeTrackingYear,
+          activeTrackingMonth,
+          todayIso,
+          manualTrackingEnabled,
+        },
+        student,
+        {
+          period: "daily",
+          date: effectiveTargetDate,
+          week: selectedWeek,
+          cycle: selectedCycle,
+          cycleWeeks: selectedCycleWeeks,
+          archive: archiveForSelectedMonth,
+        }
+      );
+
+      const score = ev.overall ?? 0;
+      allStudentsScoreSum += score;
+      if (ev.hasData && ev.overall !== null) {
+        attendeesScoreSum += ev.overall;
+        evaluatedAttendeesCount++;
+      }
+    });
+
+    const studentsCurriculumRate =
+      evaluatedAttendeesCount > 0 ? Math.round(attendeesScoreSum / evaluatedAttendeesCount) : 0;
+    const overallStudentsCurriculumRate =
+      totalStudents > 0 ? Math.round(allStudentsScoreSum / totalStudents) : 0;
 
     // 3) نسبة تحضير المعلم للحلقة (هل حضر المعلم جميع الطلاب دون ترك أي طالب فارغ؟)
     const teacherAttendanceCompletionRate = totalStudents > 0 ? Math.round((markedAttendanceCount / totalStudents) * 100) : 0;
@@ -649,7 +685,24 @@ export function TeacherRecordingStats({
       teacherAttendanceCompletionRate,
       studentAttendanceRate,
     };
-  }, [targetStudents, effectiveTargetDate, selectedWeek, selectedDayIndex]);
+  }, [
+    targetStudents,
+    effectiveTargetDate,
+    selectedWeek,
+    selectedDayIndex,
+    attendanceRecords,
+    archives,
+    selectedCycle,
+    selectedCycleWeeks,
+    archiveForSelectedMonth,
+    globalCircleSettings,
+    getCircleTracks,
+    getCircleGeneralSettings,
+    activeTrackingYear,
+    activeTrackingMonth,
+    todayIso,
+    manualTrackingEnabled,
+  ]);
 
   // 5. Circle Breakdown
   const circlesBreakdown = useMemo(() => {

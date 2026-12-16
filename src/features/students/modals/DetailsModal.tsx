@@ -7,7 +7,7 @@ import {
   Student, Teacher, AttendanceStatus, Circle, StudentSmartPlan, CycleWeek, DailyProgressRecord,
 } from "../../../types";
 import { getHijriParts, getSchoolWeeksInMonth, inferStartDateFromAttendance } from "../../../core/engines/calendar";
-import { calculateStudentCycleScore, calculateStudentCycleWeekScore } from "../../../core/engines/scoring";
+import { evaluateStudentUnifiedPeriod } from "../../../core/engines/scoring";
 import { StudentSmartSetup } from "../../../components/StudentSmartSetup";
 import { DetailItem, AttendanceButton } from "../../../components/CommonUI";
 import { StudentTrackingTable } from "../../../components/AttendanceView";
@@ -2026,11 +2026,25 @@ export function DetailsModal({
                 const hasCycleWeeks = Array.isArray(cycleWeeks) && cycleWeeks.length > 0;
                 const cycleWeeklyEvaluations = hasCycleWeeks
                   ? cycleWeeks.map((cw) => {
-                      const wScore = calculateStudentCycleWeekScore(
+                      const wScore = evaluateStudentUnifiedPeriod(
+                        {
+                          attendanceRecords: records || [],
+                          activeTrackingYear,
+                          activeTrackingMonth,
+                        },
                         { ...student, trackingData, dailyProgressRecords: dailyRecordsDraft },
-                        cw,
-                        records || [],
-                        dailyRecordsDraft,
+                        {
+                          period: "week",
+                          week: cw.weekNumber,
+                          cycle: {
+                            id: "details-cycle",
+                            name: "الدورة",
+                            startDate: cycleWeeks[0].startDate,
+                            endDate: cycleWeeks[cycleWeeks.length - 1].endDate,
+                            createdAt: archiveDate || cycleWeeks[0].startDate,
+                          },
+                          cycleWeeks,
+                        }
                       );
                       const [sy, sm, sd] = cw.startDate.split("-").map(Number);
                       const [ey, em, ed] = cw.endDate.split("-").map(Number);
@@ -2038,27 +2052,27 @@ export function DetailsModal({
                         week: cw.weekNumber,
                         start: new Date(sy, (sm || 1) - 1, sd || 1),
                         end: new Date(ey, (em || 1) - 1, ed || 1),
-                        academicAverage: wScore.hasData ? Math.round(wScore.academicScore) : null,
-                        memScore: wScore.memScore,
-                        cumScore: wScore.cumScore,
-                        revScore: wScore.revScore,
-                        memAmount: wScore.memAmount,
-                        memTotal: wScore.memTotal,
-                        cumAmount: wScore.cumAmount,
-                        cumTotal: wScore.cumTotal,
-                        revAmount: wScore.revAmount,
-                        revTotal: wScore.revTotal,
-                        mistakes: wScore.mistakes,
-                        presentDays: wScore.presentDays,
-                        lateDays: wScore.lateDays,
-                        absentDays: wScore.absentDays,
-                        excusedDays: wScore.excusedDays,
+                        academicAverage: wScore.hasData && wScore.academicScore !== null ? Math.round(wScore.academicScore) : null,
+                        memScore: wScore.memScore ?? 0,
+                        cumScore: wScore.cumScore ?? 0,
+                        revScore: wScore.revScore ?? 0,
+                        memAmount: wScore.totalMemAmount,
+                        memTotal: wScore.totalMemTarget,
+                        cumAmount: wScore.totalCumAmount,
+                        cumTotal: wScore.totalCumTarget,
+                        revAmount: wScore.totalRevAmount,
+                        revTotal: wScore.totalRevTarget,
+                        mistakes: wScore.totalMistakes,
+                        presentDays: wScore.purePresentCount,
+                        lateDays: wScore.lateCount,
+                        absentDays: wScore.absentCount,
+                        excusedDays: wScore.excusedCount,
                         presentCount: wScore.presentCount,
-                        validSchoolDays: wScore.validSchoolDays,
+                        validSchoolDays: wScore.eligibleWorkingDays,
                         daysTracked:
-                          wScore.presentDays + wScore.lateDays + wScore.absentDays + wScore.excusedDays,
-                        attendanceScore: wScore.hasData ? Math.round(wScore.attendanceScore) : null,
-                        totalWeeklyAvg: wScore.hasData ? Math.round(wScore.compositeScore) : null,
+                          wScore.purePresentCount + wScore.lateCount + wScore.absentCount + wScore.excusedCount,
+                        attendanceScore: wScore.hasData && wScore.attendanceScore !== null ? Math.round(wScore.attendanceScore) : null,
+                        totalWeeklyAvg: wScore.hasData && wScore.overall !== null ? Math.round(wScore.overall) : null,
                         hasTrackingData: wScore.hasData,
                       };
                     })
@@ -2278,22 +2292,29 @@ export function DetailsModal({
 
                 let finalMonthlyPercentage: number | null = null;
                 if (hasCycleWeeks && cycleWeeks) {
-                  const synthRes = calculateStudentCycleScore(
+                  const synthRes = evaluateStudentUnifiedPeriod(
+                    {
+                      attendanceRecords: records || [],
+                      activeTrackingYear,
+                      activeTrackingMonth,
+                    },
                     { ...student, trackingData, dailyProgressRecords: dailyRecordsDraft },
                     {
-                      id: "archive-eval",
-                      startDate: cycleWeeks[0].startDate,
-                      endDate: cycleWeeks[cycleWeeks.length - 1].endDate,
-                      createdAt: archiveDate || cycleWeeks[0].startDate,
-                      weeksSnapshot: cycleWeeks,
-                    },
-                    records || [],
-                    dailyRecordsDraft,
+                      period: "month",
+                      cycle: {
+                        id: "archive-eval",
+                        name: "الدورة",
+                        startDate: cycleWeeks[0].startDate,
+                        endDate: cycleWeeks[cycleWeeks.length - 1].endDate,
+                        createdAt: archiveDate || cycleWeeks[0].startDate,
+                      },
+                      cycleWeeks,
+                    }
                   );
                   if (synthRes.hasData) {
                     monthlyAcademic = synthRes.academicScore;
                     monthlyAttendance = synthRes.attendanceScore;
-                    finalMonthlyPercentage = synthRes.compositeScore;
+                    finalMonthlyPercentage = synthRes.overall;
                   }
                 } else if (monthlyAcademic !== null || monthlyAttendance !== null || behaviorPoints !== 0) {
                   const effAcademic = monthlyAcademic !== null ? monthlyAcademic : 0;

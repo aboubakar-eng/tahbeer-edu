@@ -149,8 +149,9 @@ export interface EvaluateUnifiedScopeContext {
 }
 
 export interface EvaluateUnifiedScopeOptions {
-  period: 'daily' | 'week' | 'month' | 'year';
+  period: 'daily' | 'week' | 'month' | 'year' | 'custom_dates';
   date?: string;
+  customDates?: string[];
   year?: number;
   month?: number;
   week?: number;
@@ -337,6 +338,38 @@ function calcSingleTrackScore(actual: number, target: number, mistakes: number, 
   return Math.max(0, Math.min(100, Math.round((ratio * 100 - mistakes * penaltyMistake) * 10) / 10));
 }
 
+function resolveLatestNoReviewCutoffDate(progressList?: DailyProgressRecord[]): string | null {
+  if (!progressList || progressList.length === 0) return null;
+  let earliestReviewDate: string | null = null;
+  let latestNoReviewDate: string | null = null;
+
+  for (const r of progressList) {
+    const d = normalizeIsoDateOnly(r.date);
+    if (!d) continue;
+    const revTrack = r.tracks?.review;
+    const hasReviewAssignedOrDone =
+      Number(r.reviewPages || 0) > 0 ||
+      Boolean(r.reviewBlockId || r.reviewDetails?.blockId) ||
+      Boolean(revTrack && revTrack.enabled && Number(revTrack.targetPages || 0) > 0);
+
+    if (hasReviewAssignedOrDone) {
+      if (!earliestReviewDate || d < earliestReviewDate) {
+        earliestReviewDate = d;
+      }
+    } else if (revTrack && (revTrack.enabled === false || Number(revTrack.targetPages || 0) === 0)) {
+      if (!latestNoReviewDate || d > latestNoReviewDate) {
+        latestNoReviewDate = d;
+      }
+    }
+  }
+
+  if (!latestNoReviewDate) return null;
+  if (earliestReviewDate && earliestReviewDate <= latestNoReviewDate) {
+    return null;
+  }
+  return latestNoReviewDate;
+}
+
 function resolveDayBreakdown(
   student: Student,
   dateStr: string,
@@ -347,14 +380,19 @@ function resolveDayBreakdown(
   effSettings: any,
   weekNum: number,
   dayIndex: number,
+  preReviewCutoffDate?: string | null,
 ): DayTrackBreakdown {
   const attRec = attMap?.get(`${student.id}_${dateStr}`);
   const pRec = getProgressRecordForDateFast(progressList, dateStr);
   const td = student.trackingData || {};
   const plan = student.smartPlan;
 
-  const isMemEnabled = plan ? plan.enableMemorization !== false : true;
-  const isCumEnabled = plan ? plan.enableCumulative !== false : true;
+  const isBeforeFirstReview = Boolean(
+    !pRec && preReviewCutoffDate && dateStr <= preReviewCutoffDate,
+  );
+
+  let isMemEnabled = plan ? plan.enableMemorization !== false : true;
+  let isCumEnabled = plan ? plan.enableCumulative !== false : true;
   const hasRevAssignment = Boolean(
     !plan ||
       plan.currentReviewBlockId ||
@@ -364,7 +402,7 @@ function resolveDayBreakdown(
       Number(td[`${weekNum}-${dayIndex}-review-amount`]) > 0 ||
       Number(pRec?.reviewPages) > 0,
   );
-  const isRevEnabled = (plan ? plan.enableReview !== false : true) && hasRevAssignment;
+  let isRevEnabled = (plan ? plan.enableReview !== false : true) && hasRevAssignment && !isBeforeFirstReview;
 
   const resolvedTarget = calculateStudentWeeklyTarget(student, effSettings, circleTracks);
   const isMemOff = isMemorizationOffDay(dateStr, student.circleId, effSettings);
@@ -374,14 +412,41 @@ function resolveDayBreakdown(
   let revTarget = isRevEnabled ? Number(resolvedTarget.dailyReviewPages) || 0 : 0;
 
   if (pRec?.tracks) {
-    if (isMemEnabled && !isMemOff && typeof pRec.tracks.memorization?.targetPages === 'number' && pRec.tracks.memorization.targetPages > 0) {
-      memTarget = pRec.tracks.memorization.targetPages;
+    const memTrack = pRec.tracks.memorization;
+    if (memTrack) {
+      if (memTrack.enabled === false || (typeof memTrack.targetPages === 'number' && memTrack.targetPages <= 0)) {
+        memTarget = 0;
+        if (Number(pRec.memorizationPages || 0) <= 0 && Number(memTrack.completedPages || 0) <= 0) {
+          isMemEnabled = false;
+        }
+      } else if (isMemEnabled && !isMemOff && typeof memTrack.targetPages === 'number' && memTrack.targetPages > 0) {
+        memTarget = memTrack.targetPages;
+      }
     }
-    if (isCumEnabled && !isMemOff && typeof pRec.tracks.cumulative?.targetPages === 'number' && pRec.tracks.cumulative.targetPages > 0) {
-      cumTarget = pRec.tracks.cumulative.targetPages;
+
+    const cumTrack = pRec.tracks.cumulative;
+    if (cumTrack) {
+      if (cumTrack.enabled === false || (typeof cumTrack.targetPages === 'number' && cumTrack.targetPages <= 0)) {
+        cumTarget = 0;
+        if (Number(pRec.cumulativePages || 0) <= 0 && Number(cumTrack.completedPages || 0) <= 0) {
+          isCumEnabled = false;
+        }
+      } else if (isCumEnabled && !isMemOff && typeof cumTrack.targetPages === 'number' && cumTrack.targetPages > 0) {
+        cumTarget = cumTrack.targetPages;
+      }
     }
-    if (isRevEnabled && typeof pRec.tracks.review?.targetPages === 'number' && pRec.tracks.review.targetPages > 0) {
-      revTarget = pRec.tracks.review.targetPages;
+
+    const revTrack = pRec.tracks.review;
+    if (revTrack) {
+      if (revTrack.enabled === false || (typeof revTrack.targetPages === 'number' && revTrack.targetPages <= 0)) {
+        revTarget = 0;
+        if (Number(pRec.reviewPages || 0) <= 0 && Number(revTrack.completedPages || 0) <= 0) {
+          isRevEnabled = false;
+        }
+      } else if (typeof revTrack.targetPages === 'number' && revTrack.targetPages > 0) {
+        isRevEnabled = true;
+        revTarget = revTrack.targetPages;
+      }
     }
   }
 
@@ -608,6 +673,59 @@ function buildDateWindowForPeriod(
         startDate: targetDate,
         endDate: targetDate,
         candidateDates: [{ date: targetDate, weekNum: wk?.weekNumber || options.week || 1, dayIndex: dayIdx }],
+        holidays: mergedH,
+        isHistoricalArchive: Boolean(options.archive),
+      },
+    ];
+  }
+
+  if (options.period === 'custom_dates') {
+    const uniqueSorted = Array.from(
+      new Set(
+        (options.customDates || [])
+          .map((d) => normalizeIsoDateOnly(d))
+          .filter((d): d is string => Boolean(d)),
+      ),
+    ).sort();
+    if (uniqueSorted.length === 0) {
+      return [];
+    }
+    const mergedH = [...(options.cycle?.holidays || []), ...baseHolidays];
+    const cycleWeeksCache = new Map<string, CycleWeek[]>();
+    const candidateDates = uniqueSorted.map((d) => {
+      const matchedCycle =
+        options.cycle ||
+        options.cycles?.find((c) => d >= c.startDate && d <= c.endDate);
+      let weekNum = options.week ?? 1;
+      let dayIndex = Math.max(0, Math.min(4, new Date(`${d}T12:00:00`).getDay()));
+      if (matchedCycle) {
+        let wks =
+          options.cycleWeeks && options.cycleWeeks.length > 0 && matchedCycle.id === options.cycle?.id
+            ? options.cycleWeeks
+            : cycleWeeksCache.get(matchedCycle.id);
+        if (!wks) {
+          wks = generateCycleWeeks(
+            matchedCycle.startDate,
+            matchedCycle.endDate,
+            [...(matchedCycle.holidays || []), ...mergedH],
+            student.circleId,
+          );
+          cycleWeeksCache.set(matchedCycle.id, wks);
+        }
+        const wk = wks.find((w) => d >= w.startDate && d <= w.endDate);
+        if (wk) {
+          weekNum = wk.weekNumber;
+          const idx = wk.dates.indexOf(d);
+          if (idx >= 0) dayIndex = idx;
+        }
+      }
+      return { date: d, weekNum, dayIndex };
+    });
+    return [
+      {
+        startDate: uniqueSorted[0],
+        endDate: uniqueSorted[uniqueSorted.length - 1],
+        candidateDates,
         holidays: mergedH,
         isHistoricalArchive: Boolean(options.archive),
       },
@@ -917,6 +1035,7 @@ export function evaluateStudentUnifiedPeriod(
     const attSource = win.attendanceOverride || ctx.attendanceRecords || [];
     const attIndex = getAttendanceIndex(attSource);
     const progressList = targetStu.dailyProgressRecords || [];
+    const preReviewCutoffDate = resolveLatestNoReviewCutoffDate(progressList);
     const circleTracks = targetStu.circleId ? ctx.getCircleTracks?.(targetStu.circleId) : undefined;
     const circleGen = targetStu.circleId ? ctx.getCircleGeneralSettings?.(targetStu.circleId) : null;
     const effSettings = {
@@ -940,7 +1059,10 @@ export function evaluateStudentUnifiedPeriod(
       const isWorking = isCycleWorkingDay(d, win.holidays, targetStu.circleId);
       const hasExplicitAtt = Boolean(attIndex.byStudentAndDate.get(`${targetStu.id}_${d}`));
       const hasExplicitProg = Boolean(getProgressRecordForDateFast(progressList, d));
-      if (!isWorking && !(options.period === 'daily' && (hasExplicitAtt || hasExplicitProg))) {
+      const allowSingleExplicitOffDay =
+        options.period === 'daily' ||
+        (options.period === 'custom_dates' && win.candidateDates.length === 1);
+      if (!isWorking && !(allowSingleExplicitOffDay && (hasExplicitAtt || hasExplicitProg))) {
         continue;
       }
 
@@ -961,6 +1083,7 @@ export function evaluateStudentUnifiedPeriod(
         effSettings,
         candidate.weekNum,
         candidate.dayIndex,
+        preReviewCutoffDate,
       );
 
       // تجاهل الأيام غير المرصودة نهائياً إذا لم يُسجل فيها حضور ولا تسميع

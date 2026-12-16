@@ -32,6 +32,7 @@ import type {
   Student,
   TrackDefinition,
 } from '../../../types';
+import { loadUnifiedPenaltiesSettings } from '../../../core/engines/scoring';
 import { buildStudentFollowupSheetData } from '../metrics/studentFollowupSheetEngine';
 import {
   openFollowupSheetsPrintHtmlWindow,
@@ -196,6 +197,7 @@ export const BulkFollowupSheetsPdfModal: React.FC<
 
     const sheetsHtmlPages: string[] = [];
     let periodLabel = activeCycle?.name || archive?.name || 'الدورة الحالية';
+    const penaltiesSettings = loadUnifiedPenaltiesSettings();
 
     for (const student of targetStudentsToExport) {
       const circle = student.circleId ? circleMap.get(student.circleId) : undefined;
@@ -216,6 +218,7 @@ export const BulkFollowupSheetsPdfModal: React.FC<
         academicMonthStartDate,
         circleSettings,
         customCircleTracks,
+        penaltiesSettingsOverride: penaltiesSettings,
       });
 
       if (sheetData.periodTitle) {
