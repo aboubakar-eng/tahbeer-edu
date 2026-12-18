@@ -4,8 +4,9 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: "Cairo", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Cairo", "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Amiri", serif;
+  --font-mono: "Cairo", "IBM Plex Sans Arabic", "IBM Plex Mono", ui-sans-serif, system-ui, sans-serif;
   
   --color-primary: #304B68; /* Brand Deep Navy */
   --color-primary-light: #F5EBE2; /* Brand Cream Background */
@@ -130,6 +131,10 @@
   
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-sans);
+  }
+
+  .font-mono {
+    font-variant-numeric: tabular-nums;
   }
 }
 

@@ -1,4 +1,4 @@
-<!-- CODEMAP_FINGERPRINT: 26654dcdf855193fb96ce709 -->
+<!-- CODEMAP_FINGERPRINT: cd71de392b4c23a032626860 -->
 # خريطة الاعتماديات ونطاق التأثير (DEPENDENCY_MAP.md)
 
 > **مستند مولّد آلياً عبر `ts-morph` (`npm run codemap`).**
@@ -10,7 +10,7 @@
 3. **واجب المطور / الـ AI Agent:** راجع دائماً قسم **"قنوات الاقتران الديناميكي"** أدناه وشغّل الاختبارات المرجعية والوظيفية بعد كل تعديل.
 
 - **حالة حدود الطبقات المعمارية:** `سليمة (0 مخالفات)`
-- **البصمة الهيكلية (AST Fingerprint):** `26654dcdf855193fb96ce709`
+- **البصمة الهيكلية (AST Fingerprint):** `cd71de392b4c23a032626860`
 
 ---
 
@@ -18,23 +18,24 @@
 
 | الملف | النطاق | عدد الملفات المعتمدة عليه | مستوى الحساسية |
 | :--- | :--- | :---: | :--- |
-| `src/types.ts` | Application/Root | **137** | `🔴 HIGH_IMPACT` |
-| `src/core/engines/calendar/index.ts` | Core/Engines | **56** | `🔴 HIGH_IMPACT` |
+| `src/types.ts` | Application/Root | **146** | `🔴 HIGH_IMPACT` |
+| `src/core/engines/calendar/index.ts` | Core/Engines | **58** | `🔴 HIGH_IMPACT` |
+| `src/core/engines/quran/index.ts` | Core/Engines | **34** | `🔴 HIGH_IMPACT` |
 | `src/utils/api.ts` | Core/Engines & Utils | **32** | `🔴 HIGH_IMPACT` |
-| `src/core/engines/quran/index.ts` | Core/Engines | **29** | `🔴 HIGH_IMPACT` |
-| `src/context/CircleSettingsContext.tsx` | Client/Context | **25** | `🔴 HIGH_IMPACT` |
-| `src/utils/complexManager.ts` | Core/Engines & Utils | **25** | `🔴 HIGH_IMPACT` |
-| `src/core/engines/scoring/index.ts` | Core/Engines | **21** | `🔴 HIGH_IMPACT` |
-| `src/firebase.ts` | Application/Root | **18** | `🔴 HIGH_IMPACT` |
+| `src/context/CircleSettingsContext.tsx` | Client/Context | **27** | `🔴 HIGH_IMPACT` |
+| `src/utils/complexManager.ts` | Core/Engines & Utils | **26** | `🔴 HIGH_IMPACT` |
+| `src/core/engines/scoring/index.ts` | Core/Engines | **24** | `🔴 HIGH_IMPACT` |
+| `src/firebase.ts` | Application/Root | **19** | `🔴 HIGH_IMPACT` |
 | `src/server/storage/fileStore.ts` | Server/Backend | **17** | `🔴 HIGH_IMPACT` |
+| `src/data/quranBlocks.ts` | Core/QuranData | **15** | `🔴 HIGH_IMPACT` |
+| `src/data/quranMetadata.ts` | Core/QuranData | **15** | `🔴 HIGH_IMPACT` |
 | `src/app/types.ts` | Application/Shell | **14** | `🔴 HIGH_IMPACT` |
-| `src/data/quranBlocks.ts` | Core/QuranData | **14** | `🔴 HIGH_IMPACT` |
-| `src/data/quranMetadata.ts` | Core/QuranData | **14** | `🔴 HIGH_IMPACT` |
 | `src/features/reports/index.ts` | Features/Reports | **14** | `🔴 HIGH_IMPACT` |
 | `src/config/navigation.tsx` | Application/Root | **12** | `🔴 HIGH_IMPACT` |
-| `src/features/shared/modals/index.ts` | Features/Shared | **11** | `🔴 HIGH_IMPACT` |
+| `src/features/shared/modals/index.ts` | Features/Shared | **12** | `🔴 HIGH_IMPACT` |
 | `src/components/PeriodSelect.tsx` | Features/Components | **10** | `🔴 HIGH_IMPACT` |
 | `src/config.ts` | Application/Root | **10** | `🔴 HIGH_IMPACT` |
+| `src/features/supervision/types.ts` | Application/Root | **10** | `🔴 HIGH_IMPACT` |
 | `src/hooks/useSharedDB.ts` | Client/Hooks | **10** | `🔴 HIGH_IMPACT` |
 | `src/server/auth.ts` | Server/Backend | **10** | `🔴 HIGH_IMPACT` |
 | `src/server/middlewares/authMiddleware.ts` | Server/Backend | **10** | `🔴 HIGH_IMPACT` |
@@ -47,6 +48,7 @@
 | `src/core/engines/data/index.ts` | Core/Engines | **8** | `🔴 HIGH_IMPACT` |
 | `src/features/statistics/types.ts` | Application/Root | **8** | `🔴 HIGH_IMPACT` |
 | `src/services/cloudSync.ts` | Client/Services | **8** | `🔴 HIGH_IMPACT` |
+| `src/utils/adminPermissionsGuard.ts` | Core/Engines & Utils | **8** | `🔴 HIGH_IMPACT` |
 | `src/components/AttendanceView.tsx` | Features/Components | **7** | `🟡 MEDIUM_IMPACT` |
 | `src/features/mushaf/types.ts` | Application/Root | **7** | `🟡 MEDIUM_IMPACT` |
 | `src/features/tracking/services/smartTrackingService.ts` | Features/Tracking | **7** | `🟡 MEDIUM_IMPACT` |
@@ -96,6 +98,7 @@
 | `src/features/statistics/index.ts` | Application/Root | **3** | `🟢 LOW_IMPACT` |
 | `src/features/statistics/services/statisticsAdapter.ts` | Application/Root | **3** | `🟢 LOW_IMPACT` |
 | `src/features/students/components/CurriculumQuickSetupView.tsx` | Features/Students | **3** | `🟢 LOW_IMPACT` |
+| `src/features/supervision/components/SupervisorPaginationBar.tsx` | Application/Root | **3** | `🟢 LOW_IMPACT` |
 | `src/features/tour/index.ts` | Application/Root | **3** | `🟢 LOW_IMPACT` |
 | `src/hooks/useStudents.ts` | Client/Hooks | **3** | `🟢 LOW_IMPACT` |
 | `src/server/middlewares/rateLimiter.ts` | Server/Backend | **3** | `🟢 LOW_IMPACT` |
@@ -164,6 +167,8 @@
 | `src/features/statistics/components/AcademicMonitoringChart.tsx` | Application/Root | **2** | `🟢 LOW_IMPACT` |
 | `src/features/statistics/components/AttendanceMonitoringChart.tsx` | Application/Root | **2** | `🟢 LOW_IMPACT` |
 | `src/features/statistics/components/BehaviorMonitoringChart.tsx` | Application/Root | **2** | `🟢 LOW_IMPACT` |
+| `src/features/supervision/components/SupervisionCategoryFilter.tsx` | Application/Root | **2** | `🟢 LOW_IMPACT` |
+| `src/features/supervision/hooks/useSupervisorFollowupData.ts` | Application/Root | **2** | `🟢 LOW_IMPACT` |
 | `src/features/tour/components/TourGuidePath.tsx` | Application/Root | **2** | `🟢 LOW_IMPACT` |
 | `src/features/tour/components/TourOpeningStage.tsx` | Application/Root | **2** | `🟢 LOW_IMPACT` |
 | `src/features/tour/curriculumTourSteps.ts` | Application/Root | **2** | `🟢 LOW_IMPACT` |
@@ -370,7 +375,7 @@
 - **مسارات `REST API` المرتبطة:** `/api/admin/archive-month`, `/api/admin/system/snapshots`, `/api/time/hijri`
 
 ### `src/app/hooks/useAppAuthAndGates.ts` — `[🟢 LOW_IMPACT]`
-- **يعتمد على (`Depends On` — 3):** `src/app/types.ts`, `src/utils/complexManager.ts`, `src/utils/versionManager.ts`
+- **يعتمد على (`Depends On` — 4):** `src/app/types.ts`, `src/utils/adminPermissionsGuard.ts`, `src/utils/complexManager.ts`, `src/utils/versionManager.ts`
 - **يتأثر بتعديله (`Used By` — 1):** `src/app/index.ts`
 - **مفاتيح `localStorage` المرتبطة:** `sms_auth_token`, `sms_logged_in_user`, `sms_logout_save_error_reason`, `sms_site_logo`, `sms_site_name`, `sms_user_role`
 - **أحداث `CustomEvent` المشتركة:** `sms-complex-activated`, `sms-complex-status-changed`, `sms-complex-unlinked`, `sms-open-master`, `sms-server-save-error`, `sms-trigger-version-check`, `sms-unauthorized-auth`
@@ -380,7 +385,7 @@
 - **يتأثر بتعديله (`Used By` — 1):** `src/app/index.ts`
 
 ### `src/app/hooks/useAppNavigation.ts` — `[🟢 LOW_IMPACT]`
-- **يعتمد على (`Depends On` — 3):** `src/app/types.ts`, `src/config/navigation.tsx`, `src/types.ts`
+- **يعتمد على (`Depends On` — 4):** `src/app/types.ts`, `src/config/navigation.tsx`, `src/types.ts`, `src/utils/adminPermissionsGuard.ts`
 - **يتأثر بتعديله (`Used By` — 1):** `src/app/index.ts`
 - **مفاتيح `localStorage` المرتبطة:** `sms_lite_mode`, `sms_sidebar_categories`, `sms_sidebar_collapsed`
 
@@ -423,7 +428,7 @@
 - **يتأثر بتعديله (`Used By` — 14):** `src/app/hooks/useAppAcademicState.ts`, `src/app/hooks/useAppAuthAndGates.ts`, `src/app/hooks/useAppNavigation.ts`, `src/app/hooks/useAppStudentsDirectory.ts`, `src/app/index.ts`, `src/app/layout/AppAccessGates.tsx`, `src/app/layout/AppHeader.tsx`, `src/app/layout/AppMobileNav.tsx`, `src/app/layout/AppSidebar.tsx`, `src/app/modals/AppShellModals.tsx`, `src/app/views/AppViewRouter.tsx`, `src/app/views/DashboardCirclesView.tsx`, `src/app/views/StudentsAndTeachersDirectoryView.tsx`, `src/features/tour/tourConfig.ts`
 
 ### `src/app/views/AppViewRouter.tsx` — `[🟢 LOW_IMPACT]`
-- **يعتمد على (`Depends On` — 22):** `src/AppComponents.tsx`, `src/app/types.ts`, `src/app/views/DashboardCirclesView.tsx`, `src/app/views/StudentsAndTeachersDirectoryView.tsx`, `src/components/AbsencesView.tsx`, `src/components/CommunicationCenter.tsx`, `src/components/DataCorrectionView.tsx`, `src/components/ExpensesView.tsx`, `src/components/FeesView.tsx`, `src/components/ManualTrackingView.tsx`, `src/components/PenaltiesSettingsView.tsx`, `src/components/ProfileSettings.tsx`, `src/components/RecycleBinView.tsx`, `src/features/cycles/index.ts`, `src/features/mushaf/index.ts`, `src/features/reports/index.ts`, `src/features/settings/index.ts`, `src/features/students/components/CurriculumQuickSetupView.tsx`, `src/firebase.ts`, `src/services/cloudSync.ts`, `src/types.ts`, `src/utils/complexManager.ts`
+- **يعتمد على (`Depends On` — 23):** `src/AppComponents.tsx`, `src/app/types.ts`, `src/app/views/DashboardCirclesView.tsx`, `src/app/views/StudentsAndTeachersDirectoryView.tsx`, `src/components/AbsencesView.tsx`, `src/components/CommunicationCenter.tsx`, `src/components/DataCorrectionView.tsx`, `src/components/ExpensesView.tsx`, `src/components/FeesView.tsx`, `src/components/ManualTrackingView.tsx`, `src/components/PenaltiesSettingsView.tsx`, `src/components/ProfileSettings.tsx`, `src/components/RecycleBinView.tsx`, `src/features/cycles/index.ts`, `src/features/mushaf/index.ts`, `src/features/reports/index.ts`, `src/features/settings/index.ts`, `src/features/students/components/CurriculumQuickSetupView.tsx`, `src/features/supervision/index.ts`, `src/firebase.ts`, `src/services/cloudSync.ts`, `src/types.ts`, `src/utils/complexManager.ts`
 - **يتأثر بتعديله (`Used By` — 1):** `src/app/index.ts`
 
 ### `src/app/views/DashboardCirclesView.tsx` — `[🟡 MEDIUM_IMPACT]`
@@ -497,7 +502,7 @@
 - **يتأثر بتعديله (`Used By` — 8):** `src/AppComponents.tsx`, `src/components/AttendanceView.tsx`, `src/components/StatisticsView.tsx`, `src/components/StudentDetailFullView.tsx`, `src/components/TeachersListView.tsx`, `src/features/students/modals/DetailsModal.tsx`, `src/features/students/modals/StudentStatsModal.tsx`, `src/features/teachers/modals/TeacherDetailsModal.tsx`
 
 ### `src/components/CommunicationCenter.tsx` — `[🟢 LOW_IMPACT]`
-- **يعتمد على (`Depends On` — 10):** `src/components/ConnectionManager.tsx`, `src/components/sending-monitor/SendingMonitor.tsx`, `src/core/engines/calendar/index.ts`, `src/features/communication/PortableSenderModal.tsx`, `src/features/reports/index.ts`, `src/firebase.ts`, `src/types.ts`, `src/utils/api.ts`, `src/utils/complexManager.ts`, `src/utils/phone.ts`
+- **يعتمد على (`Depends On` — 12):** `src/components/ConnectionManager.tsx`, `src/components/sending-monitor/SendingMonitor.tsx`, `src/context/CircleSettingsContext.tsx`, `src/core/engines/calendar/index.ts`, `src/features/communication/PortableSenderModal.tsx`, `src/features/communication/missedRecitationHelper.ts`, `src/features/reports/index.ts`, `src/firebase.ts`, `src/types.ts`, `src/utils/api.ts`, `src/utils/complexManager.ts`, `src/utils/phone.ts`
 - **يتأثر بتعديله (`Used By` — 1):** `src/app/views/AppViewRouter.tsx`
 - **مفاتيح `localStorage` المرتبطة:** `sms_auth_token`, `sms_communication_settings`, `sms_pairing_code_response`, `sms_pairing_method`, `sms_pairing_phone`, `sms_whatsapp_instances`
 - **مسارات `REST API` المرتبطة:** `/api/history-all`, `/api/queue/clear`, `/api/settings`, `/api/whatsapp/init`, `/api/whatsapp/instances`, `/api/whatsapp/reset`, `/api/whatsapp/reset-all`
@@ -562,7 +567,7 @@
 - **مفاتيح `localStorage` المرتبطة:** `sms_site_logo`, `sms_site_name`
 
 ### `src/components/LoginView.tsx` — `[🟢 LOW_IMPACT]`
-- **يعتمد على (`Depends On` — 5):** `src/components/BrandComponents.tsx`, `src/components/ForgotPasswordModal.tsx`, `src/components/WelcomeReturnCelebrationModal.tsx`, `src/utils/api.ts`, `src/utils/localAuth.ts`
+- **يعتمد على (`Depends On` — 6):** `src/components/BrandComponents.tsx`, `src/components/ForgotPasswordModal.tsx`, `src/components/WelcomeReturnCelebrationModal.tsx`, `src/utils/adminPermissionsGuard.ts`, `src/utils/api.ts`, `src/utils/localAuth.ts`
 - **يتأثر بتعديله (`Used By` — 1):** `src/app/layout/AppAccessGates.tsx`
 - **مفاتيح `localStorage` المرتبطة:** `sms_auth_token`, `sms_logged_in_user`, `sms_logout_save_error_reason`, `sms_site_logo`, `sms_site_name`, `sms_teachers`, `sms_user_role`
 - **أحداث `CustomEvent` المشتركة:** `sms-login-success`
@@ -616,7 +621,7 @@
 - **مفاتيح `localStorage` المرتبطة:** `sms_challenges_data`, `sms_circles_data`, `sms_custom_periods`, `sms_expenses_data`, `sms_hidden_periods`, `sms_students_data`, `sms_teachers_data`
 
 ### `src/components/PermissionsSettingsView.tsx` — `[🟢 LOW_IMPACT]`
-- **يعتمد على (`Depends On` — 6):** `src/config/navigation.tsx`, `src/firebase.ts`, `src/hooks/usePermissions.ts`, `src/hooks/useTeachers.ts`, `src/utils/api.ts`, `src/utils/complexManager.ts`
+- **يعتمد على (`Depends On` — 7):** `src/config/navigation.tsx`, `src/firebase.ts`, `src/hooks/usePermissions.ts`, `src/hooks/useTeachers.ts`, `src/utils/adminPermissionsGuard.ts`, `src/utils/api.ts`, `src/utils/complexManager.ts`
 - **يتأثر بتعديله (`Used By` — 1):** `src/features/settings/SettingsView.tsx`
 - **مفاتيح `localStorage` المرتبطة:** `sms_auth_token`
 - **مسارات `REST API` المرتبطة:** `/api/data/permissions`
@@ -671,7 +676,7 @@
 - **أحداث `CustomEvent` المشتركة:** `sms-academic-settings-updated`, `sms-penalties-settings-updated`
 
 ### `src/components/StudentDetailFullView.tsx` — `[🟢 LOW_IMPACT]`
-- **يعتمد على (`Depends On` — 14):** `src/components/AttendanceView.tsx`, `src/components/CommonUI.tsx`, `src/components/StudentSmartSetup.tsx`, `src/context/CircleSettingsContext.tsx`, `src/core/engines/calendar/index.ts`, `src/core/engines/quran/index.ts`, `src/features/mushaf/index.ts`, `src/features/reports/index.ts`, `src/features/shared/modals/index.ts`, `src/features/students/components/SiblingManagement.tsx`, `src/features/students/components/StudentEvaluationTab.tsx`, `src/features/students/components/UnconfiguredCurriculumCard.tsx`, `src/features/tracking/index.ts`, `src/types.ts`
+- **يعتمد على (`Depends On` — 15):** `src/components/AttendanceView.tsx`, `src/components/CommonUI.tsx`, `src/components/StudentSmartSetup.tsx`, `src/context/CircleSettingsContext.tsx`, `src/core/engines/calendar/index.ts`, `src/core/engines/quran/index.ts`, `src/features/mushaf/index.ts`, `src/features/reports/index.ts`, `src/features/shared/modals/index.ts`, `src/features/students/components/SiblingManagement.tsx`, `src/features/students/components/StudentEvaluationTab.tsx`, `src/features/students/components/StudentNotesTab.tsx`, `src/features/students/components/UnconfiguredCurriculumCard.tsx`, `src/features/tracking/index.ts`, `src/types.ts`
 - **يتأثر بتعديله (`Used By` — 2):** `scripts/tests/phase2-cycles-archives.test.ts`, `src/AppComponents.tsx`
 
 ### `src/components/StudentModal.tsx` — `[🟢 LOW_IMPACT]`
@@ -718,7 +723,7 @@
 
 ### `src/context/CircleSettingsContext.tsx` — `[🔴 HIGH_IMPACT]`
 - **يعتمد على (`Depends On` — 2):** `src/types.ts`, `src/utils/api.ts`
-- **يتأثر بتعديله (`Used By` — 25):** `scripts/tests/e2e-phase5-harness.tsx`, `scripts/tests/phase1-unified-tracking.test.ts`, `scripts/tests/phase2-cycles-archives.test.ts`, `scripts/tests/phase5-app-tracking.test.ts`, `scripts/tests/reports-system.test.ts`, `scripts/tests/statistics-scoring-unified.test.ts`, `scripts/tests/tahbeer-release-tour.test.ts`, `src/App.tsx`, `src/components/CircleTrackingSettingsPanel.tsx`, `src/components/CircleTracksManager.tsx`, `src/components/GraphicalCharts.tsx`, `src/components/ManualTrackingView.tsx`, `src/components/StatisticsView.tsx`, `src/components/StudentDetailFullView.tsx`, `src/components/StudentModal.tsx`, `src/components/StudentSmartSetup.tsx`, `src/components/StudentTrackingWrapper.tsx`, `src/components/TeacherRecordingStats.tsx`, `src/features/reports/digital-reports/DigitalReports.tsx`, `src/features/reports/modals/BatchPerformanceReportModal.tsx`, `src/features/reports/modals/CustomStudentsReportSection.tsx`, `src/features/reports/modals/StatisticalReportModal.tsx`, `src/features/students/components/StudentEvaluationTab.tsx`, `src/features/tracking/hooks/useSmartTrackingSession.ts`, `src/main.tsx`
+- **يتأثر بتعديله (`Used By` — 27):** `scripts/tests/e2e-phase5-harness.tsx`, `scripts/tests/phase1-unified-tracking.test.ts`, `scripts/tests/phase2-cycles-archives.test.ts`, `scripts/tests/phase5-app-tracking.test.ts`, `scripts/tests/reports-system.test.ts`, `scripts/tests/statistics-scoring-unified.test.ts`, `scripts/tests/tahbeer-release-tour.test.ts`, `src/App.tsx`, `src/components/CircleTrackingSettingsPanel.tsx`, `src/components/CircleTracksManager.tsx`, `src/components/CommunicationCenter.tsx`, `src/components/GraphicalCharts.tsx`, `src/components/ManualTrackingView.tsx`, `src/components/StatisticsView.tsx`, `src/components/StudentDetailFullView.tsx`, `src/components/StudentModal.tsx`, `src/components/StudentSmartSetup.tsx`, `src/components/StudentTrackingWrapper.tsx`, `src/components/TeacherRecordingStats.tsx`, `src/features/reports/digital-reports/DigitalReports.tsx`, `src/features/reports/modals/BatchPerformanceReportModal.tsx`, `src/features/reports/modals/CustomStudentsReportSection.tsx`, `src/features/reports/modals/StatisticalReportModal.tsx`, `src/features/students/components/StudentEvaluationTab.tsx`, `src/features/supervision/SupervisorFollowupView.tsx`, `src/features/tracking/hooks/useSmartTrackingSession.ts`, `src/main.tsx`
 - **مفاتيح `localStorage` المرتبطة:** `sms_circle_settings_`, `sms_circle_tracking_settings`, `sms_circle_tracks_`, `sms_tracking_mode`
 - **مسارات `REST API` المرتبطة:** `/api/circle-tracking-settings`
 
@@ -747,7 +752,7 @@
 
 ### `src/core/engines/calendar/index.ts` — `[🔴 HIGH_IMPACT]`
 - **يعتمد على (`Depends On` — 6):** `src/core/engines/calendar/academicCycles.ts`, `src/core/engines/calendar/cycleArchiveBuilder.ts`, `src/core/engines/calendar/cyclesEngine.ts`, `src/core/engines/calendar/hijriCalendar.ts`, `src/core/engines/calendar/legacyArchiveMigration.ts`, `src/core/engines/calendar/studentCircleHistory.ts`
-- **يتأثر بتعديله (`Used By` — 56):** `scripts/tests/engines-equivalence.test.ts`, `scripts/tests/phase2-cycles-archives.test.ts`, `src/App.tsx`, `src/app/hooks/useAppAcademicState.ts`, `src/app/hooks/useAppStudentsDirectory.ts`, `src/app/layout/AppHeader.tsx`, `src/app/modals/AppShellModals.tsx`, `src/app/services/studentStatsResolver.ts`, `src/app/views/StudentsAndTeachersDirectoryView.tsx`, `src/components/ArchivesView.tsx`, `src/components/AttendanceView.tsx`, `src/components/CircleDetailView.tsx`, `src/components/CloseMonthModal.tsx`, `src/components/CommonUI.tsx`, `src/components/CommunicationCenter.tsx`, `src/components/DataCorrectionView.tsx`, `src/components/GraphicalCharts.tsx`, `src/components/GroupChallengesView.tsx`, `src/components/ManualTrackingView.tsx`, `src/components/ProgramsView.tsx`, `src/components/StatisticsView.tsx`, `src/components/StudentDetailFullView.tsx`, `src/components/StudentSchedulesView.tsx`, `src/components/TeacherRecordingStats.tsx`, `src/components/TeachersListView.tsx`, `src/core/engines/index.ts`, `src/core/engines/scoring/cohortScoring.ts`, `src/core/engines/scoring/index.ts`, `src/core/engines/scoring/periodScoring.ts`, `src/core/engines/scoring/unifiedEvaluation.ts`, `src/features/cycles/CycleFormFields.tsx`, `src/features/cycles/CycleSetupModal.tsx`, `src/features/cycles/CyclesManagementView.tsx`, `src/features/reports/digital-reports/DigitalReports.tsx`, `src/features/reports/metrics/customStudentReportEngine.ts`, `src/features/reports/metrics/studentFollowupSheetEngine.ts`, `src/features/reports/modals/BatchPerformanceReportModal.tsx`, `src/features/reports/modals/CustomStudentsReportSection.tsx`, `src/features/reports/modals/StatisticalReportModal.tsx`, `src/features/settings/hooks/useSettingsIdentityAndAcademic.ts`, `src/features/settings/tabs/GeneralIdentityTab.tsx`, `src/features/settings/utils/backupStorageUtils.ts`, `src/features/statistics/services/statisticsAdapter.ts`, `src/features/students/components/StudentEvaluationTab.tsx`, `src/features/students/modals/DetailsModal.tsx`, `src/features/students/modals/StudentStatsModal.tsx`, `src/features/tracking/components/StudentProfileBanner.tsx`, `src/features/tracking/hooks/useSmartTrackingSession.ts`, `src/features/tracking/services/smartTrackingService.ts`, `src/hooks/useAcademicCycles.ts`, `src/hooks/useAttendance.ts`, `src/hooks/useStudents.ts`, `src/server/modules/cycles/cyclesMigrationService.ts`, `src/server/modules/cycles/cyclesService.ts`, `src/services/academicCalendarSync.ts`, `src/utils/date.ts`
+- **يتأثر بتعديله (`Used By` — 58):** `scripts/tests/engines-equivalence.test.ts`, `scripts/tests/phase2-cycles-archives.test.ts`, `src/App.tsx`, `src/app/hooks/useAppAcademicState.ts`, `src/app/hooks/useAppStudentsDirectory.ts`, `src/app/layout/AppHeader.tsx`, `src/app/modals/AppShellModals.tsx`, `src/app/services/studentStatsResolver.ts`, `src/app/views/StudentsAndTeachersDirectoryView.tsx`, `src/components/ArchivesView.tsx`, `src/components/AttendanceView.tsx`, `src/components/CircleDetailView.tsx`, `src/components/CloseMonthModal.tsx`, `src/components/CommonUI.tsx`, `src/components/CommunicationCenter.tsx`, `src/components/DataCorrectionView.tsx`, `src/components/GraphicalCharts.tsx`, `src/components/GroupChallengesView.tsx`, `src/components/ManualTrackingView.tsx`, `src/components/ProgramsView.tsx`, `src/components/StatisticsView.tsx`, `src/components/StudentDetailFullView.tsx`, `src/components/StudentSchedulesView.tsx`, `src/components/TeacherRecordingStats.tsx`, `src/components/TeachersListView.tsx`, `src/core/engines/index.ts`, `src/core/engines/scoring/cohortScoring.ts`, `src/core/engines/scoring/index.ts`, `src/core/engines/scoring/periodScoring.ts`, `src/core/engines/scoring/unifiedEvaluation.ts`, `src/features/cycles/CycleFormFields.tsx`, `src/features/cycles/CycleSetupModal.tsx`, `src/features/cycles/CyclesManagementView.tsx`, `src/features/reports/digital-reports/DigitalReports.tsx`, `src/features/reports/metrics/customStudentReportEngine.ts`, `src/features/reports/metrics/studentFollowupSheetEngine.ts`, `src/features/reports/modals/BatchPerformanceReportModal.tsx`, `src/features/reports/modals/CustomStudentsReportSection.tsx`, `src/features/reports/modals/StatisticalReportModal.tsx`, `src/features/settings/hooks/useSettingsIdentityAndAcademic.ts`, `src/features/settings/tabs/GeneralIdentityTab.tsx`, `src/features/settings/utils/backupStorageUtils.ts`, `src/features/statistics/services/statisticsAdapter.ts`, `src/features/students/components/StudentEvaluationTab.tsx`, `src/features/students/modals/DetailsModal.tsx`, `src/features/students/modals/StudentStatsModal.tsx`, `src/features/supervision/SupervisorFollowupView.tsx`, `src/features/supervision/hooks/useSupervisorFollowupData.ts`, `src/features/tracking/components/StudentProfileBanner.tsx`, `src/features/tracking/hooks/useSmartTrackingSession.ts`, `src/features/tracking/services/smartTrackingService.ts`, `src/hooks/useAcademicCycles.ts`, `src/hooks/useAttendance.ts`, `src/hooks/useStudents.ts`, `src/server/modules/cycles/cyclesMigrationService.ts`, `src/server/modules/cycles/cyclesService.ts`, `src/services/academicCalendarSync.ts`, `src/utils/date.ts`
 
 ### `src/core/engines/calendar/legacyArchiveMigration.ts` — `[🟢 LOW_IMPACT]`
 - **يعتمد على (`Depends On` — 2):** `src/core/engines/calendar/cyclesEngine.ts`, `src/types.ts`
@@ -776,7 +781,7 @@
 
 ### `src/core/engines/quran/index.ts` — `[🔴 HIGH_IMPACT]`
 - **يعتمد على (`Depends On` — 4):** `src/core/engines/quran/curriculumSegments.ts`, `src/core/engines/quran/mushafLines.ts`, `src/core/engines/quran/planProgression.ts`, `src/core/engines/quran/weeklyTargets.ts`
-- **يتأثر بتعديله (`Used By` — 29):** `scripts/tests/engines-equivalence.test.ts`, `scripts/tests/phase1-unified-tracking.test.ts`, `scripts/tests/phase2-cycles-archives.test.ts`, `scripts/tests/phase5-app-tracking.test.ts`, `scripts/tests/smart-tracking-stages.test.ts`, `src/App.tsx`, `src/app/services/studentStatsResolver.ts`, `src/app/views/StudentsAndTeachersDirectoryView.tsx`, `src/components/CircleDetailView.tsx`, `src/components/CircleTracksManager.tsx`, `src/components/ManualTrackingView.tsx`, `src/components/StudentDetailFullView.tsx`, `src/components/StudentModal.tsx`, `src/components/StudentSmartSetup.tsx`, `src/components/TeacherRecordingStats.tsx`, `src/core/engines/index.ts`, `src/core/engines/scoring/dailyScoring.ts`, `src/core/engines/scoring/periodScoring.ts`, `src/core/engines/scoring/unifiedEvaluation.ts`, `src/features/reports/metrics/studentFollowupSheetEngine.ts`, `src/features/reports/metrics/studentReportMetrics.ts`, `src/features/reports/modals/BatchPerformanceReportModal.tsx`, `src/features/students/components/CurriculumQuickSetupView.tsx`, `src/features/students/modals/DetailsModal.tsx`, `src/features/tracking/SmartTrackingSession.tsx`, `src/features/tracking/components/StudentProfileBanner.tsx`, `src/features/tracking/hooks/useSmartTrackingSession.ts`, `src/features/tracking/services/smartTrackingService.ts`, `src/utils/quranLinesEngine.ts`
+- **يتأثر بتعديله (`Used By` — 34):** `scripts/tests/engines-equivalence.test.ts`, `scripts/tests/phase1-unified-tracking.test.ts`, `scripts/tests/phase2-cycles-archives.test.ts`, `scripts/tests/phase5-app-tracking.test.ts`, `scripts/tests/smart-tracking-stages.test.ts`, `src/App.tsx`, `src/app/services/studentStatsResolver.ts`, `src/app/views/StudentsAndTeachersDirectoryView.tsx`, `src/components/CircleDetailView.tsx`, `src/components/CircleTracksManager.tsx`, `src/components/ManualTrackingView.tsx`, `src/components/StudentDetailFullView.tsx`, `src/components/StudentModal.tsx`, `src/components/StudentSmartSetup.tsx`, `src/components/TeacherRecordingStats.tsx`, `src/core/engines/index.ts`, `src/core/engines/scoring/dailyScoring.ts`, `src/core/engines/scoring/periodScoring.ts`, `src/core/engines/scoring/unifiedEvaluation.ts`, `src/features/communication/missedRecitationHelper.ts`, `src/features/reports/metrics/studentFollowupSheetEngine.ts`, `src/features/reports/metrics/studentReportMetrics.ts`, `src/features/reports/modals/BatchPerformanceReportModal.tsx`, `src/features/students/components/CurriculumQuickSetupView.tsx`, `src/features/students/modals/DetailsModal.tsx`, `src/features/supervision/components/SupervisorDetailOverlay.tsx`, `src/features/supervision/components/SupervisorProgressTab.tsx`, `src/features/supervision/components/SupervisorStrugglingTab.tsx`, `src/features/supervision/hooks/useSupervisorFollowupData.ts`, `src/features/tracking/SmartTrackingSession.tsx`, `src/features/tracking/components/StudentProfileBanner.tsx`, `src/features/tracking/hooks/useSmartTrackingSession.ts`, `src/features/tracking/services/smartTrackingService.ts`, `src/utils/quranLinesEngine.ts`
 
 ### `src/core/engines/quran/mushafLines.ts` — `[🟡 MEDIUM_IMPACT]`
 - **يعتمد على (`Depends On` — 2):** `src/data/quranLayout.ts`, `src/data/quranMetadata.ts`
@@ -801,7 +806,7 @@
 
 ### `src/core/engines/scoring/index.ts` — `[🔴 HIGH_IMPACT]`
 - **يعتمد على (`Depends On` — 6):** `src/core/engines/calendar/index.ts`, `src/core/engines/scoring/cohortScoring.ts`, `src/core/engines/scoring/dailyScoring.ts`, `src/core/engines/scoring/periodScoring.ts`, `src/core/engines/scoring/scoringConfigAndIndexes.ts`, `src/core/engines/scoring/unifiedEvaluation.ts`
-- **يتأثر بتعديله (`Used By` — 21):** `scripts/tests/engines-equivalence.test.ts`, `scripts/tests/phase2-cycles-archives.test.ts`, `scripts/tests/phase5-app-tracking.test.ts`, `scripts/tests/smart-tracking-stages.test.ts`, `src/app/hooks/useAppAcademicState.ts`, `src/app/services/studentStatsResolver.ts`, `src/components/ArchivesView.tsx`, `src/components/TeacherRecordingStats.tsx`, `src/core/engines/data/dataIndexing.ts`, `src/core/engines/index.ts`, `src/features/reports/components/BulkFollowupSheetsPdfModal.tsx`, `src/features/reports/components/StudentFollowupSheetView.tsx`, `src/features/reports/metrics/studentFollowupSheetEngine.ts`, `src/features/reports/modals/BatchPerformanceReportModal.tsx`, `src/features/reports/modals/StatisticalReportModal.tsx`, `src/features/statistics/services/statisticsAdapter.ts`, `src/features/statistics/types.ts`, `src/features/students/components/StudentEvaluationTab.tsx`, `src/features/students/modals/DetailsModal.tsx`, `src/features/students/modals/StudentStatsModal.tsx`, `src/utils/scoringEngine.ts`
+- **يتأثر بتعديله (`Used By` — 24):** `scripts/tests/engines-equivalence.test.ts`, `scripts/tests/phase2-cycles-archives.test.ts`, `scripts/tests/phase5-app-tracking.test.ts`, `scripts/tests/smart-tracking-stages.test.ts`, `src/app/hooks/useAppAcademicState.ts`, `src/app/services/studentStatsResolver.ts`, `src/components/ArchivesView.tsx`, `src/components/TeacherRecordingStats.tsx`, `src/core/engines/data/dataIndexing.ts`, `src/core/engines/index.ts`, `src/features/communication/missedRecitationHelper.ts`, `src/features/reports/components/BulkFollowupSheetsPdfModal.tsx`, `src/features/reports/components/StudentFollowupSheetView.tsx`, `src/features/reports/metrics/studentFollowupSheetEngine.ts`, `src/features/reports/modals/BatchPerformanceReportModal.tsx`, `src/features/reports/modals/StatisticalReportModal.tsx`, `src/features/statistics/services/statisticsAdapter.ts`, `src/features/statistics/types.ts`, `src/features/students/components/StudentEvaluationTab.tsx`, `src/features/students/modals/DetailsModal.tsx`, `src/features/students/modals/StudentStatsModal.tsx`, `src/features/supervision/hooks/useSupervisorFollowupData.ts`, `src/features/supervision/types.ts`, `src/utils/scoringEngine.ts`
 
 ### `src/core/engines/scoring/periodScoring.ts` — `[🟢 LOW_IMPACT]`
 - **يعتمد على (`Depends On` — 5):** `src/core/engines/calendar/index.ts`, `src/core/engines/quran/index.ts`, `src/core/engines/scoring/dailyScoring.ts`, `src/core/engines/scoring/scoringConfigAndIndexes.ts`, `src/types.ts`
@@ -829,7 +834,7 @@
 
 ### `src/data/quranBlocks.ts` — `[🔴 HIGH_IMPACT]`
 - **يعتمد على (`Depends On` — 2):** `src/data/quranMetadata.ts`, `src/types.ts`
-- **يتأثر بتعديله (`Used By` — 14):** `scripts/tests/phase1-unified-tracking.test.ts`, `scripts/tests/phase2-cycles-archives.test.ts`, `scripts/tests/smart-tracking-stages.test.ts`, `src/components/CircleTracksManager.tsx`, `src/components/StudentSmartSetup.tsx`, `src/components/TeacherRecordingStats.tsx`, `src/core/engines/quran/curriculumSegments.ts`, `src/core/engines/quran/planProgression.ts`, `src/core/engines/quran/weeklyTargets.ts`, `src/features/reports/metrics/studentFollowupSheetEngine.ts`, `src/features/reports/metrics/studentReportMetrics.ts`, `src/features/reports/modals/BatchPerformanceReportModal.tsx`, `src/features/reports/modals/StatisticalReportModal.tsx`, `src/features/tracking/hooks/useSmartTrackingSession.ts`
+- **يتأثر بتعديله (`Used By` — 15):** `scripts/tests/phase1-unified-tracking.test.ts`, `scripts/tests/phase2-cycles-archives.test.ts`, `scripts/tests/smart-tracking-stages.test.ts`, `src/components/CircleTracksManager.tsx`, `src/components/StudentSmartSetup.tsx`, `src/components/TeacherRecordingStats.tsx`, `src/core/engines/quran/curriculumSegments.ts`, `src/core/engines/quran/planProgression.ts`, `src/core/engines/quran/weeklyTargets.ts`, `src/features/communication/missedRecitationHelper.ts`, `src/features/reports/metrics/studentFollowupSheetEngine.ts`, `src/features/reports/metrics/studentReportMetrics.ts`, `src/features/reports/modals/BatchPerformanceReportModal.tsx`, `src/features/reports/modals/StatisticalReportModal.tsx`, `src/features/tracking/hooks/useSmartTrackingSession.ts`
 
 ### `src/data/quranLayout.ts` — `[🟢 LOW_IMPACT]`
 - **يعتمد على (`Depends On` — 0):** *(لا يستورد وحدات داخلية)*
@@ -837,7 +842,7 @@
 
 ### `src/data/quranMetadata.ts` — `[🔴 HIGH_IMPACT]`
 - **يعتمد على (`Depends On` — 0):** *(لا يستورد وحدات داخلية)*
-- **يتأثر بتعديله (`Used By` — 14):** `src/components/CircleTracksManager.tsx`, `src/components/StudentSmartSetup.tsx`, `src/core/engines/quran/curriculumSegments.ts`, `src/core/engines/quran/mushafLines.ts`, `src/core/engines/quran/planProgression.ts`, `src/core/engines/tracking/unifiedProgressRecord.ts`, `src/data/quranBlocks.ts`, `src/features/reports/metrics/studentFollowupSheetEngine.ts`, `src/features/reports/metrics/studentReportMetrics.ts`, `src/features/reports/modals/BatchPerformanceReportModal.tsx`, `src/features/tracking/components/CumulativeTrackCard.tsx`, `src/features/tracking/components/MemorizationTrackCard.tsx`, `src/features/tracking/hooks/useSmartTrackingSession.ts`, `src/features/tracking/services/smartTrackingService.ts`
+- **يتأثر بتعديله (`Used By` — 15):** `src/components/CircleTracksManager.tsx`, `src/components/StudentSmartSetup.tsx`, `src/core/engines/quran/curriculumSegments.ts`, `src/core/engines/quran/mushafLines.ts`, `src/core/engines/quran/planProgression.ts`, `src/core/engines/tracking/unifiedProgressRecord.ts`, `src/data/quranBlocks.ts`, `src/features/communication/missedRecitationHelper.ts`, `src/features/reports/metrics/studentFollowupSheetEngine.ts`, `src/features/reports/metrics/studentReportMetrics.ts`, `src/features/reports/modals/BatchPerformanceReportModal.tsx`, `src/features/tracking/components/CumulativeTrackCard.tsx`, `src/features/tracking/components/MemorizationTrackCard.tsx`, `src/features/tracking/hooks/useSmartTrackingSession.ts`, `src/features/tracking/services/smartTrackingService.ts`
 
 ### `src/features/attendance/modals/index.ts` — `[🟡 MEDIUM_IMPACT]`
 - **يعتمد على (`Depends On` — 2):** `src/features/attendance/modals/InternalCloseMonthModal.tsx`, `src/features/attendance/modals/ResetAttendanceModal.tsx`
@@ -863,6 +868,10 @@
 ### `src/features/circles/modals/ManageCircleModal.tsx` — `[🟢 LOW_IMPACT]`
 - **يعتمد على (`Depends On` — 1):** `src/types.ts`
 - **يتأثر بتعديله (`Used By` — 1):** `src/features/circles/modals/index.ts`
+
+### `src/features/communication/missedRecitationHelper.ts` — `[🟢 LOW_IMPACT]`
+- **يعتمد على (`Depends On` — 5):** `src/core/engines/quran/index.ts`, `src/core/engines/scoring/index.ts`, `src/data/quranBlocks.ts`, `src/data/quranMetadata.ts`, `src/types.ts`
+- **يتأثر بتعديله (`Used By` — 1):** `src/components/CommunicationCenter.tsx`
 
 ### `src/features/communication/PortableDispatchPortal.tsx` — `[🟢 LOW_IMPACT]`
 - **يعتمد على (`Depends On` — 2):** `src/features/communication/portableSender.ts`, `src/utils/api.ts`
@@ -1087,7 +1096,7 @@
 
 ### `src/features/shared/modals/index.ts` — `[🔴 HIGH_IMPACT]`
 - **يعتمد على (`Depends On` — 2):** `src/features/shared/modals/ConfirmDialog.tsx`, `src/features/shared/modals/EditCategoryModal.tsx`
-- **يتأثر بتعديله (`Used By` — 11):** `scripts/tests/e2e-harness.tsx`, `scripts/tests/phase4-modals-settings.test.ts`, `src/AppComponents.tsx`, `src/components/AppModals.tsx`, `src/components/ArchivesView.tsx`, `src/components/AttendanceView.tsx`, `src/components/CircleDetailView.tsx`, `src/components/ComplexSuspendedScreen.tsx`, `src/components/StudentDetailFullView.tsx`, `src/components/TeachersListView.tsx`, `src/features/settings/SettingsView.tsx`
+- **يتأثر بتعديله (`Used By` — 12):** `scripts/tests/e2e-harness.tsx`, `scripts/tests/phase4-modals-settings.test.ts`, `src/AppComponents.tsx`, `src/components/AppModals.tsx`, `src/components/ArchivesView.tsx`, `src/components/AttendanceView.tsx`, `src/components/CircleDetailView.tsx`, `src/components/ComplexSuspendedScreen.tsx`, `src/components/StudentDetailFullView.tsx`, `src/components/TeachersListView.tsx`, `src/features/settings/SettingsView.tsx`, `src/features/students/components/StudentNotesTab.tsx`
 
 ### `src/features/statistics/components/AcademicMonitoringChart.tsx` — `[🟢 LOW_IMPACT]`
 - **يعتمد على (`Depends On` — 2):** `packages/ui/index.ts`, `src/features/statistics/types.ts`
@@ -1139,6 +1148,10 @@
 - **يتأثر بتعديله (`Used By` — 1):** `src/components/StudentDetailFullView.tsx`
 - **مفاتيح `localStorage` المرتبطة:** `sms_academic_month_start_date`
 
+### `src/features/students/components/StudentNotesTab.tsx` — `[🟢 LOW_IMPACT]`
+- **يعتمد على (`Depends On` — 2):** `src/features/shared/modals/index.ts`, `src/types.ts`
+- **يتأثر بتعديله (`Used By` — 1):** `src/components/StudentDetailFullView.tsx`
+
 ### `src/features/students/components/UnconfiguredCurriculumCard.tsx` — `[🟡 MEDIUM_IMPACT]`
 - **يعتمد على (`Depends On` — 0):** *(لا يستورد وحدات داخلية)*
 - **يتأثر بتعديله (`Used By` — 5):** `src/components/StudentDetailFullView.tsx`, `src/components/StudentModal.tsx`, `src/features/students/components/CurriculumQuickSetupView.tsx`, `src/features/students/modals/DetailsModal.tsx`, `src/features/tracking/SmartTrackingSession.tsx`
@@ -1163,6 +1176,62 @@
 ### `src/features/students/modals/StudentStatsModal.tsx` — `[🟢 LOW_IMPACT]`
 - **يعتمد على (`Depends On` — 4):** `src/components/CommonUI.tsx`, `src/core/engines/calendar/index.ts`, `src/core/engines/scoring/index.ts`, `src/types.ts`
 - **يتأثر بتعديله (`Used By` — 1):** `src/features/students/modals/index.ts`
+
+### `src/features/supervision/components/MobileFilterSheet.tsx` — `[🟢 LOW_IMPACT]`
+- **يعتمد على (`Depends On` — 2):** `src/features/supervision/types.ts`, `src/types.ts`
+- **يتأثر بتعديله (`Used By` — 1):** `src/features/supervision/SupervisorFollowupView.tsx`
+
+### `src/features/supervision/components/StruggleCategoryFilter.tsx` — `[🟢 LOW_IMPACT]`
+- **يعتمد على (`Depends On` — 2):** `src/features/supervision/components/SupervisionCategoryFilter.tsx`, `src/features/supervision/types.ts`
+- **يتأثر بتعديله (`Used By` — 1):** `src/features/supervision/components/SupervisorStrugglingTab.tsx`
+
+### `src/features/supervision/components/SupervisionCategoryFilter.tsx` — `[🟢 LOW_IMPACT]`
+- **يعتمد على (`Depends On` — 0):** *(لا يستورد وحدات داخلية)*
+- **يتأثر بتعديله (`Used By` — 2):** `src/features/supervision/components/StruggleCategoryFilter.tsx`, `src/features/supervision/components/SupervisorProgressTab.tsx`
+
+### `src/features/supervision/components/SupervisorCirclesTab.tsx` — `[🟢 LOW_IMPACT]`
+- **يعتمد على (`Depends On` — 2):** `src/features/supervision/types.ts`, `src/types.ts`
+- **يتأثر بتعديله (`Used By` — 1):** `src/features/supervision/SupervisorFollowupView.tsx`
+
+### `src/features/supervision/components/SupervisorDetailOverlay.tsx` — `[🟢 LOW_IMPACT]`
+- **يعتمد على (`Depends On` — 3):** `src/core/engines/quran/index.ts`, `src/features/supervision/types.ts`, `src/types.ts`
+- **يتأثر بتعديله (`Used By` — 1):** `src/features/supervision/SupervisorFollowupView.tsx`
+
+### `src/features/supervision/components/SupervisorNotesTab.tsx` — `[🟢 LOW_IMPACT]`
+- **يعتمد على (`Depends On` — 3):** `src/features/supervision/components/SupervisorPaginationBar.tsx`, `src/features/supervision/types.ts`, `src/types.ts`
+- **يتأثر بتعديله (`Used By` — 1):** `src/features/supervision/SupervisorFollowupView.tsx`
+
+### `src/features/supervision/components/SupervisorPaginationBar.tsx` — `[🟡 MEDIUM_IMPACT]`
+- **يعتمد على (`Depends On` — 0):** *(لا يستورد وحدات داخلية)*
+- **يتأثر بتعديله (`Used By` — 3):** `src/features/supervision/components/SupervisorNotesTab.tsx`, `src/features/supervision/components/SupervisorProgressTab.tsx`, `src/features/supervision/components/SupervisorStrugglingTab.tsx`
+
+### `src/features/supervision/components/SupervisorProgressTab.tsx` — `[🟢 LOW_IMPACT]`
+- **يعتمد على (`Depends On` — 4):** `src/core/engines/quran/index.ts`, `src/features/supervision/components/SupervisionCategoryFilter.tsx`, `src/features/supervision/components/SupervisorPaginationBar.tsx`, `src/features/supervision/types.ts`
+- **يتأثر بتعديله (`Used By` — 1):** `src/features/supervision/SupervisorFollowupView.tsx`
+
+### `src/features/supervision/components/SupervisorStrugglingTab.tsx` — `[🟢 LOW_IMPACT]`
+- **يعتمد على (`Depends On` — 4):** `src/core/engines/quran/index.ts`, `src/features/supervision/components/StruggleCategoryFilter.tsx`, `src/features/supervision/components/SupervisorPaginationBar.tsx`, `src/features/supervision/types.ts`
+- **يتأثر بتعديله (`Used By` — 1):** `src/features/supervision/SupervisorFollowupView.tsx`
+
+### `src/features/supervision/hooks/useIsDesktopViewport.ts` — `[🟢 LOW_IMPACT]`
+- **يعتمد على (`Depends On` — 0):** *(لا يستورد وحدات داخلية)*
+- **يتأثر بتعديله (`Used By` — 1):** `src/features/supervision/SupervisorFollowupView.tsx`
+
+### `src/features/supervision/hooks/useSupervisorFollowupData.ts` — `[🟢 LOW_IMPACT]`
+- **يعتمد على (`Depends On` — 5):** `src/core/engines/calendar/index.ts`, `src/core/engines/quran/index.ts`, `src/core/engines/scoring/index.ts`, `src/features/supervision/types.ts`, `src/types.ts`
+- **يتأثر بتعديله (`Used By` — 2):** `src/features/supervision/SupervisorFollowupView.tsx`, `src/features/supervision/index.ts`
+
+### `src/features/supervision/index.ts` — `[🟢 LOW_IMPACT]`
+- **يعتمد على (`Depends On` — 3):** `src/features/supervision/SupervisorFollowupView.tsx`, `src/features/supervision/hooks/useSupervisorFollowupData.ts`, `src/features/supervision/types.ts`
+- **يتأثر بتعديله (`Used By` — 1):** `src/app/views/AppViewRouter.tsx`
+
+### `src/features/supervision/SupervisorFollowupView.tsx` — `[🟢 LOW_IMPACT]`
+- **يعتمد على (`Depends On` — 12):** `src/context/CircleSettingsContext.tsx`, `src/core/engines/calendar/index.ts`, `src/features/supervision/components/MobileFilterSheet.tsx`, `src/features/supervision/components/SupervisorCirclesTab.tsx`, `src/features/supervision/components/SupervisorDetailOverlay.tsx`, `src/features/supervision/components/SupervisorNotesTab.tsx`, `src/features/supervision/components/SupervisorProgressTab.tsx`, `src/features/supervision/components/SupervisorStrugglingTab.tsx`, `src/features/supervision/hooks/useIsDesktopViewport.ts`, `src/features/supervision/hooks/useSupervisorFollowupData.ts`, `src/features/supervision/types.ts`, `src/types.ts`
+- **يتأثر بتعديله (`Used By` — 1):** `src/features/supervision/index.ts`
+
+### `src/features/supervision/types.ts` — `[🔴 HIGH_IMPACT]`
+- **يعتمد على (`Depends On` — 2):** `src/core/engines/scoring/index.ts`, `src/types.ts`
+- **يتأثر بتعديله (`Used By` — 10):** `src/features/supervision/SupervisorFollowupView.tsx`, `src/features/supervision/components/MobileFilterSheet.tsx`, `src/features/supervision/components/StruggleCategoryFilter.tsx`, `src/features/supervision/components/SupervisorCirclesTab.tsx`, `src/features/supervision/components/SupervisorDetailOverlay.tsx`, `src/features/supervision/components/SupervisorNotesTab.tsx`, `src/features/supervision/components/SupervisorProgressTab.tsx`, `src/features/supervision/components/SupervisorStrugglingTab.tsx`, `src/features/supervision/hooks/useSupervisorFollowupData.ts`, `src/features/supervision/index.ts`
 
 ### `src/features/teachers/modals/index.ts` — `[🟡 MEDIUM_IMPACT]`
 - **يعتمد على (`Depends On` — 3):** `src/features/teachers/modals/TeacherDetailsModal.tsx`, `src/features/teachers/modals/TeacherModal.tsx`, `src/features/teachers/modals/TeacherSetupModal.tsx`
@@ -1283,7 +1352,7 @@
 
 ### `src/firebase.ts` — `[🔴 HIGH_IMPACT]`
 - **يعتمد على (`Depends On` — 1):** `src/config.ts`
-- **يتأثر بتعديله (`Used By` — 18):** `src/app/views/AppViewRouter.tsx`, `src/components/CommunicationCenter.tsx`, `src/components/ComplexSuspendedScreen.tsx`, `src/components/ConnectionManager.tsx`, `src/components/PermissionsSettingsView.tsx`, `src/components/master-portal/TahbeerMasterDashboard.tsx`, `src/components/sending-monitor/SendingMonitor.tsx`, `src/features/reports/digital-reports/DigitalReports.tsx`, `src/features/reports/modals/CsvStudentsImportModal.tsx`, `src/features/reports/parent-portal/ParentReportView.tsx`, `src/hooks/usePrivacyMode.ts`, `src/hooks/useSendingTracker.ts`, `src/services/academicCalendarSync.ts`, `src/services/accessCodesService.ts`, `src/services/cloudDirectSync.ts`, `src/services/cloudSync.ts`, `src/utils/complexManager.ts`, `src/utils/versionManager.ts`
+- **يتأثر بتعديله (`Used By` — 19):** `src/app/views/AppViewRouter.tsx`, `src/components/CommunicationCenter.tsx`, `src/components/ComplexSuspendedScreen.tsx`, `src/components/ConnectionManager.tsx`, `src/components/PermissionsSettingsView.tsx`, `src/components/master-portal/TahbeerMasterDashboard.tsx`, `src/components/sending-monitor/SendingMonitor.tsx`, `src/features/reports/digital-reports/DigitalReports.tsx`, `src/features/reports/modals/CsvStudentsImportModal.tsx`, `src/features/reports/parent-portal/ParentReportView.tsx`, `src/hooks/usePermissions.ts`, `src/hooks/usePrivacyMode.ts`, `src/hooks/useSendingTracker.ts`, `src/services/academicCalendarSync.ts`, `src/services/accessCodesService.ts`, `src/services/cloudDirectSync.ts`, `src/services/cloudSync.ts`, `src/utils/complexManager.ts`, `src/utils/versionManager.ts`
 - **مفاتيح `localStorage` المرتبطة:** `sms_complex_id`
 
 ### `src/hooks/useAcademicCycles.ts` — `[🟢 LOW_IMPACT]`
@@ -1298,9 +1367,9 @@
 - **يتأثر بتعديله (`Used By` — 2):** `src/App.tsx`, `src/components/ExpensesView.tsx`
 
 ### `src/hooks/useAttendance.ts` — `[🟢 LOW_IMPACT]`
-- **يعتمد على (`Depends On` — 3):** `src/core/engines/calendar/index.ts`, `src/hooks/useSharedDB.ts`, `src/types.ts`
+- **يعتمد على (`Depends On` — 4):** `src/core/engines/calendar/index.ts`, `src/hooks/useSharedDB.ts`, `src/types.ts`, `src/utils/adminPermissionsGuard.ts`
 - **يتأثر بتعديله (`Used By` — 2):** `src/App.tsx`, `src/features/tracking/hooks/useSmartTrackingSession.ts`
-- **مفاتيح `localStorage` المرتبطة:** `sms_active_tracking_month`, `sms_active_tracking_year`, `sms_permissions`
+- **مفاتيح `localStorage` المرتبطة:** `sms_active_tracking_month`, `sms_active_tracking_year`, `sms_logged_in_user`, `sms_permissions`
 
 ### `src/hooks/useChallenges.ts` — `[🟢 LOW_IMPACT]`
 - **يعتمد على (`Depends On` — 2):** `src/hooks/useSharedDB.ts`, `src/types.ts`
@@ -1325,7 +1394,7 @@
 - **مسارات `REST API` المرتبطة:** `/api/admin/landing-settings`, `/api/public/landing-settings`
 
 ### `src/hooks/usePermissions.ts` — `[🟢 LOW_IMPACT]`
-- **يعتمد على (`Depends On` — 1):** `src/hooks/useSharedDB.ts`
+- **يعتمد على (`Depends On` — 4):** `src/firebase.ts`, `src/hooks/useSharedDB.ts`, `src/utils/adminPermissionsGuard.ts`, `src/utils/complexManager.ts`
 - **يتأثر بتعديله (`Used By` — 2):** `src/App.tsx`, `src/components/PermissionsSettingsView.tsx`
 - **مفاتيح `localStorage` المرتبطة:** `sms_permissions_circletracks_migrated_v1`
 
@@ -1458,7 +1527,7 @@
 - **مسارات `REST API` المرتبطة:** `/api/data/:collection`, `/api/data/:collection/mark-synced`
 
 ### `src/server/modules/data/collectionsService.ts` — `[🟢 LOW_IMPACT]`
-- **يعتمد على (`Depends On` — 3):** `src/server/modules/archives/archivesService.ts`, `src/server/modules/permissions/permissionsService.ts`, `src/server/storage/fileStore.ts`
+- **يعتمد على (`Depends On` — 4):** `src/server/modules/archives/archivesService.ts`, `src/server/modules/permissions/permissionsService.ts`, `src/server/storage/fileStore.ts`, `src/utils/adminPermissionsGuard.ts`
 - **يتأثر بتعديله (`Used By` — 1):** `src/server/modules/data/collectionsRoutes.ts`
 
 ### `src/server/modules/notifications/notificationsRoutes.ts` — `[🟢 LOW_IMPACT]`
@@ -1476,7 +1545,7 @@
 - **مسارات `REST API` المرتبطة:** `/api/admin/parent-reports/all`, `/api/admin/parent-reports/create`, `/api/admin/parent-reports/delete`, `/api/admin/parent-reports/sync`, `/api/admin/parent-reports/update`, `/api/public/parent-report`, `/api/public/parent-report/track-open`
 
 ### `src/server/modules/permissions/permissionsService.ts` — `[🟢 LOW_IMPACT]`
-- **يعتمد على (`Depends On` — 1):** `src/server/storage/fileStore.ts`
+- **يعتمد على (`Depends On` — 2):** `src/server/storage/fileStore.ts`, `src/utils/adminPermissionsGuard.ts`
 - **يتأثر بتعديله (`Used By` — 1):** `src/server/modules/data/collectionsService.ts`
 
 ### `src/server/modules/tracking/trackingSettingsRoutes.ts` — `[🟢 LOW_IMPACT]`
@@ -1552,7 +1621,11 @@
 
 ### `src/types.ts` — `[🔴 HIGH_IMPACT]`
 - **يعتمد على (`Depends On` — 0):** *(لا يستورد وحدات داخلية)*
-- **يتأثر بتعديله (`Used By` — 137):** `scripts/tests/e2e-harness.tsx`, `scripts/tests/e2e-phase5-harness.tsx`, `scripts/tests/engines-equivalence.test.ts`, `scripts/tests/phase1-unified-tracking.test.ts`, `scripts/tests/phase2-cycles-archives.test.ts`, `scripts/tests/phase4-modals-settings.test.ts`, `scripts/tests/phase5-app-tracking.test.ts`, `scripts/tests/reports-system.test.ts`, `scripts/tests/scoring-baseline.test.ts`, `scripts/tests/smart-tracking-stages.test.ts`, `scripts/tests/statistics-scoring-unified.test.ts`, `scripts/tests/tahbeer-release-tour.test.ts`, `src/App.tsx`, `src/app/components/ArchiveModeBanner.tsx`, `src/app/hooks/useAppAcademicState.ts`, `src/app/hooks/useAppNavigation.ts`, `src/app/hooks/useAppStudentsDirectory.ts`, `src/app/layout/AppHeader.tsx`, `src/app/layout/AppMobileNav.tsx`, `src/app/layout/AppSidebar.tsx`, `src/app/modals/AppShellModals.tsx`, `src/app/services/studentStatsResolver.ts`, `src/app/views/AppViewRouter.tsx`, `src/app/views/DashboardCirclesView.tsx`, `src/app/views/StudentsAndTeachersDirectoryView.tsx`, `src/components/AbsencesView.tsx`, `src/components/ArchivesView.tsx`, `src/components/AttendanceView.tsx`, `src/components/BellNotificationsSystem.tsx`, `src/components/CircleDetailView.tsx`, `src/components/CircleTrackingSettingsPanel.tsx`, `src/components/CircleTracksManager.tsx`, `src/components/CloseMonthModal.tsx`, `src/components/CommonUI.tsx`, `src/components/CommunicationCenter.tsx`, `src/components/ComplexActivationModal.tsx`, `src/components/DataCorrectionView.tsx`, `src/components/ExpensesView.tsx`, `src/components/FeesView.tsx`, `src/components/GraphicalCharts.tsx`, `src/components/GroupChallengesView.tsx`, `src/components/ManualTrackingView.tsx`, `src/components/MoveStudentsModal.tsx`, `src/components/ProgramsView.tsx`, `src/components/RecycleBinView.tsx`, `src/components/StatisticsView.tsx`, `src/components/StudentDetailFullView.tsx`, `src/components/StudentModal.tsx`, `src/components/StudentSchedulesView.tsx`, `src/components/StudentSmartSetup.tsx`, `src/components/StudentTrackingWrapper.tsx`, `src/components/TeacherRecordingStats.tsx`, `src/components/TeachersListView.tsx`, `src/components/master-portal/TahbeerMasterDashboard.tsx`, `src/config/navigation.tsx`, `src/context/CircleSettingsContext.tsx`, `src/context/FeatureFlagsContext.tsx`, `src/core/engines/calendar/cycleArchiveBuilder.ts`, `src/core/engines/calendar/cyclesEngine.ts`, `src/core/engines/calendar/legacyArchiveMigration.ts`, `src/core/engines/calendar/studentCircleHistory.ts`, `src/core/engines/data/dataIndexing.ts`, `src/core/engines/quran/curriculumSegments.ts`, `src/core/engines/quran/planProgression.ts`, `src/core/engines/quran/weeklyTargets.ts`, `src/core/engines/scoring/cohortScoring.ts`, `src/core/engines/scoring/dailyScoring.ts`, `src/core/engines/scoring/periodScoring.ts`, `src/core/engines/scoring/scoringConfigAndIndexes.ts`, `src/core/engines/scoring/unifiedEvaluation.ts`, `src/core/engines/tracking/unifiedProgressRecord.ts`, `src/data/quranBlocks.ts`, `src/features/circles/modals/CircleModal.tsx`, `src/features/circles/modals/ManageCircleModal.tsx`, `src/features/cycles/CycleFormFields.tsx`, `src/features/cycles/CycleSetupModal.tsx`, `src/features/cycles/CyclesManagementView.tsx`, `src/features/mushaf/components/StudentMushafDirectoryView.tsx`, `src/features/mushaf/components/StudentMushafReview.tsx`, `src/features/mushaf/engine/mushafEngine.ts`, `src/features/mushaf/types.ts`, `src/features/reports/components/BulkFollowupSheetsPdfModal.tsx`, `src/features/reports/components/StudentFollowupSheetView.tsx`, `src/features/reports/digital-reports/DigitalReports.tsx`, `src/features/reports/exporters/csvExporter.ts`, `src/features/reports/metrics/customStudentReportEngine.ts`, `src/features/reports/metrics/studentFollowupSheetEngine.ts`, `src/features/reports/metrics/studentReportMetrics.ts`, `src/features/reports/modals/BatchPerformanceReportModal.tsx`, `src/features/reports/modals/CsvStudentsImportModal.tsx`, `src/features/reports/modals/CustomStudentsReportSection.tsx`, `src/features/reports/modals/ReportCircleModal.tsx`, `src/features/reports/modals/StatisticalReportModal.tsx`, `src/features/reports/parent-portal/ParentReportView.tsx`, `src/features/settings/hooks/useSettingsBackupAndMaintenance.ts`, `src/features/settings/tabs/GeneralIdentityTab.tsx`, `src/features/settings/types.ts`, `src/features/shared/modals/EditCategoryModal.tsx`, `src/features/statistics/components/MonitoringSection.tsx`, `src/features/statistics/components/RankingsSection.tsx`, `src/features/statistics/services/statisticsAdapter.ts`, `src/features/statistics/types.ts`, `src/features/students/components/CurriculumQuickSetupView.tsx`, `src/features/students/components/SiblingManagement.tsx`, `src/features/students/components/StudentEvaluationTab.tsx`, `src/features/students/modals/ChangeStudentStatusModal.tsx`, `src/features/students/modals/DetailsModal.tsx`, `src/features/students/modals/StudentModalDeprecated.tsx`, `src/features/students/modals/StudentStatsModal.tsx`, `src/features/teachers/modals/TeacherDetailsModal.tsx`, `src/features/teachers/modals/TeacherModal.tsx`, `src/features/teachers/modals/TeacherSetupModal.tsx`, `src/features/tracking/components/CumulativeTrackCard.tsx`, `src/features/tracking/components/MemorizationTrackCard.tsx`, `src/features/tracking/components/RecordedSessionView.tsx`, `src/features/tracking/components/ReviewTrackCard.tsx`, `src/features/tracking/components/SessionOverlays.tsx`, `src/features/tracking/components/SmartTrackingFooter.tsx`, `src/features/tracking/components/StudentProfileBanner.tsx`, `src/features/tracking/hooks/useSmartTrackingSession.ts`, `src/features/tracking/services/smartTrackingService.ts`, `src/features/tracking/types.ts`, `src/hooks/useAcademicCycles.ts`, `src/hooks/useArchives.ts`, `src/hooks/useAttendance.ts`, `src/hooks/useChallenges.ts`, `src/hooks/useCircles.ts`, `src/hooks/useComputedData.ts`, `src/hooks/useExpenses.ts`, `src/hooks/usePrograms.ts`, `src/hooks/useStudents.ts`, `src/hooks/useTeacherAttendance.ts`, `src/hooks/useTeachers.ts`, `src/server/modules/cycles/cyclesMigrationService.ts`, `src/server/modules/cycles/cyclesService.ts`, `src/utils/complexManager.ts`, `src/utils/seed100.ts`
+- **يتأثر بتعديله (`Used By` — 146):** `scripts/tests/e2e-harness.tsx`, `scripts/tests/e2e-phase5-harness.tsx`, `scripts/tests/engines-equivalence.test.ts`, `scripts/tests/phase1-unified-tracking.test.ts`, `scripts/tests/phase2-cycles-archives.test.ts`, `scripts/tests/phase4-modals-settings.test.ts`, `scripts/tests/phase5-app-tracking.test.ts`, `scripts/tests/reports-system.test.ts`, `scripts/tests/scoring-baseline.test.ts`, `scripts/tests/smart-tracking-stages.test.ts`, `scripts/tests/statistics-scoring-unified.test.ts`, `scripts/tests/tahbeer-release-tour.test.ts`, `src/App.tsx`, `src/app/components/ArchiveModeBanner.tsx`, `src/app/hooks/useAppAcademicState.ts`, `src/app/hooks/useAppNavigation.ts`, `src/app/hooks/useAppStudentsDirectory.ts`, `src/app/layout/AppHeader.tsx`, `src/app/layout/AppMobileNav.tsx`, `src/app/layout/AppSidebar.tsx`, `src/app/modals/AppShellModals.tsx`, `src/app/services/studentStatsResolver.ts`, `src/app/views/AppViewRouter.tsx`, `src/app/views/DashboardCirclesView.tsx`, `src/app/views/StudentsAndTeachersDirectoryView.tsx`, `src/components/AbsencesView.tsx`, `src/components/ArchivesView.tsx`, `src/components/AttendanceView.tsx`, `src/components/BellNotificationsSystem.tsx`, `src/components/CircleDetailView.tsx`, `src/components/CircleTrackingSettingsPanel.tsx`, `src/components/CircleTracksManager.tsx`, `src/components/CloseMonthModal.tsx`, `src/components/CommonUI.tsx`, `src/components/CommunicationCenter.tsx`, `src/components/ComplexActivationModal.tsx`, `src/components/DataCorrectionView.tsx`, `src/components/ExpensesView.tsx`, `src/components/FeesView.tsx`, `src/components/GraphicalCharts.tsx`, `src/components/GroupChallengesView.tsx`, `src/components/ManualTrackingView.tsx`, `src/components/MoveStudentsModal.tsx`, `src/components/ProgramsView.tsx`, `src/components/RecycleBinView.tsx`, `src/components/StatisticsView.tsx`, `src/components/StudentDetailFullView.tsx`, `src/components/StudentModal.tsx`, `src/components/StudentSchedulesView.tsx`, `src/components/StudentSmartSetup.tsx`, `src/components/StudentTrackingWrapper.tsx`, `src/components/TeacherRecordingStats.tsx`, `src/components/TeachersListView.tsx`, `src/components/master-portal/TahbeerMasterDashboard.tsx`, `src/config/navigation.tsx`, `src/context/CircleSettingsContext.tsx`, `src/context/FeatureFlagsContext.tsx`, `src/core/engines/calendar/cycleArchiveBuilder.ts`, `src/core/engines/calendar/cyclesEngine.ts`, `src/core/engines/calendar/legacyArchiveMigration.ts`, `src/core/engines/calendar/studentCircleHistory.ts`, `src/core/engines/data/dataIndexing.ts`, `src/core/engines/quran/curriculumSegments.ts`, `src/core/engines/quran/planProgression.ts`, `src/core/engines/quran/weeklyTargets.ts`, `src/core/engines/scoring/cohortScoring.ts`, `src/core/engines/scoring/dailyScoring.ts`, `src/core/engines/scoring/periodScoring.ts`, `src/core/engines/scoring/scoringConfigAndIndexes.ts`, `src/core/engines/scoring/unifiedEvaluation.ts`, `src/core/engines/tracking/unifiedProgressRecord.ts`, `src/data/quranBlocks.ts`, `src/features/circles/modals/CircleModal.tsx`, `src/features/circles/modals/ManageCircleModal.tsx`, `src/features/communication/missedRecitationHelper.ts`, `src/features/cycles/CycleFormFields.tsx`, `src/features/cycles/CycleSetupModal.tsx`, `src/features/cycles/CyclesManagementView.tsx`, `src/features/mushaf/components/StudentMushafDirectoryView.tsx`, `src/features/mushaf/components/StudentMushafReview.tsx`, `src/features/mushaf/engine/mushafEngine.ts`, `src/features/mushaf/types.ts`, `src/features/reports/components/BulkFollowupSheetsPdfModal.tsx`, `src/features/reports/components/StudentFollowupSheetView.tsx`, `src/features/reports/digital-reports/DigitalReports.tsx`, `src/features/reports/exporters/csvExporter.ts`, `src/features/reports/metrics/customStudentReportEngine.ts`, `src/features/reports/metrics/studentFollowupSheetEngine.ts`, `src/features/reports/metrics/studentReportMetrics.ts`, `src/features/reports/modals/BatchPerformanceReportModal.tsx`, `src/features/reports/modals/CsvStudentsImportModal.tsx`, `src/features/reports/modals/CustomStudentsReportSection.tsx`, `src/features/reports/modals/ReportCircleModal.tsx`, `src/features/reports/modals/StatisticalReportModal.tsx`, `src/features/reports/parent-portal/ParentReportView.tsx`, `src/features/settings/hooks/useSettingsBackupAndMaintenance.ts`, `src/features/settings/tabs/GeneralIdentityTab.tsx`, `src/features/settings/types.ts`, `src/features/shared/modals/EditCategoryModal.tsx`, `src/features/statistics/components/MonitoringSection.tsx`, `src/features/statistics/components/RankingsSection.tsx`, `src/features/statistics/services/statisticsAdapter.ts`, `src/features/statistics/types.ts`, `src/features/students/components/CurriculumQuickSetupView.tsx`, `src/features/students/components/SiblingManagement.tsx`, `src/features/students/components/StudentEvaluationTab.tsx`, `src/features/students/components/StudentNotesTab.tsx`, `src/features/students/modals/ChangeStudentStatusModal.tsx`, `src/features/students/modals/DetailsModal.tsx`, `src/features/students/modals/StudentModalDeprecated.tsx`, `src/features/students/modals/StudentStatsModal.tsx`, `src/features/supervision/SupervisorFollowupView.tsx`, `src/features/supervision/components/MobileFilterSheet.tsx`, `src/features/supervision/components/SupervisorCirclesTab.tsx`, `src/features/supervision/components/SupervisorDetailOverlay.tsx`, `src/features/supervision/components/SupervisorNotesTab.tsx`, `src/features/supervision/hooks/useSupervisorFollowupData.ts`, `src/features/supervision/types.ts`, `src/features/teachers/modals/TeacherDetailsModal.tsx`, `src/features/teachers/modals/TeacherModal.tsx`, `src/features/teachers/modals/TeacherSetupModal.tsx`, `src/features/tracking/components/CumulativeTrackCard.tsx`, `src/features/tracking/components/MemorizationTrackCard.tsx`, `src/features/tracking/components/RecordedSessionView.tsx`, `src/features/tracking/components/ReviewTrackCard.tsx`, `src/features/tracking/components/SessionOverlays.tsx`, `src/features/tracking/components/SmartTrackingFooter.tsx`, `src/features/tracking/components/StudentProfileBanner.tsx`, `src/features/tracking/hooks/useSmartTrackingSession.ts`, `src/features/tracking/services/smartTrackingService.ts`, `src/features/tracking/types.ts`, `src/hooks/useAcademicCycles.ts`, `src/hooks/useArchives.ts`, `src/hooks/useAttendance.ts`, `src/hooks/useChallenges.ts`, `src/hooks/useCircles.ts`, `src/hooks/useComputedData.ts`, `src/hooks/useExpenses.ts`, `src/hooks/usePrograms.ts`, `src/hooks/useStudents.ts`, `src/hooks/useTeacherAttendance.ts`, `src/hooks/useTeachers.ts`, `src/server/modules/cycles/cyclesMigrationService.ts`, `src/server/modules/cycles/cyclesService.ts`, `src/utils/complexManager.ts`, `src/utils/seed100.ts`
+
+### `src/utils/adminPermissionsGuard.ts` — `[🔴 HIGH_IMPACT]`
+- **يعتمد على (`Depends On` — 0):** *(لا يستورد وحدات داخلية)*
+- **يتأثر بتعديله (`Used By` — 8):** `src/app/hooks/useAppAuthAndGates.ts`, `src/app/hooks/useAppNavigation.ts`, `src/components/LoginView.tsx`, `src/components/PermissionsSettingsView.tsx`, `src/hooks/useAttendance.ts`, `src/hooks/usePermissions.ts`, `src/server/modules/data/collectionsService.ts`, `src/server/modules/permissions/permissionsService.ts`
 
 ### `src/utils/api.ts` — `[🔴 HIGH_IMPACT]`
 - **يعتمد على (`Depends On` — 1):** `src/utils/localAuth.ts`
@@ -1562,7 +1635,7 @@
 
 ### `src/utils/complexManager.ts` — `[🔴 HIGH_IMPACT]`
 - **يعتمد على (`Depends On` — 4):** `src/config.ts`, `src/firebase.ts`, `src/types.ts`, `src/utils/api.ts`
-- **يتأثر بتعديله (`Used By` — 25):** `src/app/hooks/useAppAcademicState.ts`, `src/app/hooks/useAppAuthAndGates.ts`, `src/app/layout/AppAccessGates.tsx`, `src/app/views/AppViewRouter.tsx`, `src/components/AccessCodesModal.tsx`, `src/components/CommunicationCenter.tsx`, `src/components/ComplexActivationModal.tsx`, `src/components/ComplexSuspendedScreen.tsx`, `src/components/ConnectionManager.tsx`, `src/components/PenaltiesSettingsView.tsx`, `src/components/PermissionsSettingsView.tsx`, `src/components/master-portal/TahbeerMasterDashboard.tsx`, `src/context/FeatureFlagsContext.tsx`, `src/features/reports/modals/CsvStudentsImportModal.tsx`, `src/features/settings/SettingsView.tsx`, `src/features/settings/hooks/useSettingsIdentityAndAcademic.ts`, `src/features/settings/tabs/ComplexSecurityTab.tsx`, `src/hooks/useCircles.ts`, `src/hooks/usePrivacyMode.ts`, `src/hooks/useSendingTracker.ts`, `src/hooks/useSharedDB.ts`, `src/hooks/useStudents.ts`, `src/hooks/useTeachers.ts`, `src/services/academicCalendarSync.ts`, `src/services/cloudSync.ts`
+- **يتأثر بتعديله (`Used By` — 26):** `src/app/hooks/useAppAcademicState.ts`, `src/app/hooks/useAppAuthAndGates.ts`, `src/app/layout/AppAccessGates.tsx`, `src/app/views/AppViewRouter.tsx`, `src/components/AccessCodesModal.tsx`, `src/components/CommunicationCenter.tsx`, `src/components/ComplexActivationModal.tsx`, `src/components/ComplexSuspendedScreen.tsx`, `src/components/ConnectionManager.tsx`, `src/components/PenaltiesSettingsView.tsx`, `src/components/PermissionsSettingsView.tsx`, `src/components/master-portal/TahbeerMasterDashboard.tsx`, `src/context/FeatureFlagsContext.tsx`, `src/features/reports/modals/CsvStudentsImportModal.tsx`, `src/features/settings/SettingsView.tsx`, `src/features/settings/hooks/useSettingsIdentityAndAcademic.ts`, `src/features/settings/tabs/ComplexSecurityTab.tsx`, `src/hooks/useCircles.ts`, `src/hooks/usePermissions.ts`, `src/hooks/usePrivacyMode.ts`, `src/hooks/useSendingTracker.ts`, `src/hooks/useSharedDB.ts`, `src/hooks/useStudents.ts`, `src/hooks/useTeachers.ts`, `src/services/academicCalendarSync.ts`, `src/services/cloudSync.ts`
 - **مفاتيح `localStorage` المرتبطة:** `sms_academic_calendar`, `sms_academic_month_start_date`, `sms_academic_settings`, `sms_active_tracking_month`, `sms_active_tracking_year`, `sms_active_user`, `sms_auth_token`, `sms_cache_col_`, `sms_complex_activated_at`, `sms_complex_features`, `sms_complex_id`, `sms_complex_plan`, `sms_complex_status`, `sms_complex_suspension_reason`, `sms_cycles_cache`, `sms_daily_logs`, `sms_device_fingerprint`, `sms_dirty_queue`, `sms_explicitly_unlinked`, `sms_holidays_cache`, `sms_is_trial`, `sms_last_sync_time`, `sms_last_verified_system_time`, `sms_logged_in_user`, `sms_parent_reports`, `sms_site_logo`, `sms_site_name`, `sms_subscription_expires_at`, `sms_supervisor_name`, `sms_supervisor_phone`
 - **أحداث `CustomEvent` المشتركة:** `sms-complex-activated`, `sms-complex-status-changed`, `sms-complex-unlinked`
 - **مسارات `REST API` المرتبطة:** `/api/complex-info`, `/api/complex/reset-local-data`, `/api/complex/unlink`

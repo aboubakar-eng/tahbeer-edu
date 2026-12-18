@@ -2,6 +2,7 @@ import React from 'react';
 
 export type AppViewId =
   | 'dashboard'
+  | 'supervisorFollowup'
   | 'students'
   | 'studentTracking'
   | 'studentMushaf'
@@ -40,7 +41,7 @@ export type CommCenterTab =
   | 'settings'
   | 'logs';
 
-export type StudentDetailsTab = 'info' | 'curriculum' | 'attendance' | 'tracking' | 'mushaf' | 'notes' | 'evaluation';
+export type StudentDetailsTab = 'info' | 'curriculum' | 'attendance' | 'tracking' | 'mushaf' | 'notes' | 'evaluation' | 'followupSheet';
 
 export interface ActiveUser {
   id: string;

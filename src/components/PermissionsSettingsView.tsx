@@ -1,10 +1,15 @@
 import React, { useState } from 'react';
-import { ArrowRight, Shield, ShieldCheck, UserCheck, ShieldAlert, Check, X, Search, Info, Save, Loader2, Sparkles, CheckCircle2 } from 'lucide-react';
+import { ArrowRight, Shield, ShieldCheck, UserCheck, ShieldAlert, Check, X, Search, Info, Save, Loader2, CheckCircle2, Lock } from 'lucide-react';
 import { VIEWS_INFO } from '../config/navigation';
 import { usePermissions, PermissionsConfig } from '../hooks/usePermissions';
 import { useTeachers } from '../hooks/useTeachers';
 import { apiFetch } from '../utils/api';
 import { getComplexId, isComplexActive } from '../utils/complexManager';
+import {
+  isProtectedGeneralSupervisor,
+  isProtectedGeneralSupervisorId,
+  sanitizePermissionsForGeneralSupervisor,
+} from '../utils/adminPermissionsGuard';
 import { db } from '../firebase';
 import { doc, writeBatch, serverTimestamp } from 'firebase/firestore';
 
@@ -28,6 +33,10 @@ export const PermissionsSettingsView: React.FC<PermissionsSettingsViewProps> = (
   const allViews = Object.keys(VIEWS_INFO);
 
   const handleToggleView = (configId: string, viewId: string) => {
+    if (isProtectedGeneralSupervisorId(configId)) return;
+    const targetTeacher = teachers.find((t) => t.id === configId);
+    if (targetTeacher && isProtectedGeneralSupervisor(targetTeacher)) return;
+
     const prev = permissions || [];
     const configIndex = prev.findIndex(p => p.id === configId);
     const newConfig = [...prev];
@@ -77,15 +86,20 @@ export const PermissionsSettingsView: React.FC<PermissionsSettingsViewProps> = (
         ...(complexId ? { 'x-complex-id': complexId } : {})
       };
 
+      const { sanitized: safePermissions, removedIds } = sanitizePermissionsForGeneralSupervisor(
+        permissions || [],
+        teachers,
+      );
+
       // 1. Save to local state / useSharedDB
-      await setPermissions([...permissions]);
+      await setPermissions([...safePermissions]);
 
       // 2. Direct POST to Backend Server to guarantee file & memory persistence
       try {
         await apiFetch('/api/data/permissions', {
           method: 'POST',
           headers: authHeaders,
-          body: JSON.stringify(permissions)
+          body: JSON.stringify(safePermissions)
         });
       } catch (serverErr) {
         console.warn('Backend server save response:', serverErr);
@@ -95,7 +109,7 @@ export const PermissionsSettingsView: React.FC<PermissionsSettingsViewProps> = (
       if (complexId && isComplexActive() && typeof navigator !== 'undefined' && navigator.onLine) {
         try {
           const batch = writeBatch(db);
-          for (const perm of permissions) {
+          for (const perm of safePermissions) {
             const permDocRef = doc(db, `complexes/${complexId}/permissions`, perm.id);
             batch.set(permDocRef, {
               ...perm,
@@ -103,6 +117,9 @@ export const PermissionsSettingsView: React.FC<PermissionsSettingsViewProps> = (
               updatedAt: serverTimestamp(),
               syncedAt: serverTimestamp()
             }, { merge: true });
+          }
+          for (const removedId of removedIds) {
+            batch.delete(doc(db, `complexes/${complexId}/permissions`, removedId));
           }
           await batch.commit();
         } catch (firestoreErr) {
@@ -198,7 +215,7 @@ export const PermissionsSettingsView: React.FC<PermissionsSettingsViewProps> = (
   };
 
   const filteredUsers = teachers.filter(t => 
-    t.role !== 'admin' && !t.isSuperAdmin && // Don't show admin since admin has everything
+    !isProtectedGeneralSupervisor(t) &&
     (t.fullName.includes(searchQuery) || t.username?.includes(searchQuery))
   );
 
@@ -261,9 +278,9 @@ export const PermissionsSettingsView: React.FC<PermissionsSettingsViewProps> = (
         )}
 
         <div className="bg-indigo-50/80 border border-indigo-100 text-indigo-900 px-4 py-3 rounded-xl flex items-center gap-2.5">
-          <Info size={18} className="text-indigo-600 shrink-0" />
+          <Lock size={18} className="text-indigo-600 shrink-0" />
           <p className="text-xs font-bold leading-relaxed">
-            الصلاحيات تُحفظ مباشرة في السيرفر المحلي وتُرفع للسحابة مع بيانات المجمع، لتبقى سارية وثابتة عبر جميع الأجهزة والمتصفحات. حساب الأدمن (admin) يتمتع بالوصول الشامل دائماً.
+            حساب المشرف العام الرئيسي (<span dir="ltr">admin</span>) محمي بالكامل بصلاحيات مطلقة لرؤية كافة أجزاء النظام، ولا يتأثر بتعديلات «صلاحيات المشرفين» أو «التخصيص الفردي»، ويستعيد صلاحياته الكاملة تلقائياً عند أي تعديل سابق.
           </p>
         </div>
 
@@ -306,7 +323,7 @@ export const PermissionsSettingsView: React.FC<PermissionsSettingsViewProps> = (
                     <ShieldAlert size={18} className={activeTab === 'global_supervisor' ? 'text-amber-100' : 'text-slate-400'} />
                     المشرفين (الافتراضي)
                   </div>
-                  <span className="text-[10px] bg-black/10 px-2 py-0.5 rounded-lg">{teachers.filter(t => t.role === 'supervisor').length} مستخدم</span>
+                  <span className="text-[10px] bg-black/10 px-2 py-0.5 rounded-lg">{teachers.filter(t => t.role === 'supervisor' && !isProtectedGeneralSupervisor(t)).length} مستخدم</span>
                 </button>
 
                 <h3 className="text-xs font-black text-slate-400 uppercase tracking-widest px-2 mb-2 mt-6">تخصيص لمستخدم معين</h3>
@@ -340,6 +357,24 @@ export const PermissionsSettingsView: React.FC<PermissionsSettingsViewProps> = (
                     </div>
                   </div>
                   <div className="flex-1 overflow-y-auto p-3 space-y-1.5 custom-scrollbar">
+                    {/* Protected General Supervisor notice card (locked, non-editable) */}
+                    <div
+                      className="w-full flex items-center justify-between p-3 rounded-xl bg-emerald-50/70 border border-emerald-200/80 text-emerald-950 select-none"
+                      title="حساب المشرف العام الرئيسي محمي بصلاحيات مطلقة ولا يمكن تعديله"
+                    >
+                      <div>
+                        <p className="text-xs font-black flex items-center gap-1.5">
+                          <Lock size={12} className="text-emerald-700 shrink-0" />
+                          <span>المشرف العام الرئيسي</span>
+                        </p>
+                        <p className="text-[10px] text-emerald-700 font-bold mt-0.5">
+                          صلاحيات مطلقة · محمي ضد التعديل
+                        </p>
+                      </div>
+                      <span className="text-[10px] px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-bold" dir="ltr">
+                        admin
+                      </span>
+                    </div>
                     {filteredUsers.map(user => {
                       const hasCustom = permissions.some(p => p.id === user.id);
                       return (
@@ -391,9 +426,11 @@ export const PermissionsSettingsView: React.FC<PermissionsSettingsViewProps> = (
                       {activeTab === 'specific' && <><UserCheck className="text-emerald-500" /> تخصيص صلاحيات المستخدم المحددة</>}
                     </h2>
                     <p className="text-sm font-bold text-slate-500 mt-2 leading-relaxed max-w-3xl">
-                      {activeTab === 'specific' 
-                        ? 'هنا يمكنك إعطاء هذا المستخدم صلاحيات وصول خاصة تتجاوز الصلاحيات الافتراضية المحددة لدوره. انقر على أي قائمة لتفعيلها أو تعطيلها، ثم اضغط حفظ.' 
-                        : 'هذه هي الصلاحيات التي سيحصل عليها جميع المستخدمين الذين يملكون هذا الدور فور تسجيل دخولهم. انقر على المربعات للتفعيل أو التعطيل، ثم اضغط حفظ.'}
+                      {activeTab === 'specific'
+                        ? 'هنا يمكنك إعطاء هذا المستخدم صلاحيات وصول خاصة تتجاوز الصلاحيات الافتراضية المحددة لدوره. حساب المشرف العام الرئيسي محمي ولا يظهر للتعديل.'
+                        : activeTab === 'global_supervisor'
+                          ? 'تُطبّق هذه الصلاحيات على المشرفين الفرعيين فقط، بينما يحتفظ حساب المشرف العام الرئيسي (admin) بصلاحيات مطلقة على كامل النظام.'
+                          : 'هذه هي الصلاحيات التي سيحصل عليها جميع المعلمين فور تسجيل دخولهم. انقر على المربعات للتفعيل أو التعطيل، ثم اضغط حفظ.'}
                     </p>
                   </div>
                   

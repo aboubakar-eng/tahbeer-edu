@@ -6,6 +6,7 @@
 import fs from 'fs';
 import path from 'path';
 import { getDbDir } from '../../storage/fileStore';
+import { isProtectedGeneralSupervisor } from '../../../utils/adminPermissionsGuard';
 
 /**
  * يتحقق مما إذا كان المستخدم يملك صلاحية الوصول إلى واجهة أو عملية محددة (مثل `attendance`)
@@ -13,7 +14,7 @@ import { getDbDir } from '../../storage/fileStore';
  */
 export function isViewPermittedForUser(user: any, viewId: string): boolean {
   if (!user) return false;
-  if (user.role === 'admin' || user.isSuperAdmin) return true;
+  if (isProtectedGeneralSupervisor(user)) return true;
 
   try {
     const permFile = path.join(getDbDir(), 'permissions.json');

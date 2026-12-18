@@ -1,5 +1,6 @@
 import { apiFetch } from "../utils/api";
 import { attemptLocalLogin, getStoredServerUrl, setStoredServerUrl } from "../utils/localAuth";
+import { isProtectedGeneralSupervisor } from "../utils/adminPermissionsGuard";
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { User, Lock, Loader2, Server, Globe, Check } from 'lucide-react';
@@ -177,6 +178,7 @@ export function LoginView({
     window.dispatchEvent(new Event('sms-login-success'));
 
     const isAdminOrSupervisor = userObj.role === "admin" || userObj.role === "supervisor";
+    const isPrimaryAdmin = isProtectedGeneralSupervisor(userObj);
     const resolvedFullName = resolveDisplayFullName(userObj);
     const mappedUser = {
       id: userObj.id || userObj.teacherId,
@@ -184,6 +186,7 @@ export function LoginView({
       username: userObj.username,
       role: isAdminOrSupervisor ? "supervisor" : "teacher",
       email: userObj.email || "",
+      ...(isPrimaryAdmin ? { isSuperAdmin: true } : {}),
     };
 
     localStorage.setItem("sms_logged_in_user", JSON.stringify(mappedUser));
@@ -277,6 +280,7 @@ export function LoginView({
         window.dispatchEvent(new Event('sms-login-success'));
 
         const isAdminOrSupervisor = data.user.role === "admin" || data.user.role === "supervisor";
+        const isPrimaryAdmin = isProtectedGeneralSupervisor(data.user);
         const resolvedFullName = resolveDisplayFullName(data.user);
         const mappedUser = {
           id: data.user.id,
@@ -284,6 +288,7 @@ export function LoginView({
           username: data.user.username,
           role: isAdminOrSupervisor ? "supervisor" : "teacher",
           email: data.user.email,
+          ...(isPrimaryAdmin ? { isSuperAdmin: true } : {}),
         };
 
         localStorage.setItem("sms_logged_in_user", JSON.stringify(mappedUser));

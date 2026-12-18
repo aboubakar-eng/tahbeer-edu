@@ -239,7 +239,7 @@ export function buildStandaloneDispatchHtml(payload: PortableSenderPayload): str
       font-family: 'Readex Pro', 'IBM Plex Sans Arabic', sans-serif;
     }
     .mono {
-      font-family: 'IBM Plex Mono', monospace;
+      font-family: 'IBM Plex Sans Arabic', 'Cairo', 'IBM Plex Mono', sans-serif;
       font-variant-numeric: tabular-nums;
     }
     .header-bar {
@@ -674,6 +674,7 @@ export function buildStandaloneDispatchHtml(payload: PortableSenderPayload): str
       function getStatusLabel(item) {
         if (item.attendanceStatus === 'excused') return 'غياب بعذر';
         if (item.attendanceStatus === 'absent') return 'غياب بدون عذر';
+        if (item.attendanceStatus === 'missed_recitation' || item.type === 'missed_recitation') return 'عدم إنجاز المقرر';
         if (item.type === 'report') return 'تقرير إنجاز';
         if (item.type === 'schedule') return 'جدول أسبوعي';
         return 'رسالة';

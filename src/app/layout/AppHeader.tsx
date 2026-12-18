@@ -115,6 +115,8 @@ export function AppHeader({
                 </div>
               ) : currentView === 'dashboard' ? (
                 'لوحة التحكم'
+              ) : currentView === 'supervisorFollowup' ? (
+                'متابعة المشرف'
               ) : currentView === 'communications' ? (
                 'مركز الاتصالات'
               ) : currentView === 'attendance' ? (

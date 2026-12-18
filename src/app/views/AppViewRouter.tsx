@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { doc, setDoc } from 'firebase/firestore';
 import { db, FIREBASE_ENABLED } from '../../firebase';
@@ -45,6 +45,7 @@ import ExpensesView from '../../components/ExpensesView';
 import { CurriculumQuickSetupView } from '../../features/students/components/CurriculumQuickSetupView';
 import { StudentFollowupSheetsBrowserView } from '../../features/reports';
 import { StudentMushafDirectoryView } from '../../features/mushaf';
+import { SupervisorFollowupView, type SupervisorReturnSnapshot } from '../../features/supervision';
 import {
   ActiveUser,
   AppViewId,
@@ -321,6 +322,23 @@ export function AppViewRouter(props: AppViewRouterProps) {
     curriculumUnsavedGuardRef,
   } = props;
 
+  const supervisorReturnSnapshotRef = useRef<SupervisorReturnSnapshot | null>(null);
+
+  useEffect(() => {
+    if (currentView !== 'supervisorFollowup') {
+      supervisorReturnSnapshotRef.current = null;
+    }
+  }, [currentView]);
+
+  const studentDetailBackLabel =
+    currentView === 'supervisorFollowup'
+      ? 'العودة إلى متابعة المشرف'
+      : selectedCircle && currentView === 'dashboard'
+        ? 'العودة إلى الحلقة'
+        : currentView === 'students'
+          ? 'العودة إلى قائمة الطلاب'
+          : 'العودة';
+
   const handleOpenCurriculumSetupForStudent = (student: Student) => {
     setSelectedStudentForDetails(null);
     setSelectedStudent(student);
@@ -386,6 +404,7 @@ export function AppViewRouter(props: AppViewRouterProps) {
             }}
             onSelectStudent={(s) => setSelectedStudentForDetails(s)}
             onBack={() => setSelectedStudentForDetails(null)}
+            backLabel={studentDetailBackLabel}
             onEdit={() => {
               if (isArchiveMode) return;
               onOpenEditStudent(selectedStudentForDetails);
@@ -806,6 +825,32 @@ export function AppViewRouter(props: AppViewRouterProps) {
             activeCycle={activeCycle}
             isReadOnly={isArchiveMode}
             onUpdateStudent={isArchiveMode ? () => {} : updateStudent}
+          />
+        ) : currentView === 'supervisorFollowup' ? (
+          <SupervisorFollowupView
+            students={scopedStudentsForSheets}
+            circles={scopedCirclesForSheets}
+            teachers={teachers}
+            attendanceRecords={allStudentRecords}
+            teacherRecords={allTeacherRecords}
+            activeCycle={activeCycle}
+            activeCycleWeeks={activeCycleWeeks}
+            holidays={holidays}
+            trackingYear={activeTrackingYear}
+            trackingMonth={activeTrackingMonth}
+            academicMonthStartDate={academicMonthStartDate}
+            manualTrackingEnabled={manualTrackingEnabled}
+            onOpenStudentProfile={(s) => onOpenStudentDetails(s, 'info')}
+            onOpenStudentSheet={(s) => onOpenStudentDetails(s, 'followupSheet')}
+            onOpenStudentNotes={(s) => onOpenStudentDetails(s, 'notes')}
+            onUpdateStudent={isArchiveMode ? undefined : updateStudent}
+            initialReturnSnapshot={supervisorReturnSnapshotRef.current}
+            onSaveReturnSnapshot={(snap) => {
+              supervisorReturnSnapshotRef.current = snap;
+            }}
+            onConsumeReturnSnapshot={() => {
+              supervisorReturnSnapshotRef.current = null;
+            }}
           />
         ) : currentView === 'studentSheets' ? (
           <StudentFollowupSheetsBrowserView

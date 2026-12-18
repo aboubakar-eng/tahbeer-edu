@@ -15,7 +15,7 @@ export const TAHBEER_COLOR_PALETTE = {
 export const TAHBEER_TYPOGRAPHY = {
   heading: '"Readex Pro", "Cairo", system-ui, sans-serif',
   body: '"IBM Plex Sans Arabic", "Cairo", system-ui, sans-serif',
-  mono: '"IBM Plex Mono", ui-monospace, monospace',
+  mono: '"Cairo", "IBM Plex Sans Arabic", "IBM Plex Mono", system-ui, sans-serif',
   scale: {
     h1: { size: '1.875rem', lineHeight: '2.375rem', weight: '700' },
     h2: { size: '1.5rem', lineHeight: '2rem', weight: '700' },

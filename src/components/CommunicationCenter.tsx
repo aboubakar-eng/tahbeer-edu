@@ -3,10 +3,11 @@ import { collection, query, where, onSnapshot, serverTimestamp, doc, setDoc, get
 import { db } from '../firebase';
 import { getComplexId, isComplexActive } from '../utils/complexManager';
 import { formatWhatsAppLink } from '../utils/phone';
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { 
   QrCode, 
   CheckCircle, 
+  CheckCircle2,
   XCircle, 
   RefreshCw, 
   MessageSquare, 
@@ -14,6 +15,7 @@ import {
   Calendar, 
   Clock, 
   FileText,
+  BookOpen,
   Settings as SettingsIcon,
   Send,
   Loader2,
@@ -28,12 +30,20 @@ import {
   Smartphone } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { io, Socket } from 'socket.io-client';
-import { Student, Teacher, Circle, AttendanceRecord } from '../types';
+import { Student, Teacher, Circle, AttendanceRecord, TrackDefinition } from '../types';
 import { apiFetch } from '../utils/api';
 import { getHijriParts, getSchoolWeeksInMonth, getCurrentAcademicWeek } from "../core/engines/calendar";
 import { DigitalReports } from '../features/reports';
 import { SendingMonitor } from './sending-monitor/SendingMonitor';
 import { PortableSenderModal } from '../features/communication/PortableSenderModal';
+import { useCircleSettings } from '../context/CircleSettingsContext';
+import {
+  analyzeStudentMissedRecitationForDate,
+  DEFAULT_MISSED_RECITATION_TEMPLATE,
+  formatMissedRecitationMessage,
+  type MissedTrackKey,
+  type StudentMissedRecitationAnalysis,
+} from '../features/communication/missedRecitationHelper';
 
 
 interface CommunicationCenterProps {
@@ -103,6 +113,7 @@ export default function CommunicationCenter({
   calculateStudentStats,
   manualTrackingEnabled
 }: CommunicationCenterProps) {
+  const { settings: globalCircleSettings, getCircleTracks } = useCircleSettings();
   const defaultTab = 'absences';
   const [activeTab, setActiveTabInternal] = useState<'instances' | 'absences' | 'reports' | 'digital_reports' | 'schedules' | 'queue' | 'settings' | 'logs'>(
     (initialTab as any) || defaultTab
@@ -232,6 +243,7 @@ export default function CommunicationCenter({
       digitalReportLink: 'السلام عليكم ورحمة الله وبركاته\n\nنرفق لكم رابط بوابة التقرير الرقمي الشامل لـ {name} لشهر {month_name}.\n\nالرابط: {link}\n\nنسأل الله له التوفيق والسداد.',
       attendance: 'السلام عليكم ورحمة الله وبركاته\nنفيدكم بأن الطالب/ة {name} كان غائباً اليوم {date}. نرجو الاهتمام والتواصل مع الإدارة في حال وجود عذر.',
       excusedAttendance: 'السلام عليكم ورحمة الله وبركاته\nنفيدكم بتسجيل غياب الطالب/ة {name} بعذر اليوم {day} الموافق {date}. نسأل الله له التوفيق والسداد.',
+      missedRecitation: DEFAULT_MISSED_RECITATION_TEMPLATE,
       schedule: 'السلام عليكم\nإليك جدول الطالب/ة {name} للأسبوع الحالي:\n{schedule}',
       report: `📊 تقرير الأداء الأسبوعي
 👤 الطالب: {name} | 📅 الأسبوع: {period}
@@ -346,7 +358,16 @@ export default function CommunicationCenter({
       const cached = localStorage.getItem('sms_communication_settings');
       if (cached) {
         const parsed = JSON.parse(cached);
-        if (parsed?.templates) setSettings(prev => ({ ...prev, ...parsed }));
+        if (parsed?.templates) {
+          setSettings(prev => ({
+            ...prev,
+            ...parsed,
+            templates: {
+              ...prev.templates,
+              ...parsed.templates
+            }
+          }));
+        }
       }
     } catch (e) {}
 
@@ -354,8 +375,18 @@ export default function CommunicationCenter({
       .then(res => res.json())
       .then(data => {
         if (data && typeof data === 'object' && !data.error && data.templates) {
-          setSettings(prev => ({ ...prev, ...data }));
-          try { localStorage.setItem('sms_communication_settings', JSON.stringify(data)); } catch (e) {}
+          setSettings(prev => {
+            const merged = {
+              ...prev,
+              ...data,
+              templates: {
+                ...prev.templates,
+                ...data.templates
+              }
+            };
+            try { localStorage.setItem('sms_communication_settings', JSON.stringify(merged)); } catch (e) {}
+            return merged;
+          });
         } else {
           console.warn('API settings error or missing templates key, rendering with default settings templates:', data);
         }
@@ -569,7 +600,9 @@ export default function CommunicationCenter({
     });
   };
 
-  const saveSettings = async (newSettings: typeof settings) => {
+  const saveSettings = async (
+    newSettings: typeof settings
+  ): Promise<{ ok: boolean; syncedCloud: boolean; error?: string }> => {
     try {
       // 1. Immediate local cache update
       try {
@@ -578,7 +611,7 @@ export default function CommunicationCenter({
 
       // 2. Persist to Server
       const token = localStorage.getItem('sms_auth_token');
-      await apiFetch('/api/settings', {
+      const serverRes = await apiFetch('/api/settings', {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
@@ -587,7 +620,12 @@ export default function CommunicationCenter({
         body: JSON.stringify(newSettings)
       });
 
+      if (!serverRes.ok) {
+        console.warn('Server settings response status:', serverRes.status);
+      }
+
       // 3. Persist to Firebase Cloud Firestore for multi-device sync
+      let syncedCloud = false;
       const activeComplexId = getComplexId();
       if (activeComplexId && isComplexActive()) {
         try {
@@ -597,16 +635,17 @@ export default function CommunicationCenter({
             complexId: activeComplexId,
             updatedAt: serverTimestamp()
           }, { merge: true });
+          syncedCloud = true;
         } catch (fbErr) {
           console.warn('Could not persist communication settings to Firebase:', fbErr);
         }
       }
 
       setSettings(newSettings);
-      alert('تم حفظ الإعدادات وقوالب الرسائل بنجاح في السيرفر والفايربيس! ✅');
-    } catch (e) {
+      return { ok: true, syncedCloud };
+    } catch (e: any) {
       console.error(e);
-      alert('حدث خطأ أثناء حفظ الإعدادات');
+      return { ok: false, syncedCloud: false, error: e?.message || 'حدث خطأ أثناء حفظ الإعدادات' };
     }
   };
 
@@ -734,6 +773,9 @@ export default function CommunicationCenter({
               attendanceRecords={attendanceRecords}
               template={settings?.templates?.attendance || ''}
               excusedTemplate={settings?.templates?.excusedAttendance || ''}
+              missedRecitationTemplate={settings?.templates?.missedRecitation || DEFAULT_MISSED_RECITATION_TEMPLATE}
+              globalCircleSettings={globalCircleSettings}
+              getCircleTracks={getCircleTracks}
               onSend={handleSendRequest}
               initialCircleId={initialCircleId}
             />
@@ -1607,80 +1649,224 @@ function TeacherInstanceWizard({
   );
 }
 
-function AbsenceMessaging({ students, circles, attendanceRecords, template, excusedTemplate, onSend, initialCircleId }: { 
-  students: Student[], 
-  circles?: Circle[],
-  attendanceRecords: AttendanceRecord[], 
-  template: string,
-  excusedTemplate?: string,
-  onSend: (items: any[]) => void,
-  initialCircleId?: string
+function AbsenceMessaging({
+  students,
+  circles,
+  attendanceRecords,
+  template,
+  excusedTemplate,
+  missedRecitationTemplate,
+  globalCircleSettings,
+  getCircleTracks,
+  onSend,
+  initialCircleId,
+}: {
+  students: Student[];
+  circles?: Circle[];
+  attendanceRecords: AttendanceRecord[];
+  template: string;
+  excusedTemplate?: string;
+  missedRecitationTemplate?: string;
+  globalCircleSettings?: any;
+  getCircleTracks?: (circleId: string) => TrackDefinition[] | undefined;
+  onSend: (items: any[]) => void;
+  initialCircleId?: string;
 }) {
   const [selectedDate, setSelectedDate] = useState<string>(() => new Date().toISOString().split('T')[0]);
   const [selectedCircleId, setSelectedCircleId] = useState<string>(initialCircleId || 'all');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'absent' | 'excused'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'absent' | 'excused' | 'missed'>('all');
+  const [missedTrackFilter, setMissedTrackFilter] = useState<'all' | MissedTrackKey>('all');
+  const [includeUnrecorded, setIncludeUnrecorded] = useState<boolean>(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   const todayStr = new Date().toISOString().split('T')[0];
   const isToday = selectedDate === todayStr;
 
-  const currentDateObj = new Date(selectedDate);
+  const currentDateObj = new Date(`${selectedDate}T12:00:00`);
   const dayName = new Intl.DateTimeFormat('ar-SA', { weekday: 'long' }).format(currentDateObj);
   const formattedDate = new Intl.DateTimeFormat('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' }).format(currentDateObj);
 
   const handlePrevDay = () => {
-    const d = new Date(selectedDate);
+    const d = new Date(`${selectedDate}T12:00:00`);
     d.setDate(d.getDate() - 1);
     setSelectedDate(d.toISOString().split('T')[0]);
+    setSelectedIds([]);
   };
 
   const handleNextDay = () => {
-    const d = new Date(selectedDate);
+    const d = new Date(`${selectedDate}T12:00:00`);
     d.setDate(d.getDate() + 1);
     setSelectedDate(d.toISOString().split('T')[0]);
+    setSelectedIds([]);
   };
 
   const handleToday = () => {
     setSelectedDate(todayStr);
+    setSelectedIds([]);
   };
 
   // Find students marked as absent or excused on the selectedDate (filtered by circle)
-  const todaysRecords = attendanceRecords.filter(
-    r => r.date === selectedDate && (r.status === 'absent' || r.status === 'excused')
+  const todaysRecords = useMemo(
+    () => attendanceRecords.filter(r => r.date === selectedDate && (r.status === 'absent' || r.status === 'excused')),
+    [attendanceRecords, selectedDate],
   );
 
-  const allCircleAbsentStudents = todaysRecords
-    .map(r => {
-      const student = students.find(s => s.id === r.studentId);
-      if (!student) return null;
-      if (selectedCircleId === 'none' && student.circleId) return null;
-      if (selectedCircleId !== 'all' && selectedCircleId !== 'none' && student.circleId !== selectedCircleId) return null;
-      return { student, recordStatus: r.status };
-    })
-    .filter(Boolean) as { student: Student; recordStatus: string }[];
+  const allCircleAbsentStudents = useMemo(
+    () =>
+      todaysRecords
+        .map(r => {
+          const student = students.find(s => s.id === r.studentId);
+          if (!student) return null;
+          if (selectedCircleId === 'none' && student.circleId) return null;
+          if (selectedCircleId !== 'all' && selectedCircleId !== 'none' && student.circleId !== selectedCircleId) return null;
+          return { student, recordStatus: r.status };
+        })
+        .filter(Boolean) as { student: Student; recordStatus: string }[],
+    [todaysRecords, students, selectedCircleId],
+  );
 
   const unexcusedCount = allCircleAbsentStudents.filter(item => item.recordStatus === 'absent').length;
   const excusedCount = allCircleAbsentStudents.filter(item => item.recordStatus === 'excused').length;
 
-  const absentStudents = allCircleAbsentStudents.filter(item => {
-    if (statusFilter === 'absent') return item.recordStatus === 'absent';
-    if (statusFilter === 'excused') return item.recordStatus === 'excused';
-    return true;
-  });
+  const absentStudents = useMemo(
+    () =>
+      allCircleAbsentStudents.filter(item => {
+        if (statusFilter === 'absent') return item.recordStatus === 'absent';
+        if (statusFilter === 'excused') return item.recordStatus === 'excused';
+        return true;
+      }),
+    [allCircleAbsentStudents, statusFilter],
+  );
+
+  // Students who did NOT complete one or more required tracks on selectedDate (memorization / cumulative / review)
+  const allCircleMissedStudents = useMemo<StudentMissedRecitationAnalysis[]>(() => {
+    const result: StudentMissedRecitationAnalysis[] = [];
+    for (const student of students) {
+      if (!student || student.isDeleted) continue;
+      if (selectedCircleId === 'none' && student.circleId) continue;
+      if (selectedCircleId !== 'all' && selectedCircleId !== 'none' && student.circleId !== selectedCircleId) continue;
+
+      const circleTracks = student.circleId && getCircleTracks ? getCircleTracks(student.circleId) : undefined;
+      const analysis = analyzeStudentMissedRecitationForDate({
+        student,
+        selectedDate,
+        attendanceRecords,
+        globalCircleSettings,
+        circleTracks,
+        includeUnrecordedAttendance: includeUnrecorded,
+      });
+      if (analysis) result.push(analysis);
+    }
+    return result;
+  }, [students, selectedCircleId, selectedDate, attendanceRecords, globalCircleSettings, getCircleTracks, includeUnrecorded]);
+
+  const missedCountsByTrack = useMemo(() => {
+    let memorization = 0;
+    let cumulative = 0;
+    let review = 0;
+    for (const item of allCircleMissedStudents) {
+      if (item.missedTracks.some(t => t.key === 'memorization')) memorization += 1;
+      if (item.missedTracks.some(t => t.key === 'cumulative')) cumulative += 1;
+      if (item.missedTracks.some(t => t.key === 'review')) review += 1;
+    }
+    return {
+      all: allCircleMissedStudents.length,
+      memorization,
+      cumulative,
+      review,
+    };
+  }, [allCircleMissedStudents]);
+
+  const filteredMissedStudents = useMemo(() => {
+    if (missedTrackFilter === 'all') return allCircleMissedStudents;
+    return allCircleMissedStudents.filter(item =>
+      item.missedTracks.some(t => t.key === missedTrackFilter),
+    );
+  }, [allCircleMissedStudents, missedTrackFilter]);
+
+  const isMissedMode = statusFilter === 'missed';
+  const activeCount = isMissedMode ? filteredMissedStudents.length : absentStudents.length;
 
   const handleToggleSelect = (id: string) => {
-    setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]);
+    setSelectedIds(prev => (prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]));
   };
 
   const handleSelectAll = () => {
-    if (selectedIds.length === absentStudents.length) setSelectedIds([]);
-    else setSelectedIds(absentStudents.map(item => item.student.id));
+    const activeIds = isMissedMode
+      ? filteredMissedStudents.map(item => item.student.id)
+      : absentStudents.map(item => item.student.id);
+    if (selectedIds.length === activeIds.length && activeIds.length > 0) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(activeIds);
+    }
   };
 
+  // Live preview of the first selected student's personalized missed-recitation message
+  const sampleMissedPreview = useMemo(() => {
+    if (!isMissedMode || selectedIds.length === 0) return null;
+    const first = filteredMissedStudents.find(item => selectedIds.includes(item.student.id));
+    if (!first) return null;
+    const circleName =
+      (first.student.circleId && circles?.find(c => c.id === first.student.circleId)?.name) || '';
+    return {
+      studentName: first.student.fullName,
+      message: formatMissedRecitationMessage({
+        template: missedRecitationTemplate,
+        studentName: first.student.fullName,
+        dayName,
+        selectedDate,
+        circleName,
+        missedTracks: first.missedTracks,
+      }),
+    };
+  }, [isMissedMode, selectedIds, filteredMissedStudents, circles, missedRecitationTemplate, dayName, selectedDate]);
+
   const prepareMessages = () => {
-    const targets = absentStudents.filter(item => selectedIds.includes(item.student.id));
     const items: any[] = [];
-    
+
+    if (isMissedMode) {
+      const targets = filteredMissedStudents.filter(item => selectedIds.includes(item.student.id));
+      targets.forEach(({ student: s, missedTracks }) => {
+        const circleObj = s.circleId && circles ? circles.find(c => c.id === s.circleId) : null;
+        const circleName = circleObj ? circleObj.name : '';
+
+        const message = formatMissedRecitationMessage({
+          template: missedRecitationTemplate,
+          studentName: s.fullName,
+          dayName,
+          selectedDate,
+          circleName,
+          missedTracks,
+        });
+
+        if (s.phone && s.receiveMessages) {
+          items.push({
+            phone: s.phone,
+            message,
+            recipientName: s.fullName,
+            type: 'missed_recitation',
+            attendanceStatus: 'missed_recitation',
+            circleName,
+          });
+        }
+        if (s.guardianPhone && s.guardianReceiveMessages) {
+          items.push({
+            phone: s.guardianPhone,
+            message,
+            recipientName: `ولي أمر ${s.fullName}`,
+            type: 'missed_recitation',
+            attendanceStatus: 'missed_recitation',
+            circleName,
+          });
+        }
+      });
+
+      onSend(items);
+      return;
+    }
+
+    const targets = absentStudents.filter(item => selectedIds.includes(item.student.id));
     targets.forEach(({ student: s, recordStatus }) => {
       const circleObj = s.circleId && circles ? circles.find(c => c.id === s.circleId) : null;
       const circleName = circleObj ? circleObj.name : '';
@@ -1698,8 +1884,7 @@ function AbsenceMessaging({ students, circles, attendanceRecords, template, excu
         .replace(/{day}|{اليوم}|{dayName}/g, dayName)
         .replace(/{date}|{التاريخ}/g, selectedDate)
         .replace(/{circle}|{الحلقة}/g, circleName);
-      
-      // Send to student if preference active
+
       if (s.phone && s.receiveMessages) {
         items.push({
           phone: s.phone,
@@ -1710,7 +1895,6 @@ function AbsenceMessaging({ students, circles, attendanceRecords, template, excu
           circleName,
         });
       }
-      // Send to guardian if preference active
       if (s.guardianPhone && s.guardianReceiveMessages) {
         items.push({
           phone: s.guardianPhone,
@@ -1734,11 +1918,12 @@ function AbsenceMessaging({ students, circles, attendanceRecords, template, excu
           <Calendar size={18} className="text-amber-600 shrink-0" />
           <div>
             <div className="text-xs font-black text-slate-800 flex items-center gap-2">
-              <span>غياب يوم {dayName}</span>
+              <span>{isMissedMode ? `متابعة التسميع ليوم ${dayName}` : `غياب يوم ${dayName}`}</span>
               {isToday ? (
                 <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">اليوم</span>
               ) : (
                 <button
+                  type="button"
                   onClick={handleToday}
                   className="px-2 py-0.5 rounded-full bg-indigo-100 hover:bg-indigo-200 text-indigo-700 text-[10px] font-bold transition-all cursor-pointer"
                 >
@@ -1789,7 +1974,12 @@ function AbsenceMessaging({ students, circles, attendanceRecords, template, excu
               <input
                 type="date"
                 value={selectedDate}
-                onChange={(e) => e.target.value && setSelectedDate(e.target.value)}
+                onChange={(e) => {
+                  if (e.target.value) {
+                    setSelectedDate(e.target.value);
+                    setSelectedIds([]);
+                  }
+                }}
                 className="w-full sm:w-auto h-9 bg-white border border-slate-200 text-slate-800 text-xs font-bold rounded-xl px-2.5 focus:outline-none focus:ring-2 focus:ring-amber-500 shadow-2xs cursor-pointer text-center"
               />
             </div>
@@ -1807,32 +1997,39 @@ function AbsenceMessaging({ students, circles, attendanceRecords, template, excu
         </div>
       </div>
 
-      {/* Absence Status Filter Bar (All / Unexcused / Excused) */}
+      {/* Main Filter Bar: Absences + Missed Recitation */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
         <div>
           <h2 className="text-sm sm:text-base font-extrabold text-slate-800">
-            طلاب الغياب ({absentStudents.length})
+            {isMissedMode ? `لم يُسمّعوا المقرر (${activeCount})` : `طلاب الغياب (${activeCount})`}
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
-            إرسال رسائل التنبيه لأولياء الأمور بتاريخ: <span className="font-bold text-slate-700">{selectedDate}</span>
+            {isMissedMode
+              ? 'تُجهّز رسالة كل طالب تلقائياً بالمقرر الذي لم يُنجزه فقط مع نص مقرر ذلك اليوم.'
+              : (
+                <>
+                  إرسال رسائل التنبيه لأولياء الأمور بتاريخ:{' '}
+                  <span className="font-bold text-slate-700">{selectedDate}</span>
+                </>
+              )}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center bg-slate-100 p-1 rounded-xl gap-1">
+          <div className="flex flex-wrap items-center bg-slate-100 p-1 rounded-xl gap-1">
             <button
               type="button"
               onClick={() => {
                 setStatusFilter('all');
                 setSelectedIds([]);
               }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer tabular-nums ${
                 statusFilter === 'all'
                   ? 'bg-white text-slate-900 shadow-2xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              الكل ({allCircleAbsentStudents.length})
+              الغياب ({allCircleAbsentStudents.length})
             </button>
             <button
               type="button"
@@ -1840,13 +2037,13 @@ function AbsenceMessaging({ students, circles, attendanceRecords, template, excu
                 setStatusFilter('absent');
                 setSelectedIds([]);
               }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer tabular-nums ${
                 statusFilter === 'absent'
                   ? 'bg-white text-rose-700 shadow-2xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              غائب بدون عذر ({unexcusedCount})
+              بدون عذر ({unexcusedCount})
             </button>
             <button
               type="button"
@@ -1854,86 +2051,244 @@ function AbsenceMessaging({ students, circles, attendanceRecords, template, excu
                 setStatusFilter('excused');
                 setSelectedIds([]);
               }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer tabular-nums ${
                 statusFilter === 'excused'
                   ? 'bg-white text-amber-800 shadow-2xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
-              غائب بعذر ({excusedCount})
+              بعذر ({excusedCount})
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setStatusFilter('missed');
+                setSelectedIds([]);
+              }}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-1.5 tabular-nums ${
+                statusFilter === 'missed'
+                  ? 'bg-[#064E3B] text-white shadow-2xs'
+                  : 'text-[#064E3B] hover:bg-white/70'
+              }`}
+            >
+              <BookOpen size={13} />
+              <span>لم يُسمّع المقرر ({missedCountsByTrack.all})</span>
             </button>
           </div>
 
-          {absentStudents.length > 0 && (
-            <button 
+          {activeCount > 0 && (
+            <button
+              type="button"
               onClick={handleSelectAll}
               className="text-xs font-bold text-indigo-600 hover:bg-indigo-50 px-3 py-1.5 rounded-lg transition-all cursor-pointer"
             >
-              {selectedIds.length === absentStudents.length ? 'إلغاء الكل' : 'تحديد الكل'}
+              {selectedIds.length === activeCount ? 'إلغاء الكل' : 'تحديد الكل'}
             </button>
           )}
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
-        {absentStudents.map(({ student: s, recordStatus }) => {
-          const circleName = s.circleId && circles ? circles.find(c => c.id === s.circleId)?.name : null;
+      {/* Sub-filter bar for Missed Recitation Tracks (All / Memorization / Cumulative / Old Review) */}
+      {isMissedMode && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-[#FAF9F6] border border-slate-200/80 rounded-xl px-3 py-2.5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: 'all', label: 'كل المقررات', count: missedCountsByTrack.all },
+                { id: 'memorization', label: 'لم يُسمّع الحفظ', count: missedCountsByTrack.memorization },
+                { id: 'cumulative', label: 'لم يُسمّع التراكمي', count: missedCountsByTrack.cumulative },
+                { id: 'review', label: 'لم يُسمّع القديم', count: missedCountsByTrack.review },
+              ] as const
+            ).map((opt) => {
+              const active = missedTrackFilter === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => {
+                    setMissedTrackFilter(opt.id);
+                    setSelectedIds([]);
+                  }}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer tabular-nums ${
+                    active
+                      ? 'bg-[#064E3B] text-white'
+                      : 'bg-white border border-slate-200 text-slate-700 hover:border-[#064E3B]/40'
+                  }`}
+                >
+                  {opt.label}{' '}
+                  <span className={active ? 'text-emerald-200 font-mono' : 'text-slate-400 font-mono'}>
+                    ({opt.count})
+                  </span>
+                </button>
+              );
+            })}
+          </div>
 
-          return (
-            <div 
-              key={s.id}
-              onClick={() => handleToggleSelect(s.id)}
-              className={`p-2.5 rounded-xl border transition-all cursor-pointer flex items-center justify-between ${
-                selectedIds.includes(s.id) ? 'border-amber-500 bg-amber-50/60 shadow-2xs' : 'border-slate-200/70 hover:border-slate-300 bg-white'
-              }`}
-            >
-              <div className="flex items-center gap-2.5">
-                <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold text-xs ${
-                  selectedIds.includes(s.id) ? 'bg-amber-500 text-white' : 'bg-slate-100 text-slate-600'
-                }`}>
-                  {(s?.fullName || 'ط').charAt(0)}
-                </div>
-                <div>
-                  <div className="text-xs font-extrabold text-slate-800">{s.fullName}</div>
-                  <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-[10px] font-bold">
-                    <span className={recordStatus === 'excused' ? 'text-amber-700' : 'text-rose-700'}>
-                      {recordStatus === 'excused' ? 'غائب بعذر' : 'غائب بدون عذر'}
-                    </span>
-                    {circleName && (
-                      <>
-                        <span className="text-slate-300" aria-hidden="true">·</span>
-                        <span className="text-indigo-700">{circleName}</span>
-                      </>
-                    )}
-                    <span className="text-slate-300" aria-hidden="true">·</span>
-                    <span className="text-slate-400 font-mono tracking-tighter uppercase">{s.id}</span>
+          <label className="inline-flex items-center gap-2 text-[11px] font-bold text-slate-600 cursor-pointer select-none shrink-0">
+            <input
+              type="checkbox"
+              checked={includeUnrecorded}
+              onChange={(e) => {
+                setIncludeUnrecorded(e.target.checked);
+                setSelectedIds([]);
+              }}
+              className="rounded border-slate-300 text-[#064E3B] focus:ring-[#064E3B] cursor-pointer"
+            />
+            <span>تضمين غير المحضّرين اليوم</span>
+          </label>
+        </div>
+      )}
+
+      {/* Student Cards Grid */}
+      {isMissedMode ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          {filteredMissedStudents.map(({ student: s, missedTracks, attendanceStatus }) => {
+            const circleName = s.circleId && circles ? circles.find(c => c.id === s.circleId)?.name : null;
+            const isSelected = selectedIds.includes(s.id);
+            const attLabel =
+              attendanceStatus === 'present'
+                ? 'حاضر'
+                : attendanceStatus === 'late'
+                  ? 'متأخر'
+                  : 'غير محضّر';
+
+            return (
+              <div
+                key={s.id}
+                onClick={() => handleToggleSelect(s.id)}
+                className={`p-3 rounded-xl border transition-all cursor-pointer space-y-2 ${
+                  isSelected
+                    ? 'border-[#064E3B] bg-emerald-50/40 shadow-2xs'
+                    : 'border-slate-200/80 hover:border-slate-300 bg-white'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div
+                      className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 ${
+                        isSelected ? 'bg-[#064E3B] text-white' : 'bg-slate-100 text-slate-700'
+                      }`}
+                    >
+                      {(s?.fullName || 'ط').charAt(0)}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-xs font-extrabold text-slate-900 truncate">{s.fullName}</div>
+                      <div className="text-[10px] font-bold text-slate-500 truncate mt-0.5">
+                        <span className="text-[#064E3B]">{attLabel}</span>
+                        {circleName && (
+                          <>
+                            <span className="text-slate-300" aria-hidden="true"> · </span>
+                            <span>{circleName}</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
                   </div>
+                  {isSelected && <CheckCircle size={16} className="text-[#064E3B] shrink-0 mt-0.5" />}
+                </div>
+
+                {/* Only the missed tracks & their required curriculum for selectedDate */}
+                <div className="pt-2 border-t border-slate-100 space-y-1">
+                  {missedTracks.map((tr) => (
+                    <div key={tr.key} className="text-[11px] leading-snug">
+                      <span className="font-black text-rose-700">{tr.label}:</span>{' '}
+                      <span className="text-slate-700 font-medium">{tr.expectedText}</span>
+                    </div>
+                  ))}
                 </div>
               </div>
-              {selectedIds.includes(s.id) && <CheckCircle size={16} className="text-amber-500 shrink-0" />}
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+          {absentStudents.map(({ student: s, recordStatus }) => {
+            const circleName = s.circleId && circles ? circles.find(c => c.id === s.circleId)?.name : null;
 
-      {absentStudents.length === 0 && (
+            return (
+              <div
+                key={s.id}
+                onClick={() => handleToggleSelect(s.id)}
+                className={`p-2.5 rounded-xl border transition-all cursor-pointer flex items-center justify-between ${
+                  selectedIds.includes(s.id) ? 'border-amber-500 bg-amber-50/60 shadow-2xs' : 'border-slate-200/70 hover:border-slate-300 bg-white'
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold text-xs ${
+                    selectedIds.includes(s.id) ? 'bg-amber-500 text-white' : 'bg-slate-100 text-slate-600'
+                  }`}>
+                    {(s?.fullName || 'ط').charAt(0)}
+                  </div>
+                  <div>
+                    <div className="text-xs font-extrabold text-slate-800">{s.fullName}</div>
+                    <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-[10px] font-bold">
+                      <span className={recordStatus === 'excused' ? 'text-amber-700' : 'text-rose-700'}>
+                        {recordStatus === 'excused' ? 'غائب بعذر' : 'غائب بدون عذر'}
+                      </span>
+                      {circleName && (
+                        <>
+                          <span className="text-slate-300" aria-hidden="true">·</span>
+                          <span className="text-indigo-700">{circleName}</span>
+                        </>
+                      )}
+                      <span className="text-slate-300" aria-hidden="true">·</span>
+                      <span className="text-slate-400 font-mono tracking-tighter uppercase">{s.id}</span>
+                    </div>
+                  </div>
+                </div>
+                {selectedIds.includes(s.id) && <CheckCircle size={16} className="text-amber-500 shrink-0" />}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Live preview of the generated personalized missed-recitation message */}
+      {sampleMissedPreview && (
+        <div className="rounded-xl border border-emerald-200/90 bg-[#FAF9F6] p-3.5 space-y-1.5">
+          <div className="flex items-center justify-between text-[11px] font-bold text-[#064E3B]">
+            <span>معاينة الرسالة المُولَّدة للطالب: {sampleMissedPreview.studentName}</span>
+            <span className="text-slate-500 font-medium">تُخصَّص تلقائياً لكل طالب</span>
+          </div>
+          <p className="text-xs text-slate-800 whitespace-pre-wrap leading-relaxed bg-white border border-slate-200/80 rounded-lg p-3">
+            {sampleMissedPreview.message}
+          </p>
+        </div>
+      )}
+
+      {activeCount === 0 && (
         <div className="p-8 text-center text-slate-400 bg-slate-50/50 rounded-xl border border-dashed border-slate-200">
-          <Clock size={32} className="mx-auto mb-2 opacity-40 text-slate-400" />
-          <p className="text-xs font-bold">لا يوجد طلاب مطابقين للفلتر في هذا التاريخ ({selectedDate}).</p>
+          {isMissedMode ? (
+            <BookOpen size={32} className="mx-auto mb-2 opacity-40 text-slate-400" />
+          ) : (
+            <Clock size={32} className="mx-auto mb-2 opacity-40 text-slate-400" />
+          )}
+          <p className="text-xs font-bold">
+            {isMissedMode
+              ? `لا يوجد طلاب غير منجزين لهذا المقرر في تاريخ (${selectedDate}).`
+              : `لا يوجد طلاب مطابقين للفلتر في هذا التاريخ (${selectedDate}).`}
+          </p>
         </div>
       )}
 
       <button
+        type="button"
         disabled={selectedIds.length === 0}
         onClick={prepareMessages}
         className={`w-full py-2.5 rounded-xl font-extrabold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer ${
-          selectedIds.length > 0 
-            ? 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-2xs' 
+          selectedIds.length > 0
+            ? isMissedMode
+              ? 'bg-[#064E3B] text-white hover:bg-emerald-900 shadow-2xs'
+              : 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-2xs'
             : 'bg-slate-100 text-slate-400 cursor-not-allowed'
         }`}
       >
         <Send size={15} />
-        <span>جدولة إرسال الرسائل ({selectedIds.length})</span>
+        <span>
+          {isMissedMode
+            ? `جدولة إرسال رسائل عدم إنجاز المقرر (${selectedIds.length})`
+            : `جدولة إرسال الرسائل (${selectedIds.length})`}
+        </span>
       </button>
     </div>
   );
@@ -2542,7 +2897,13 @@ function MessagingQueue({ queue, onClear }: { queue: QueueItem[], onClear: () =>
   );
 }
 
-function CommunicationSettings({ settings, onSave }: { settings: any, onSave: (s: any) => void }) {
+function CommunicationSettings({
+  settings,
+  onSave,
+}: {
+  settings: any;
+  onSave: (s: any) => Promise<{ ok: boolean; syncedCloud: boolean; error?: string }>;
+}) {
   const defaultSettings = {
     minDelay: 20000,
     maxDelay: 40000,
@@ -2551,6 +2912,7 @@ function CommunicationSettings({ settings, onSave }: { settings: any, onSave: (s
       digitalReportLink: 'السلام عليكم ورحمة الله وبركاته\n\nنرفق لكم رابط بوابة التقرير الرقمي الشامل لـ {name} لشهر {month_name}.\n\nالرابط: {link}\n\nنسأل الله له التوفيق والسداد.',
       attendance: '',
       excusedAttendance: 'السلام عليكم ورحمة الله وبركاته\nنفيدكم بتسجيل غياب الطالب/ة {name} بعذر اليوم {day} الموافق {date}. نسأل الله له التوفيق والسداد.',
+      missedRecitation: DEFAULT_MISSED_RECITATION_TEMPLATE,
       schedule: '',
       report: '',
       monthlyReport: '',
@@ -2560,16 +2922,88 @@ function CommunicationSettings({ settings, onSave }: { settings: any, onSave: (s
     }
   };
 
-  const [localSettings, setLocalSettings] = useState(() => {
-    return {
-      ...defaultSettings,
-      ...settings,
-      templates: {
-        ...defaultSettings.templates,
-        ...(settings?.templates || {})
-      }
+  const [localSettings, setLocalSettings] = useState(() => ({
+    ...defaultSettings,
+    ...settings,
+    templates: {
+      ...defaultSettings.templates,
+      ...(settings?.templates || {})
+    }
+  }));
+  const [isDirty, setIsDirty] = useState(false);
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [saveFeedback, setSaveFeedback] = useState<{ text: string; detail?: string } | null>(null);
+  const saveResetTimerRef = useRef<number | null>(null);
+
+  // Keep form synced with asynchronously loaded server/cloud settings until user edits
+  useEffect(() => {
+    if (!isDirty && settings) {
+      setLocalSettings({
+        ...defaultSettings,
+        ...settings,
+        templates: {
+          ...defaultSettings.templates,
+          ...(settings?.templates || {})
+        }
+      });
+    }
+  }, [settings, isDirty]);
+
+  useEffect(() => {
+    return () => {
+      if (saveResetTimerRef.current) window.clearTimeout(saveResetTimerRef.current);
     };
-  });
+  }, []);
+
+  const updateLocal = (updater: (prev: typeof localSettings) => typeof localSettings) => {
+    setIsDirty(true);
+    if (saveState === 'saved' || saveState === 'error') {
+      setSaveState('idle');
+    }
+    setLocalSettings(updater);
+  };
+
+  const appendTemplateToken = (field: 'attendance' | 'excusedAttendance' | 'missedRecitation', token: string) => {
+    updateLocal(prev => ({
+      ...prev,
+      templates: {
+        ...prev.templates,
+        [field]: `${prev.templates[field] || ''}${prev.templates[field] ? ' ' : ''}${token}`
+      }
+    }));
+  };
+
+  const handleSaveClick = async () => {
+    if (saveState === 'saving') return;
+    if (saveResetTimerRef.current) {
+      window.clearTimeout(saveResetTimerRef.current);
+      saveResetTimerRef.current = null;
+    }
+    setSaveState('saving');
+    setSaveFeedback(null);
+
+    const result = await onSave(localSettings);
+    if (result.ok) {
+      const nowStr = new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' });
+      setIsDirty(false);
+      setSaveState('saved');
+      setSaveFeedback({
+        text: 'تم حفظ جميع الإعدادات وقوالب الرسائل بنجاح',
+        detail: result.syncedCloud
+          ? `تم التحديث والمزامنة السحابية الساعة ${nowStr}`
+          : `تم حفظ التعديلات بنجاح الساعة ${nowStr}`,
+      });
+      saveResetTimerRef.current = window.setTimeout(() => {
+        setSaveState('idle');
+      }, 3200);
+    } else {
+      setSaveState('error');
+      setSaveFeedback({
+        text: 'تعذر حفظ الإعدادات، يرجى المحاولة مرة أخرى',
+        detail: result.error,
+      });
+    }
+  };
 
   return (
     <div className="bg-white rounded-xl border border-slate-200/80 shadow-2xs p-4 sm:p-5 space-y-6">
@@ -2587,7 +3021,7 @@ function CommunicationSettings({ settings, onSave }: { settings: any, onSave: (s
               type="text" 
               placeholder="مثال: 966500000000"
               value={localSettings.adminPhone}
-              onChange={e => setLocalSettings({...localSettings, adminPhone: e.target.value})}
+              onChange={e => updateLocal(prev => ({ ...prev, adminPhone: e.target.value }))}
               className="w-full bg-slate-50 border border-slate-200/80 px-3 py-2 rounded-lg text-xs font-mono focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none" 
             />
           </div>
@@ -2604,7 +3038,7 @@ function CommunicationSettings({ settings, onSave }: { settings: any, onSave: (s
               <input 
                 type="number" 
                 value={localSettings.minDelay}
-                onChange={e => setLocalSettings({...localSettings, minDelay: parseInt(e.target.value)})}
+                onChange={e => updateLocal(prev => ({ ...prev, minDelay: parseInt(e.target.value, 10) || 0 }))}
                 className="w-full bg-slate-50 border border-slate-200/80 px-3 py-2 rounded-lg text-xs font-mono focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none" 
               />
             </div>
@@ -2613,7 +3047,7 @@ function CommunicationSettings({ settings, onSave }: { settings: any, onSave: (s
               <input 
                 type="number" 
                 value={localSettings.maxDelay}
-                onChange={e => setLocalSettings({...localSettings, maxDelay: parseInt(e.target.value)})}
+                onChange={e => updateLocal(prev => ({ ...prev, maxDelay: parseInt(e.target.value, 10) || 0 }))}
                 className="w-full bg-slate-50 border border-slate-200/80 px-3 py-2 rounded-lg text-xs font-mono focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none" 
               />
             </div>
@@ -2635,22 +3069,23 @@ function CommunicationSettings({ settings, onSave }: { settings: any, onSave: (s
               </div>
               <textarea 
                 value={localSettings.templates.attendance}
-                onChange={e => setLocalSettings({...localSettings, templates: {...localSettings.templates, attendance: e.target.value}})}
+                onChange={e => updateLocal(prev => ({ ...prev, templates: { ...prev.templates, attendance: e.target.value } }))}
                 placeholder="السلام عليكم ورحمة الله وبركاته\nنفيدكم بأن الطالب/ة {name} كان غائباً اليوم {day}. نرجو الاهتمام والتواصل مع الإدارة في حال وجود عذر."
                 className="w-full bg-slate-50 border border-slate-200/80 px-3 py-2 rounded-lg text-xs h-24 resize-none focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none" 
               />
               <div className="flex flex-wrap gap-1.5 pt-1 text-[10px] text-slate-500">
                 <span className="font-bold">المتغيرات المتاحة:</span>
-                <code className="bg-slate-100 text-indigo-700 px-1.5 py-0.5 rounded font-mono font-bold cursor-pointer" title="اسم اليوم بالعربي مثل: الأحد، الإثنين">{`{day}`}</code>
+                <button type="button" onClick={() => appendTemplateToken('attendance', '{day}')} className="bg-slate-100 hover:bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded font-mono font-bold cursor-pointer" title="إدراج اسم اليوم">{`{day}`}</button>
                 <span className="text-slate-400">(اسم اليوم)</span>
-                <code className="bg-slate-100 text-indigo-700 px-1.5 py-0.5 rounded font-mono font-bold cursor-pointer">{`{name}`}</code>
+                <button type="button" onClick={() => appendTemplateToken('attendance', '{name}')} className="bg-slate-100 hover:bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded font-mono font-bold cursor-pointer">{`{name}`}</button>
                 <span className="text-slate-400">(اسم الطالب)</span>
-                <code className="bg-slate-100 text-indigo-700 px-1.5 py-0.5 rounded font-mono font-bold cursor-pointer">{`{date}`}</code>
+                <button type="button" onClick={() => appendTemplateToken('attendance', '{date}')} className="bg-slate-100 hover:bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded font-mono font-bold cursor-pointer">{`{date}`}</button>
                 <span className="text-slate-400">(التاريخ الكامل)</span>
-                <code className="bg-slate-100 text-indigo-700 px-1.5 py-0.5 rounded font-mono font-bold cursor-pointer">{`{circle}`}</code>
+                <button type="button" onClick={() => appendTemplateToken('attendance', '{circle}')} className="bg-slate-100 hover:bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded font-mono font-bold cursor-pointer">{`{circle}`}</button>
                 <span className="text-slate-400">(اسم الحلقة)</span>
               </div>
             </div>
+
             <div className="space-y-1">
               <div className="flex items-center justify-between">
                 <label className="text-[11px] font-bold text-amber-700">قالب رسالة الغياب بعذر</label>
@@ -2660,23 +3095,73 @@ function CommunicationSettings({ settings, onSave }: { settings: any, onSave: (s
               </div>
               <textarea 
                 value={localSettings.templates.excusedAttendance ?? ''}
-                onChange={e => setLocalSettings({...localSettings, templates: {...localSettings.templates, excusedAttendance: e.target.value}})}
+                onChange={e => updateLocal(prev => ({ ...prev, templates: { ...prev.templates, excusedAttendance: e.target.value } }))}
                 placeholder="السلام عليكم ورحمة الله وبركاته\nنفيدكم بتسجيل غياب الطالب/ة {name} بعذر اليوم {day} الموافق {date}. نسأل الله له التوفيق والسداد."
                 className="w-full bg-amber-50/30 border border-amber-200/80 px-3 py-2 rounded-lg text-xs h-24 resize-none focus:bg-white focus:ring-2 focus:ring-amber-500 outline-none" 
               />
               <div className="flex flex-wrap gap-1.5 pt-1 text-[10px] text-slate-500">
                 <span className="font-bold">المتغيرات المتاحة:</span>
-                <code className="bg-slate-100 text-amber-800 px-1.5 py-0.5 rounded font-mono font-bold">{`{day}`}</code>
-                <code className="bg-slate-100 text-amber-800 px-1.5 py-0.5 rounded font-mono font-bold">{`{name}`}</code>
-                <code className="bg-slate-100 text-amber-800 px-1.5 py-0.5 rounded font-mono font-bold">{`{date}`}</code>
-                <code className="bg-slate-100 text-amber-800 px-1.5 py-0.5 rounded font-mono font-bold">{`{circle}`}</code>
+                {(['{day}', '{name}', '{date}', '{circle}'] as const).map(tok => (
+                  <button
+                    key={tok}
+                    type="button"
+                    onClick={() => appendTemplateToken('excusedAttendance', tok)}
+                    className="bg-slate-100 hover:bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-mono font-bold cursor-pointer"
+                  >
+                    {tok}
+                  </button>
+                ))}
               </div>
             </div>
+
+            {/* قالب رسالة عدم إنجاز المقرر اليومي */}
+            <div className="space-y-1.5 p-3.5 rounded-xl bg-emerald-50/35 border border-emerald-200/80">
+              <div className="flex flex-wrap items-center justify-between gap-1">
+                <label className="text-xs font-extrabold text-[#064E3B] flex items-center gap-1.5">
+                  <BookOpen size={14} />
+                  <span>قالب رسالة عدم إنجاز المقرر اليومي (حفظ / تراكمي / قديم)</span>
+                </label>
+                <span className="text-[10px] text-[#064E3B] font-bold">
+                  يدرج تلقائياً المقرر الذي لم يُنجزه الطالب فقط
+                </span>
+              </div>
+              <textarea
+                value={localSettings.templates.missedRecitation ?? DEFAULT_MISSED_RECITATION_TEMPLATE}
+                onChange={e => updateLocal(prev => ({ ...prev, templates: { ...prev.templates, missedRecitation: e.target.value } }))}
+                placeholder={DEFAULT_MISSED_RECITATION_TEMPLATE}
+                className="w-full bg-white border border-emerald-200 px-3 py-2.5 rounded-lg text-xs h-28 resize-y focus:ring-2 focus:ring-[#064E3B] outline-none leading-relaxed"
+              />
+              <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[10px] text-slate-600">
+                <span className="font-bold">اضغط لإدراج متغير:</span>
+                {[
+                  { token: '{missed_details}', desc: 'تفاصيل المقرر الناقص ومقداره اليومي' },
+                  { token: '{missed_tracks}', desc: 'أسماء المقررات الناقصة فقط' },
+                  { token: '{name}', desc: 'اسم الطالب' },
+                  { token: '{day}', desc: 'اليوم' },
+                  { token: '{date}', desc: 'التاريخ' },
+                  { token: '{circle}', desc: 'الحلقة' },
+                ].map(v => (
+                  <button
+                    key={v.token}
+                    type="button"
+                    onClick={() => appendTemplateToken('missedRecitation', v.token)}
+                    title={v.desc}
+                    className="bg-white border border-emerald-200 hover:bg-emerald-100 text-[#064E3B] px-2 py-0.5 rounded font-mono font-bold cursor-pointer transition-colors"
+                  >
+                    {v.token}
+                  </button>
+                ))}
+              </div>
+              <p className="text-[10px] text-slate-500 leading-relaxed">
+                مثال: إذا أنجز الطالب الحفظ والمراجعة ولم يُنجز التراكمي فقط، يستبدل النظام <code className="font-mono text-[#064E3B]">{`{missed_details}`}</code> بمقرر التراكمي ونص آياته المطلوبة عليه في ذلك اليوم فقط.
+              </p>
+            </div>
+
             <div className="space-y-1">
               <label className="text-[11px] font-bold text-slate-500">قالب جدول الحفظ</label>
               <textarea 
                 value={localSettings.templates.schedule}
-                onChange={e => setLocalSettings({...localSettings, templates: {...localSettings.templates, schedule: e.target.value}})}
+                onChange={e => updateLocal(prev => ({ ...prev, templates: { ...prev.templates, schedule: e.target.value } }))}
                 className="w-full bg-slate-50 border border-slate-200/80 px-3 py-2 rounded-lg text-xs h-24 resize-none focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none" 
               />
             </div>
@@ -2685,7 +3170,7 @@ function CommunicationSettings({ settings, onSave }: { settings: any, onSave: (s
                 <label className="text-[11px] font-bold text-slate-500">قالب تقرير الإنجاز الأسبوعي</label>
                 <textarea 
                   value={localSettings.templates.report}
-                  onChange={e => setLocalSettings({...localSettings, templates: {...localSettings.templates, report: e.target.value}})}
+                  onChange={e => updateLocal(prev => ({ ...prev, templates: { ...prev.templates, report: e.target.value } }))}
                   className="w-full bg-slate-50 border border-slate-200/80 px-3 py-2 rounded-lg text-xs h-24 resize-none focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none" 
                   placeholder="السلام عليكم، تقرير إنجاز الطالب {name}..."
                 />
@@ -2695,7 +3180,7 @@ function CommunicationSettings({ settings, onSave }: { settings: any, onSave: (s
                 <label className="text-[11px] font-bold text-slate-500">قالب تقرير الإنجاز الشهري</label>
                 <textarea 
                   value={localSettings.templates.monthlyReport ?? ''}
-                  onChange={e => setLocalSettings({...localSettings, templates: {...localSettings.templates, monthlyReport: e.target.value}})}
+                  onChange={e => updateLocal(prev => ({ ...prev, templates: { ...prev.templates, monthlyReport: e.target.value } }))}
                   className="w-full bg-slate-50 border border-slate-200/80 px-3 py-2 rounded-lg text-xs h-32 resize-none focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none" 
                   placeholder="السلام عليكم، تقرير الانجاز الشهري للطالب {name}..."
                 />
@@ -2711,7 +3196,7 @@ function CommunicationSettings({ settings, onSave }: { settings: any, onSave: (s
                   <label className="text-[11px] font-bold text-emerald-600">رسالة الأداء الممتاز (90% إلى 100%)</label>
                   <textarea 
                     value={localSettings.templates.monthlyMessageExcellent ?? ''}
-                    onChange={e => setLocalSettings({...localSettings, templates: {...localSettings.templates, monthlyMessageExcellent: e.target.value}})}
+                    onChange={e => updateLocal(prev => ({ ...prev, templates: { ...prev.templates, monthlyMessageExcellent: e.target.value } }))}
                     className="w-full bg-emerald-50/40 border border-emerald-200/70 px-3 py-2 rounded-lg text-xs h-20 resize-none focus:bg-white focus:ring-2 focus:ring-emerald-500 outline-none" 
                   />
                 </div>
@@ -2720,7 +3205,7 @@ function CommunicationSettings({ settings, onSave }: { settings: any, onSave: (s
                   <label className="text-[11px] font-bold text-amber-600">رسالة الأداء المتوسط / يحتاج تحسين (50% إلى 89%)</label>
                   <textarea 
                     value={localSettings.templates.monthlyMessageGood ?? ''}
-                    onChange={e => setLocalSettings({...localSettings, templates: {...localSettings.templates, monthlyMessageGood: e.target.value}})}
+                    onChange={e => updateLocal(prev => ({ ...prev, templates: { ...prev.templates, monthlyMessageGood: e.target.value } }))}
                     className="w-full bg-amber-50/40 border border-amber-200/70 px-3 py-2 rounded-lg text-xs h-20 resize-none focus:bg-white focus:ring-2 focus:ring-amber-500 outline-none" 
                   />
                 </div>
@@ -2729,7 +3214,7 @@ function CommunicationSettings({ settings, onSave }: { settings: any, onSave: (s
                   <label className="text-[11px] font-bold text-rose-600">رسالة الأداء الضعيف (أقل من 50%)</label>
                   <textarea 
                     value={localSettings.templates.monthlyMessageWeak ?? ''}
-                    onChange={e => setLocalSettings({...localSettings, templates: {...localSettings.templates, monthlyMessageWeak: e.target.value}})}
+                    onChange={e => updateLocal(prev => ({ ...prev, templates: { ...prev.templates, monthlyMessageWeak: e.target.value } }))}
                     className="w-full bg-rose-50/40 border border-rose-200/70 px-3 py-2 rounded-lg text-xs h-20 resize-none focus:bg-white focus:ring-2 focus:ring-rose-500 outline-none" 
                   />
                 </div>
@@ -2738,13 +3223,118 @@ function CommunicationSettings({ settings, onSave }: { settings: any, onSave: (s
           </div>
         </div>
 
-        <button
-          onClick={() => onSave(localSettings)}
-          className="w-full py-2.5 bg-indigo-600 text-white rounded-lg font-extrabold text-xs shadow-2xs hover:bg-indigo-700 transition-all cursor-pointer flex items-center justify-center gap-2"
+        {/* رسالة تأكيد الحفظ المتحركة */}
+        <AnimatePresence>
+          {saveFeedback && (
+            <motion.div
+              key={saveState === 'error' ? 'save-err' : 'save-ok'}
+              initial={{ opacity: 0, y: 8, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -6, scale: 0.98 }}
+              transition={{ type: 'spring', stiffness: 420, damping: 28 }}
+              role="status"
+              aria-live="polite"
+              className={`rounded-xl border px-4 py-3 flex items-center gap-3 ${
+                saveState === 'error'
+                  ? 'bg-rose-50 border-rose-200 text-rose-800'
+                  : 'bg-emerald-50 border-emerald-200 text-[#064E3B]'
+              }`}
+            >
+              <motion.div
+                initial={{ scale: 0.4, rotate: -25 }}
+                animate={{ scale: 1, rotate: 0 }}
+                transition={{ type: 'spring', stiffness: 500, damping: 20 }}
+                className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
+                  saveState === 'error'
+                    ? 'bg-rose-100 text-rose-700'
+                    : 'bg-[#064E3B] text-white'
+                }`}
+              >
+                {saveState === 'error' ? <AlertCircle size={17} /> : <CheckCircle2 size={18} />}
+              </motion.div>
+              <div className="min-w-0 flex-1">
+                <div className="text-xs font-black">{saveFeedback.text}</div>
+                {saveFeedback.detail && (
+                  <div className="text-[11px] font-medium opacity-80 mt-0.5">
+                    {saveFeedback.detail}
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* زر الحفظ مع أنميشن تأكيد سلس */}
+        <motion.button
+          type="button"
+          whileTap={{ scale: saveState === 'saving' ? 1 : 0.985 }}
+          disabled={saveState === 'saving'}
+          onClick={handleSaveClick}
+          className={`relative w-full min-h-[46px] py-2.5 px-4 rounded-xl font-extrabold text-xs sm:text-sm shadow-sm transition-colors cursor-pointer flex items-center justify-center gap-2 overflow-hidden disabled:cursor-wait ${
+            saveState === 'saved'
+              ? 'bg-emerald-600 text-white'
+              : saveState === 'error'
+                ? 'bg-rose-600 hover:bg-rose-700 text-white'
+                : 'bg-[#064E3B] hover:bg-emerald-900 text-white'
+          }`}
         >
-          <Check size={16} />
-          <span>حفظ جميع الإعدادات</span>
-        </button>
+          {saveState === 'saved' && (
+            <motion.span
+              aria-hidden="true"
+              initial={{ scale: 0.2, opacity: 0.45 }}
+              animate={{ scale: 2.8, opacity: 0 }}
+              transition={{ duration: 0.65, ease: 'easeOut' }}
+              className="pointer-events-none absolute w-24 h-24 rounded-full bg-white/40"
+            />
+          )}
+
+          <AnimatePresence mode="wait" initial={false}>
+            {saveState === 'saving' ? (
+              <motion.span
+                key="saving"
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                className="inline-flex items-center gap-2"
+              >
+                <Loader2 size={17} className="animate-spin" />
+                <span>جاري حفظ الإعدادات والقوالب...</span>
+              </motion.span>
+            ) : saveState === 'saved' ? (
+              <motion.span
+                key="saved"
+                initial={{ opacity: 0, scale: 0.85 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.9 }}
+                transition={{ type: 'spring', stiffness: 480, damping: 24 }}
+                className="inline-flex items-center gap-2"
+              >
+                <motion.span
+                  initial={{ scale: 0, rotate: -40 }}
+                  animate={{ scale: 1, rotate: 0 }}
+                  transition={{ type: 'spring', stiffness: 520, damping: 18 }}
+                  className="inline-flex"
+                >
+                  <CheckCircle2 size={18} />
+                </motion.span>
+                <span>تم الحفظ بنجاح</span>
+              </motion.span>
+            ) : (
+              <motion.span
+                key="idle"
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                className="inline-flex items-center gap-2"
+              >
+                <Check size={17} />
+                <span>
+                  {isDirty ? 'حفظ جميع التعديلات' : 'حفظ جميع الإعدادات'}
+                </span>
+              </motion.span>
+            )}
+          </AnimatePresence>
+        </motion.button>
       </div>
     </div>
   );

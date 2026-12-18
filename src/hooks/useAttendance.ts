@@ -7,6 +7,7 @@ import { useMemo, useCallback } from 'react';
 import { AcademicCycle, AttendanceRecord, AttendanceStatus, HolidayEntry } from '../types';
 import { useSharedDB } from './useSharedDB';
 import { resolveCycleWeekForDate } from '../core/engines/calendar';
+import { isProtectedGeneralSupervisor } from '../utils/adminPermissionsGuard';
 
 const EMPTY_RECORDS: AttendanceRecord[] = [];
 
@@ -64,10 +65,13 @@ export function useAttendance(options?: UseAttendanceOptions) {
 
   const isAttendanceAllowed = () => {
     try {
-      const userJson = typeof localStorage !== 'undefined' ? (localStorage.getItem('active_user') || localStorage.getItem('user')) : null;
+      const userJson =
+        typeof localStorage !== 'undefined'
+          ? localStorage.getItem('sms_logged_in_user') || localStorage.getItem('active_user') || localStorage.getItem('user')
+          : null;
       if (!userJson) return true;
       const u = JSON.parse(userJson);
-      if (!u || u.role === 'admin' || u.isSuperAdmin) return true;
+      if (!u || isProtectedGeneralSupervisor(u)) return true;
 
       const permsJson = typeof localStorage !== 'undefined' ? (localStorage.getItem('sms_permissions') || localStorage.getItem('db_permissions')) : null;
       if (permsJson) {

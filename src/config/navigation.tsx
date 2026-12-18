@@ -24,13 +24,14 @@ import {
   Compass,
   FileText,
   BookOpen,
+  ShieldCheck,
 } from 'lucide-react';
 
 export const DEFAULT_CATEGORIES: SidebarCategory[] = [
   {
     id: "cat_main",
     name: "الأساسية",
-    views: ["dashboard", "communications", "profile", "programs"],
+    views: ["dashboard", "supervisorFollowup", "communications", "profile", "programs"],
   },
   {
     id: "cat_students",
@@ -82,6 +83,13 @@ export const VIEWS_INFO: Record<string, ViewInfo> = {
     icon: <LayoutDashboard size={20} />,
     teacherAllowed: true,
     mobilePriority: 10,
+  },
+  supervisorFollowup: {
+    label: "متابعة المشرف",
+    shortLabel: "متابعة المشرف",
+    icon: <ShieldCheck size={20} />,
+    teacherAllowed: false,
+    mobilePriority: 15,
   },
   students: {
     label: "قائمة الطلاب",

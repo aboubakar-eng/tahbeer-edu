@@ -54,7 +54,7 @@
   /* Typography Families */
   --tb-font-heading: "Readex Pro", "Cairo", system-ui, -apple-system, sans-serif;
   --tb-font-body: "IBM Plex Sans Arabic", "Cairo", system-ui, -apple-system, sans-serif;
-  --tb-font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  --tb-font-mono: "Cairo", "IBM Plex Sans Arabic", "IBM Plex Mono", system-ui, -apple-system, sans-serif;
 
   /* Border Radii Scale */
   --tb-radius-sm: 0.375rem; /* 6px */

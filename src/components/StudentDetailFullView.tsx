@@ -1,9 +1,9 @@
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import {
   Users, User, Compass, Calendar, Star, MessageSquare, BarChart, Award,
   ArrowRight, Download, FileText, CheckCircle2, CheckCircle, XCircle,
   PlusCircle, Edit, Trash2, Clock, Timer, UserCheck, UserX, Settings,
-  ChevronUp, ChevronDown, Save, MoreHorizontal, X, Share2, BookOpen
+  ChevronUp, ChevronDown, Save, MoreHorizontal, X, Share2, BookOpen, Loader2
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import {
@@ -21,6 +21,7 @@ import { StudentSmartSetup } from "./StudentSmartSetup";
 import { StudentTrackingTable } from "./AttendanceView";
 import { SmartTrackingSession } from "../features/tracking";
 import { StudentEvaluationTab } from "../features/students/components/StudentEvaluationTab";
+import { StudentNotesTab } from "../features/students/components/StudentNotesTab";
 import { StudentSiblingsSection } from "../features/students/components/SiblingManagement";
 import { UnconfiguredCurriculumCard } from "../features/students/components/UnconfiguredCurriculumCard";
 import { useCircleSettings } from "../context/CircleSettingsContext";
@@ -60,6 +61,7 @@ interface StudentDetailFullViewProps {
   onUpdateStudent?: (student: Student) => void;
   onUpdateMultipleStudents?: (students: Student[]) => void;
   onBack: () => void;
+  backLabel?: string;
   onEdit?: () => void;
   hideEditBtn?: boolean;
   archiveDate?: string;
@@ -86,6 +88,7 @@ export const StudentDetailFullView: React.FC<StudentDetailFullViewProps> = ({
   onUpdateMultipleStudents,
   onSelectStudent,
   onBack,
+  backLabel = "العودة إلى الحلقة",
   onEdit,
   hideEditBtn,
   archiveDate,
@@ -100,6 +103,10 @@ export const StudentDetailFullView: React.FC<StudentDetailFullViewProps> = ({
   isReadOnlyArchive = false,
 }) => {
   const [activeTab, setActiveTab] = useState<StudentDetailTab>(initialTab);
+  const [tabResetNonce, setTabResetNonce] = useState<number>(0);
+  const [isSectionRefreshing, setIsSectionRefreshing] = useState<boolean>(false);
+  const sectionRefreshTimerRef = useRef<number | null>(null);
+  const contentAreaRef = useRef<HTMLElement>(null);
   const [isMobileMoreOpen, setIsMobileMoreOpen] = useState(false);
   const [isExportingPDF, setIsExportingPDF] = useState(false);
   const [editingRecordId, setEditingRecordId] = useState<string | null>(null);
@@ -122,21 +129,61 @@ export const StudentDetailFullView: React.FC<StudentDetailFullViewProps> = ({
       ? planDraftState.plan
       : resolveStudentSmartPlan(student);
 
-  // Notes State
-  const [isCreatingNote, setIsCreatingNote] = useState(false);
-  const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
-  const [newNote, setNewNote] = useState<any>({
-    title: "",
-    description: "",
-    pointsDeducted: 0,
-    image: "",
-    type: "positive",
-    date: new Date().toISOString().split("T")[0],
-  });
-  const [expandedNoteId, setExpandedNoteId] = useState<string | null>(null);
-  const [noteToDelete, setNoteToDelete] = useState<string | null>(null);
-
   const [isResetMonthModalOpen, setIsResetMonthModalOpen] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (sectionRefreshTimerRef.current !== null) {
+        window.clearTimeout(sectionRefreshTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleSelectTab = useCallback(
+    (tabId: StudentDetailTab) => {
+      setIsMobileMoreOpen(false);
+      if (tabId === activeTab) {
+        // إعادة ضبط القسم الحالي إلى بدايته (مثل الخروج من سورة بالمصحف أو شاشة فرعية بالمتابعة)
+        // مع تحميل خفيف وسريع يمنح المستخدم إحساساً واضحاً بالرجوع لبداية القسم
+        setEditingRecordId(null);
+        setCreatingPlanForStudentId(null);
+        setPlanDraftState(null);
+
+        if (sectionRefreshTimerRef.current !== null) {
+          window.clearTimeout(sectionRefreshTimerRef.current);
+        }
+
+        setIsSectionRefreshing(true);
+        setTabResetNonce((prev) => prev + 1);
+
+        if (typeof window !== "undefined") {
+          const topOffset = contentAreaRef.current
+            ? Math.max(0, contentAreaRef.current.getBoundingClientRect().top + window.scrollY - 96)
+            : 0;
+          window.scrollTo({ top: topOffset, behavior: "smooth" });
+        }
+
+        const prefersReduced =
+          typeof window !== "undefined" &&
+          window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+        const durationMs = prefersReduced ? 80 : 220;
+
+        sectionRefreshTimerRef.current = window.setTimeout(() => {
+          setIsSectionRefreshing(false);
+          sectionRefreshTimerRef.current = null;
+        }, durationMs);
+        return;
+      }
+
+      if (sectionRefreshTimerRef.current !== null) {
+        window.clearTimeout(sectionRefreshTimerRef.current);
+        sectionRefreshTimerRef.current = null;
+      }
+      setIsSectionRefreshing(false);
+      setActiveTab(tabId);
+    },
+    [activeTab],
+  );
 
   const handleResetCurrentMonthRecords = () => {
     if (isReadOnlyArchive) return;
@@ -219,87 +266,6 @@ export const StudentDetailFullView: React.FC<StudentDetailFullViewProps> = ({
       day: "numeric",
     }).format(d);
     return `${hijriDate} | ${gregorianDate}م`;
-  };
-
-  const handleDownloadSingleNote = (e: React.MouseEvent, note: any) => {
-    e.stopPropagation();
-    let singleText = `*اسم الطالب:* ${student.fullName}\n\n`;
-    singleText += `*عنوان الملاحظة:* ${note.title}\n`;
-    singleText += `*التاريخ:* ${note.date ? getFormattedDate(note.date) : "غير محدد"}\n`;
-    singleText += `*التفاصيل:*\n\`${note.description || "لا يوجد"}\`\n`;
-    singleText += `*نقاط السلوك:* ${note.pointsDeducted !== 0 ? Math.abs(note.pointsDeducted) : 0}\n\n`;
-    singleText += `تم الارسال بواسطة النظام\n--`;
-
-    if (navigator.share) {
-      navigator
-        .share({
-          title: `ملاحظة الطالب ${student.fullName}`,
-          text: singleText,
-        })
-        .catch(console.error);
-    } else {
-      const blob = new Blob([singleText], { type: "text/plain;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `ملاحظة_${student.fullName}_${note.title}.txt`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    }
-  };
-
-  const handleDownloadNotes = () => {
-    const positiveNotes =
-      student.behaviorNotes?.filter((n) => n.pointsDeducted >= 0) || [];
-    const negativeNotes =
-      student.behaviorNotes?.filter((n) => n.pointsDeducted < 0) || [];
-
-    let text = `*اسم الطالب:* ${student.fullName}\n\n`;
-
-    if (positiveNotes.length > 0) {
-      text += `*الملاحظات الايجابية:*\n`;
-      positiveNotes.forEach((note) => {
-        text += `*عنوان الملاحظة:* ${note.title}\n`;
-        text += `*التاريخ:* ${note.date ? getFormattedDate(note.date) : "غير محدد"}\n`;
-        text += `*التفاصيل:*\n\`${note.description || "لا يوجد"}\`\n`;
-        text += `*نقاط السلوك:* ${note.pointsDeducted !== 0 ? Math.abs(note.pointsDeducted) : 0}\n\n`;
-      });
-      text += "------\n\n";
-    }
-
-    if (negativeNotes.length > 0) {
-      text += `*الملاحظات السلبية:*\n`;
-      negativeNotes.forEach((note) => {
-        text += `*عنوان الملاحظة:* ${note.title}\n`;
-        text += `*التاريخ:* ${note.date ? getFormattedDate(note.date) : "غير محدد"}\n`;
-        text += `*التفاصيل:*\n\`${note.description || "لا يوجد"}\`\n`;
-        text += `*نقاط السلوك:* ${note.pointsDeducted !== 0 ? Math.abs(note.pointsDeducted) : 0}\n\n`;
-      });
-      text += "------\n\n";
-    }
-
-    text += `*مجموع الملاحظات الايجابية:* ${positiveNotes.length}\n`;
-    text += `*مجموع الملاحظات السلبية:* ${negativeNotes.length}\n\n`;
-    text += `تم الارسال بواسطة النظام\n--`;
-
-    if (navigator.share) {
-      navigator
-        .share({
-          title: `ملاحظات الطالب ${student.fullName}`,
-          text: text,
-        })
-        .catch(console.error);
-    } else {
-      const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `ملاحظات_${student.fullName}.txt`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    }
   };
 
   const studentRecords = records
@@ -403,7 +369,7 @@ export const StudentDetailFullView: React.FC<StudentDetailFullViewProps> = ({
             className="flex items-center gap-2 px-3.5 py-2 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200/80 rounded-xl text-xs font-black shadow-2xs transition-all cursor-pointer group active:scale-95 shrink-0"
           >
             <ArrowRight size={17} className="text-slate-500 group-hover:text-indigo-600 transition-colors" />
-            <span>العودة إلى الحلقة</span>
+            <span>{backLabel}</span>
           </button>
 
           <div className="h-6 w-[1px] bg-slate-200 hidden sm:block" />
@@ -483,7 +449,8 @@ export const StudentDetailFullView: React.FC<StudentDetailFullViewProps> = ({
             return (
               <button
                 key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => handleSelectTab(tab.id)}
+                title={isActive ? "انقر مجدداً للعودة إلى بداية القسم" : undefined}
                 className={`w-full flex items-center justify-between px-3.5 py-3 rounded-2xl font-bold text-xs transition-all cursor-pointer ${
                   isActive
                     ? "bg-indigo-600 text-white shadow-md shadow-indigo-200 scale-[1.01]"
@@ -520,7 +487,10 @@ export const StudentDetailFullView: React.FC<StudentDetailFullViewProps> = ({
         </aside>
 
         {/* Content Area */}
-        <main className="flex-1 w-full bg-white rounded-3xl p-5 sm:p-7 border border-slate-200/80 shadow-2xs min-h-[550px]">
+        <main
+          ref={contentAreaRef}
+          className="relative flex-1 w-full bg-white rounded-3xl p-5 sm:p-7 border border-slate-200/80 shadow-2xs min-h-[550px]"
+        >
           {/* Toast Notification */}
           <AnimatePresence>
             {isSavedToast && (
@@ -536,6 +506,13 @@ export const StudentDetailFullView: React.FC<StudentDetailFullViewProps> = ({
             )}
           </AnimatePresence>
 
+          {isSectionRefreshing ? (
+            <div className="flex flex-col items-center justify-center min-h-[380px] gap-2.5 text-slate-500 animate-in fade-in duration-150">
+              <Loader2 size={22} className="animate-spin text-[#064E3B]" />
+              <span className="text-xs font-bold">جاري العودة إلى بداية القسم...</span>
+            </div>
+          ) : (
+            <div key={`${activeTab}-${tabResetNonce}`} className="animate-in fade-in duration-150">
           {/* TAB 1: INFO */}
           {activeTab === "info" && (
             <div className="space-y-6 animate-in fade-in duration-200">
@@ -1026,263 +1003,13 @@ export const StudentDetailFullView: React.FC<StudentDetailFullViewProps> = ({
 
           {/* TAB 5: NOTES */}
           {activeTab === "notes" && (
-            <div className="space-y-4 animate-in fade-in duration-200">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-slate-50/80 rounded-2xl border border-slate-100">
-                <div className="flex items-center gap-3">
-                  <div className="h-10 w-10 bg-white rounded-xl flex items-center justify-center text-indigo-600 shadow-2xs shrink-0">
-                    <MessageSquare size={20} />
-                  </div>
-                  <div>
-                    <h3 className="text-sm font-black text-slate-800">
-                      سجل السلوك والملاحظات
-                    </h3>
-                    <p className="text-xs text-slate-500 font-bold">
-                      إضافة واستعراض الملاحظات السلوكية والتوجيهية ونقاط التميز
-                    </p>
-                  </div>
-                </div>
-
-                {!isCreatingNote && (
-                  <div className="flex items-center gap-2 flex-wrap">
-                    {student.behaviorNotes && student.behaviorNotes.length > 0 && (
-                      <button
-                        onClick={handleDownloadNotes}
-                        className="flex items-center gap-1.5 bg-white text-slate-700 border border-slate-200 px-3.5 py-2 rounded-xl text-xs font-bold hover:bg-slate-50 shadow-2xs cursor-pointer"
-                      >
-                        <Download size={14} />
-                        <span>تحميل الملاحظات</span>
-                      </button>
-                    )}
-                    {!isReadOnlyArchive && (
-                      <button
-                        onClick={() => setIsCreatingNote(true)}
-                        className="flex items-center gap-1.5 bg-indigo-600 text-white px-4 py-2 rounded-xl text-xs font-black shadow-2xs hover:bg-indigo-700 active:scale-95 cursor-pointer"
-                      >
-                        <PlusCircle size={14} />
-                        <span>إضافة ملاحظة</span>
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {isCreatingNote && (
-                <div className="bg-slate-50/70 border-2 border-indigo-100 rounded-2xl p-5 shadow-2xs space-y-4">
-                  <h4 className="font-black text-slate-800 text-xs flex items-center gap-2">
-                    <MessageSquare size={16} className="text-indigo-600" />
-                    {editingNoteId ? "تعديل الملاحظة" : "إضافة ملاحظة جديدة"}
-                  </h4>
-
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-500 mb-1">
-                        عنوان الملاحظة
-                      </label>
-                      <input
-                        type="text"
-                        value={newNote.title}
-                        onChange={(e) => setNewNote({ ...newNote, title: e.target.value })}
-                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 font-bold text-slate-700 text-xs outline-none focus:border-indigo-500 transition-all"
-                        placeholder="مثل: تأخر متكرر، إنجاز متميز..."
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-500 mb-1">
-                        التاريخ
-                      </label>
-                      <input
-                        type="date"
-                        value={newNote.date?.split("T")[0] || new Date().toISOString().split("T")[0]}
-                        onChange={(e) => setNewNote({ ...newNote, date: e.target.value })}
-                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 font-bold text-slate-700 text-xs outline-none focus:border-indigo-500 transition-all"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-bold text-slate-500 mb-1">
-                        نقاط السلوك (أو خصم)
-                      </label>
-                      <input
-                        type="number"
-                        value={newNote.pointsDeducted === 0 ? "" : newNote.pointsDeducted}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          setNewNote({
-                            ...newNote,
-                            pointsDeducted: val === "" || val === "-" ? val : parseInt(val) || 0,
-                          });
-                        }}
-                        className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 font-bold text-slate-700 text-xs outline-none focus:border-indigo-500 transition-all text-left"
-                        placeholder="0"
-                        dir="ltr"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-500 mb-1">
-                      التفاصيل والوصف
-                    </label>
-                    <textarea
-                      value={newNote.description}
-                      onChange={(e) => setNewNote({ ...newNote, description: e.target.value })}
-                      className="w-full h-24 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 resize-none outline-none focus:border-indigo-500 transition-all"
-                      placeholder="اكتب تفاصيل الملاحظة بالتفصيل..."
-                    />
-                  </div>
-
-                  <div className="flex gap-2 justify-end pt-3 border-t border-slate-200">
-                    <button
-                      onClick={() => {
-                        setIsCreatingNote(false);
-                        setEditingNoteId(null);
-                        setNewNote({
-                          title: "",
-                          description: "",
-                          pointsDeducted: 0,
-                          image: "",
-                          type: "positive",
-                        });
-                      }}
-                      className="px-4 py-2 rounded-xl text-slate-600 font-bold hover:bg-slate-200 text-xs cursor-pointer"
-                    >
-                      إلغاء
-                    </button>
-                    <button
-                      onClick={() => {
-                        if (onUpdateStudent && newNote.title) {
-                          const numericPoints = parseInt(newNote.pointsDeducted as any) || 0;
-                          if (editingNoteId) {
-                            onUpdateStudent({
-                              ...student,
-                              behaviorNotes: student.behaviorNotes?.map((n) =>
-                                n.id === editingNoteId
-                                  ? { ...n, ...newNote, pointsDeducted: numericPoints }
-                                  : n,
-                              ),
-                            });
-                          } else {
-                            const note = {
-                              id: typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2, 11),
-                              ...newNote,
-                              pointsDeducted: numericPoints,
-                              date: newNote.date || new Date().toISOString(),
-                              trackingYear: activeTrackingYear,
-                              trackingMonth: activeTrackingMonth,
-                            };
-                            onUpdateStudent({
-                              ...student,
-                              behaviorNotes: [note, ...(student.behaviorNotes || [])],
-                            });
-                          }
-                          setIsCreatingNote(false);
-                          setEditingNoteId(null);
-                          setNewNote({
-                            title: "",
-                            description: "",
-                            pointsDeducted: 0,
-                            image: "",
-                            type: "positive",
-                          });
-                        }
-                      }}
-                      disabled={!newNote.title}
-                      className="px-5 py-2 rounded-xl bg-indigo-600 text-white font-black hover:bg-indigo-700 shadow-2xs text-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-                    >
-                      <Save size={14} />
-                      <span>حفظ الملاحظة</span>
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {(!student.behaviorNotes || student.behaviorNotes.length === 0) && !isCreatingNote ? (
-                <div className="py-16 text-center text-slate-400 border-2 border-dashed border-slate-200 rounded-2xl">
-                  <MessageSquare className="mx-auto mb-2 text-slate-300" size={36} />
-                  <p className="font-black text-sm text-slate-600 mb-1">لا توجد ملاحظات مسجلة</p>
-                  <p className="text-xs text-slate-400">يمكنك إضافة ملاحظات سلوكية أو توجيهية للطالب بسهولة.</p>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {student.behaviorNotes?.map((note) => {
-                    const isExpanded = expandedNoteId === note.id;
-                    const isPositive = note.pointsDeducted >= 0;
-                    return (
-                      <div
-                        key={note.id}
-                        className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-2xs relative overflow-hidden"
-                      >
-                        <div className={`absolute top-0 right-0 w-1.5 h-full ${isPositive ? "bg-emerald-500" : "bg-rose-500"}`} />
-
-                        <div
-                          className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pr-2 cursor-pointer"
-                          onClick={() => setExpandedNoteId(isExpanded ? null : note.id)}
-                        >
-                          <div className="flex-1">
-                            <h4 className="font-black text-slate-800 text-sm flex items-center gap-2">
-                              {note.title}
-                              <span className={`text-[10px] px-2 py-0.5 rounded-md font-black ${isPositive ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-rose-50 text-rose-700 border border-rose-200"}`}>
-                                {isPositive ? "إيجابية" : "سلبية"} {note.pointsDeducted !== 0 ? `(${note.pointsDeducted > 0 ? `+${note.pointsDeducted}` : note.pointsDeducted} نقطة)` : ""}
-                              </span>
-                            </h4>
-                            <p className="text-xs text-slate-400 font-bold mt-1 flex items-center gap-1">
-                              <Clock size={12} />
-                              {note.date ? getFormattedDate(note.date) : "غير محدد"}
-                            </p>
-                          </div>
-
-                          <div className="flex items-center gap-1.5 self-end sm:self-auto">
-                            <button
-                              onClick={(e) => handleDownloadSingleNote(e, note)}
-                              className="p-2 text-slate-400 hover:text-slate-700 bg-slate-50 border border-slate-100 rounded-xl cursor-pointer"
-                              title="تحميل الملاحظة"
-                            >
-                              <Download size={14} />
-                            </button>
-                            {!isReadOnlyArchive && (
-                              <>
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setIsCreatingNote(true);
-                                    setEditingNoteId(note.id);
-                                    setNewNote({ ...note });
-                                  }}
-                                  className="p-2 text-slate-400 hover:text-indigo-600 bg-slate-50 border border-slate-100 rounded-xl cursor-pointer"
-                                  title="تعديل الملاحظة"
-                                >
-                                  <Edit size={14} />
-                                </button>
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setNoteToDelete(note.id);
-                                  }}
-                                  className="p-2 text-slate-400 hover:text-rose-600 bg-slate-50 border border-slate-100 rounded-xl cursor-pointer"
-                                  title="حذف الملاحظة"
-                                >
-                                  <Trash2 size={14} />
-                                </button>
-                              </>
-                            )}
-                            <div className="p-2 text-slate-400 bg-slate-50 rounded-xl">
-                              {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
-                            </div>
-                          </div>
-                        </div>
-
-                        {isExpanded && note.description && (
-                          <div className="mt-3 pt-3 border-t border-slate-100 pr-2">
-                            <p className="text-xs text-slate-700 font-medium whitespace-pre-wrap leading-relaxed">
-                              {note.description}
-                            </p>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+            <StudentNotesTab
+              student={student}
+              onUpdateStudent={onUpdateStudent}
+              activeTrackingYear={activeTrackingYear}
+              activeTrackingMonth={activeTrackingMonth}
+              isReadOnlyArchive={isReadOnlyArchive}
+            />
           )}
 
           {/* TAB 6: EVALUATION */}
@@ -1339,6 +1066,8 @@ export const StudentDetailFullView: React.FC<StudentDetailFullViewProps> = ({
               }
             />
           )}
+            </div>
+          )}
         </main>
       </div>
 
@@ -1353,10 +1082,7 @@ export const StudentDetailFullView: React.FC<StudentDetailFullViewProps> = ({
             return (
               <button
                 key={tab.id}
-                onClick={() => {
-                  setActiveTab(tab.id);
-                  setIsMobileMoreOpen(false);
-                }}
+                onClick={() => handleSelectTab(tab.id)}
                 className={`flex flex-col items-center justify-center gap-1 p-1.5 transition-all shrink-0 active:scale-95 cursor-pointer ${
                   isActive ? "text-indigo-600 font-black" : "text-slate-500 font-medium"
                 }`}
@@ -1443,10 +1169,7 @@ export const StudentDetailFullView: React.FC<StudentDetailFullViewProps> = ({
                   return (
                     <button
                       key={tab.id}
-                      onClick={() => {
-                        setActiveTab(tab.id);
-                        setIsMobileMoreOpen(false);
-                      }}
+                      onClick={() => handleSelectTab(tab.id)}
                       className={`flex items-center gap-3 p-3.5 rounded-2xl transition-all cursor-pointer ${
                         isActive
                           ? "bg-indigo-600 text-white shadow-md shadow-indigo-200"
@@ -1469,25 +1192,6 @@ export const StudentDetailFullView: React.FC<StudentDetailFullViewProps> = ({
           </div>
         )}
       </AnimatePresence>
-
-      {/* Note Delete Dialog */}
-      <ConfirmDialog
-        isOpen={!!noteToDelete}
-        onClose={() => setNoteToDelete(null)}
-        onConfirm={() => {
-          if (onUpdateStudent && noteToDelete) {
-            onUpdateStudent({
-              ...student,
-              behaviorNotes: student.behaviorNotes?.filter((n) => n.id !== noteToDelete),
-            });
-          }
-          setNoteToDelete(null);
-        }}
-        title="تأكيد حذف الملاحظة"
-        message="هل أنت متأكد من حذف هذه الملاحظة السلوكية أو التوجيهية وتعديلات نقاطها؟"
-        confirmText="نعم، احذف الملاحظة"
-        type="danger"
-      />
 
       {/* Reset Monthly Records Dialog */}
       <ConfirmDialog

@@ -139,6 +139,8 @@ export interface MushafNoteItem {
   date: string; // YYYY-MM-DD
   cycleId?: string;
   timestamp: string;
+  handled?: boolean;
+  handledAt?: string;
 }
 
 export type TrackingMode = 'classic' | 'smart';
@@ -400,6 +402,8 @@ export interface BehaviorNote {
   trackingYear?: number;
   trackingMonth?: number;
   type?: 'positive' | 'negative';
+  handled?: boolean;
+  handledAt?: string;
 }
 
 export interface ProgressLog {

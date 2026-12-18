@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { ActiveUser } from '../types';
 import { isComplexLinked, syncComplexInfoFromServer } from '../../utils/complexManager';
 import { verifyAppVersionAndHeartbeat, VersionCheckResult } from '../../utils/versionManager';
+import { isProtectedGeneralSupervisor } from '../../utils/adminPermissionsGuard';
 
 export interface UseAppAuthAndGatesOptions {
   onLogoutResetView?: () => void;
@@ -18,7 +19,13 @@ export function useAppAuthAndGates({ onLogoutResetView }: UseAppAuthAndGatesOpti
     const saved = localStorage.getItem('sms_logged_in_user');
     if (saved) {
       try {
-        return JSON.parse(saved);
+        const parsed = JSON.parse(saved);
+        if (parsed && isProtectedGeneralSupervisor(parsed) && !parsed.isSuperAdmin) {
+          const upgraded = { ...parsed, isSuperAdmin: true };
+          localStorage.setItem('sms_logged_in_user', JSON.stringify(upgraded));
+          return upgraded;
+        }
+        return parsed;
       } catch (e) {
         console.error('Failed to parse active user', e);
       }

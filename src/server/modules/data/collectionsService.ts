@@ -9,6 +9,7 @@ import { Server as SocketIOServer } from 'socket.io';
 import { getDbDir, getArchivesSafetyBackupFile, writeJsonAtomicForData } from '../../storage/fileStore';
 import { isViewPermittedForUser } from '../permissions/permissionsService';
 import { readAndSelfHealArchives, mergeAndSaveArchivesCollection } from '../archives/archivesService';
+import { sanitizePermissionsForGeneralSupervisor } from '../../../utils/adminPermissionsGuard';
 
 /**
  * يجلب بيانات مجموعة محددة (`students`, `circles`, `teachers`, `attendance`, `archives`, إلخ)
@@ -44,6 +45,28 @@ export function getCollectionData(rawCollection: string, user: any, queryIds?: s
       const parsed = JSON.parse(fs.readFileSync(file, 'utf8'));
       if (Array.isArray(parsed)) {
         const activeRecords = parsed.filter((item: any) => item && item.isDeleted !== true);
+        if (col === 'permissions') {
+          const { sanitized, changed } = sanitizePermissionsForGeneralSupervisor(activeRecords);
+          if (changed) {
+            try {
+              writeJsonAtomicForData(file, sanitized);
+            } catch (healErr) {
+              console.warn('[Permissions Self-Heal] Could not persist cleaned permissions.json:', healErr);
+            }
+          }
+          if (queryIds) {
+            const requestedIds = new Set(
+              String(queryIds)
+                .split(',')
+                .map((s) => s.trim())
+                .filter(Boolean)
+            );
+            if (requestedIds.size > 0) {
+              return sanitized.filter((item: any) => item && item.id && requestedIds.has(String(item.id)));
+            }
+          }
+          return sanitized;
+        }
         if (queryIds) {
           const requestedIds = new Set(
             String(queryIds)
@@ -116,7 +139,11 @@ export function saveCollectionData(rawCollection: string, user: any, body: any, 
     return { status: 200, body: { success: true } };
   }
 
-  const payload = Array.isArray(body) ? body.filter((item: any) => item && item.isDeleted !== true) : body;
+  let payload = Array.isArray(body) ? body.filter((item: any) => item && item.isDeleted !== true) : body;
+  if (col === 'permissions' && Array.isArray(payload)) {
+    const { sanitized } = sanitizePermissionsForGeneralSupervisor(payload);
+    payload = sanitized;
+  }
   writeJsonAtomicForData(file, payload);
   io.emit('db-update', { collection: col, data: payload });
   if (col === 'cycles' && Array.isArray(payload)) {

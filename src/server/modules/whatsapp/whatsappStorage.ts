@@ -15,6 +15,7 @@ export interface WhatsAppSettings {
   templates: {
     attendance: string;
     excusedAttendance: string;
+    missedRecitation: string;
     schedule: string;
     digitalReportLink: string;
     report: string;
@@ -35,6 +36,8 @@ export function getDefaultWhatsAppSettings(): WhatsAppSettings {
         'السلام عليكم ورحمة الله وبركاته\nنفيدكم بأن الطالب/ة {name} كان غائباً اليوم {date}. نرجو الاهتمام.',
       excusedAttendance:
         'السلام عليكم ورحمة الله وبركاته\nنفيدكم بتسجيل غياب الطالب/ة {name} بعذر اليوم {day} الموافق {date}. نسأل الله له التوفيق والسداد.',
+      missedRecitation:
+        'السلام عليكم ورحمة الله وبركاته\nنفيدكم بأن الطالب/ة {name} لم يُنجز اليوم {day} الموافق {date} المقرر التالي:\n{missed_details}\n\nنرجو المتابعة والحرص على إتمام المقرر، نسأل الله له التوفيق والسداد.',
       schedule: 'السلام عليكم\nإليك جدول الطالب/ة {name} للأسبوع الحالي:\n{schedule}',
       digitalReportLink:
         'السلام عليكم ورحمة الله وبركاته\n\nنرفق لكم رابط بوابة التقرير الرقمي الشامل لـ {name} لشهر {month_name}.\n\nالرابط: {link}\n\nنسأل الله له التوفيق والسداد.',

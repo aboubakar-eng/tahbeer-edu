@@ -1,14 +1,14 @@
-<!-- CODEMAP_FINGERPRINT: 26654dcdf855193fb96ce709 -->
+<!-- CODEMAP_FINGERPRINT: cd71de392b4c23a032626860 -->
 # الخريطة الهندسية الذكية لمنصة تحبير 2.0 (CODE_MAP.md)
 
 > **مستند مولّد آلياً عبر `ts-morph` (`npm run codemap`).**
 > يُستخدم كفهرس مركزي سريع للبحث عن الملفات والدوال والمكونات ومدخلاتها ومخرجاتها قبل إضافة أو تعديل أي كود.
 
 ## ملخص المؤشرات الهندسية
-- **إجمالي الملفات المفهرسة:** `316`
-- **إجمالي الدوال والمكونات والأنواع المصدّرة:** `953`
-- **ملفات تتجاوز مؤشر المراجعة (> 300 سطر):** `133` *(تنبيه لمراجعة وحدة المسؤولية SRP وليس تفكيكاً إجبارياً)*
-- **البصمة الهيكلية (AST Fingerprint):** `26654dcdf855193fb96ce709`
+- **إجمالي الملفات المفهرسة:** `333`
+- **إجمالي الدوال والمكونات والأنواع المصدّرة:** `997`
+- **ملفات تتجاوز مؤشر المراجعة (> 300 سطر):** `140` *(تنبيه لمراجعة وحدة المسؤولية SRP وليس تفكيكاً إجبارياً)*
+- **البصمة الهيكلية (AST Fingerprint):** `cd71de392b4c23a032626860`
 
 ## فهرس النطاقات السريع
 - **DesignSystem/Core:** 1 ملف
@@ -17,7 +17,7 @@
 - **DesignSystem/Tokens:** 1 ملف
 - **Tooling & Verification:** 17 ملف
 - **Server/Backend:** 34 ملف
-- **Application/Root:** 43 ملف
+- **Application/Root:** 58 ملف
 - **Application/Shell:** 17 ملف
 - **Features/Components:** 54 ملف
 - **Features/MasterPortal:** 2 ملف
@@ -30,12 +30,12 @@
 - **Features/Reports:** 18 ملف
 - **Features/Settings:** 14 ملف
 - **Features/Shared:** 3 ملف
-- **Features/Students:** 9 ملف
+- **Features/Students:** 10 ملف
 - **Features/Teachers:** 4 ملف
 - **Features/Tracking:** 13 ملف
 - **Client/Hooks:** 16 ملف
 - **Client/Services:** 7 ملف
-- **Core/Engines & Utils:** 11 ملف
+- **Core/Engines & Utils:** 12 ملف
 
 ---
 
@@ -520,13 +520,13 @@
 - **الصادرات والدوال (1):**
   - `registerCollectionsRoutes` **[Function | L20-L71]** · Inputs: `(app: Express, io: SocketIOServer)` $\rightarrow$ Output: `void` — يسجل مسارات القراءة والحفظ والمزامنة الجزئية لجميع مجموعات البيانات (`/api/data/:collection`).
 
-### `src/server/modules/data/collectionsService.ts` — `(198 lines)`
+### `src/server/modules/data/collectionsService.ts` — `(225 lines)`
 - **المسؤولية:** خدمة إدارة مجموعات البيانات الأساسية (الطلاب، الحلقات، المعلمين، الحضور، الرصد) والمزامنة الجزئية Delta Sync.
 - **الصادرات والدوال (4):**
-  - `getCollectionData` **[Function | L17-L66]** · Inputs: `(rawCollection: string, user: any, queryIds: string)` $\rightarrow$ Output: `auto` — يجلب بيانات مجموعة محددة (`students`, `circles`, `teachers`, `attendance`, `archives`, إلخ)
-  - `markCollectionItemsSynced` **[Function | L71-L98]** · Inputs: `(rawCollection: string, ids: any[])` $\rightarrow$ Output: `number` — يحدّث حالة المزامنة (`mark-synced`) لمجموعة من المعرفات داخل مجموعة البيانات.
-  - `saveCollectionData` **[Function | L103-L128]** · Inputs: `(rawCollection: string, user: any, body: any, io: SocketIOServer)` $\rightarrow$ Output: `auto` — يحفظ بيانات مجموعة كاملة مع حماية الأرشيف من المسح وتصفية السجلات المحذوفة (`Tombstone Safeguard`) وبث التحديث عبر Socket.IO.
-  - `patchCollectionDelta` **[Function | L133-L197]** · Inputs: `(rawCollection: string, user: any, body: any, io: SocketIOServer)` $\rightarrow$ Output: `auto` — ينفذ المزامنة الجزئية (Delta PATCH) للإضافات والتعديلات والحذف دون فقدان تعديلات المستخدمين المتزامنين.
+  - `getCollectionData` **[Function | L18-L89]** · Inputs: `(rawCollection: string, user: any, queryIds: string)` $\rightarrow$ Output: `auto` — يجلب بيانات مجموعة محددة (`students`, `circles`, `teachers`, `attendance`, `archives`, إلخ)
+  - `markCollectionItemsSynced` **[Function | L94-L121]** · Inputs: `(rawCollection: string, ids: any[])` $\rightarrow$ Output: `number` — يحدّث حالة المزامنة (`mark-synced`) لمجموعة من المعرفات داخل مجموعة البيانات.
+  - `saveCollectionData` **[Function | L126-L155]** · Inputs: `(rawCollection: string, user: any, body: any, io: SocketIOServer)` $\rightarrow$ Output: `auto` — يحفظ بيانات مجموعة كاملة مع حماية الأرشيف من المسح وتصفية السجلات المحذوفة (`Tombstone Safeguard`) وبث التحديث عبر Socket.IO.
+  - `patchCollectionDelta` **[Function | L160-L224]** · Inputs: `(rawCollection: string, user: any, body: any, io: SocketIOServer)` $\rightarrow$ Output: `auto` — ينفذ المزامنة الجزئية (Delta PATCH) للإضافات والتعديلات والحذف دون فقدان تعديلات المستخدمين المتزامنين.
 
 ### `src/server/modules/notifications/notificationsRoutes.ts` — `[⚠️ REVIEW_SIZE: 373 lines > 300]`
 - **المسؤولية:** نظام الإشعارات الداخلية، التعاميم، الشات العام للمعلمين والمشرفين، وإشعارات الجوال الخلفية (Web Push).
@@ -555,10 +555,10 @@
   - `saveParentReports` **[Function | L29-L35]** · Inputs: `(reports: any[])` $\rightarrow$ Output: `void`
   - `registerParentReportsRoutes` **[Function | L40-L200]** · Inputs: `(app: Express)` $\rightarrow$ Output: `void` — يسجل مسارات بوابة أولياء الأمور العامة ومسارات الإدارة والمزامنة (`/api/public/parent-report*`, `/api/admin/parent-reports/*`).
 
-### `src/server/modules/permissions/permissionsService.ts` — `(46 lines)`
+### `src/server/modules/permissions/permissionsService.ts` — `(47 lines)`
 - **المسؤولية:** خدمة التحقق من صلاحيات الوصول للواجهات والعمليات (Role & User-Level View Permissions Service).
 - **الصادرات والدوال (1):**
-  - `isViewPermittedForUser` **[Function | L14-L45]** · Inputs: `(user: any, viewId: string)` $\rightarrow$ Output: `boolean` — يتحقق مما إذا كان المستخدم يملك صلاحية الوصول إلى واجهة أو عملية محددة (مثل `attendance`)
+  - `isViewPermittedForUser` **[Function | L15-L46]** · Inputs: `(user: any, viewId: string)` $\rightarrow$ Output: `boolean` — يتحقق مما إذا كان المستخدم يملك صلاحية الوصول إلى واجهة أو عملية محددة (مثل `attendance`)
 
 ### `src/server/modules/tracking/trackingSettingsRoutes.ts` — `(71 lines)`
 - **المسؤولية:** مسارات API لإعدادات الشهر الأكاديمي، الخصومات والأوزان، وإعدادات الرصد ومسارات الحلقات.
@@ -596,21 +596,21 @@
 - **الصادرات والدوال (1):**
   - `registerWhatsAppRoutes` **[Function | L21-L375]** · Inputs: `(app: Express, io: SocketIOServer, wa: WhatsAppManager)` $\rightarrow$ Output: `void` — يسجل مسارات واتساب، الطابور، السجل التاريخي، وإعدادات القوالب.
 
-### `src/server/modules/whatsapp/whatsappStorage.ts` — `(238 lines)`
+### `src/server/modules/whatsapp/whatsappStorage.ts` — `(241 lines)`
 - **المسؤولية:** طبقة تخزين واسترجاع إعدادات قوالب واتساب، الطوابير المستمرة، والحسابات المسجلة (WhatsApp Persistence Layer).
 - **الصادرات والدوال (12):**
-  - `WhatsAppSettings` **[Type/Interface | L11-L26]**
-  - `getDefaultWhatsAppSettings` **[Function | L28-L65]** · Inputs: `()` $\rightarrow$ Output: `WhatsAppSettings`
-  - `loadRegisteredAccountsFromDisk` **[Function | L67-L86]** · Inputs: `(registeredAccounts: Map<string, { pushname: string; number: string }>)` $\rightarrow$ Output: `void`
-  - `saveRegisteredAccountsToDisk` **[Function | L88-L100]** · Inputs: `(registeredAccounts: Map<string, { pushname: string; number: string }>)` $\rightarrow$ Output: `void`
-  - `saveQueuesToDisk` **[Function | L102-L112]** · Inputs: `(queues: Map<string, any[]>)` $\rightarrow$ Output: `void`
-  - `loadQueuesFromDisk` **[Function | L114-L145]** · Inputs: `(queues: Map<string, any[]>)` $\rightarrow$ Output: `void`
-  - `loadWhatsAppSettingsFromDisk` **[Function | L147-L166]** · Inputs: `()` $\rightarrow$ Output: `WhatsAppSettings`
-  - `saveWhatsAppSettingsToDisk` **[Function | L168-L178]** · Inputs: `(settings: WhatsAppSettings)` $\rightarrow$ Output: `void`
-  - `PortableDispatchItem` **[Type/Interface | L180-L188]**
-  - `PortableDispatchBatch` **[Type/Interface | L190-L196]**
-  - `savePortableDispatchBatch` **[Function | L198-L224]** · Inputs: `(batch: PortableDispatchBatch)` $\rightarrow$ Output: `void`
-  - `getPortableDispatchBatch` **[Function | L226-L236]** · Inputs: `(token: string)` $\rightarrow$ Output: `PortableDispatchBatch | null`
+  - `WhatsAppSettings` **[Type/Interface | L11-L27]**
+  - `getDefaultWhatsAppSettings` **[Function | L29-L68]** · Inputs: `()` $\rightarrow$ Output: `WhatsAppSettings`
+  - `loadRegisteredAccountsFromDisk` **[Function | L70-L89]** · Inputs: `(registeredAccounts: Map<string, { pushname: string; number: string }>)` $\rightarrow$ Output: `void`
+  - `saveRegisteredAccountsToDisk` **[Function | L91-L103]** · Inputs: `(registeredAccounts: Map<string, { pushname: string; number: string }>)` $\rightarrow$ Output: `void`
+  - `saveQueuesToDisk` **[Function | L105-L115]** · Inputs: `(queues: Map<string, any[]>)` $\rightarrow$ Output: `void`
+  - `loadQueuesFromDisk` **[Function | L117-L148]** · Inputs: `(queues: Map<string, any[]>)` $\rightarrow$ Output: `void`
+  - `loadWhatsAppSettingsFromDisk` **[Function | L150-L169]** · Inputs: `()` $\rightarrow$ Output: `WhatsAppSettings`
+  - `saveWhatsAppSettingsToDisk` **[Function | L171-L181]** · Inputs: `(settings: WhatsAppSettings)` $\rightarrow$ Output: `void`
+  - `PortableDispatchItem` **[Type/Interface | L183-L191]**
+  - `PortableDispatchBatch` **[Type/Interface | L193-L199]**
+  - `savePortableDispatchBatch` **[Function | L201-L227]** · Inputs: `(batch: PortableDispatchBatch)` $\rightarrow$ Output: `void`
+  - `getPortableDispatchBatch` **[Function | L229-L239]** · Inputs: `(token: string)` $\rightarrow$ Output: `PortableDispatchBatch | null`
 
 ### `src/server/security.ts` — `(59 lines)`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
@@ -650,20 +650,39 @@
   - `CLOUD_SYNC_ENABLED` **[Const | L8-L8]** — Global Configuration for Tahbeer SMS Platform
   - `FIREBASE_ENABLED` **[Const | L9-L9]**
 
-### `src/config/navigation.tsx` — `(262 lines)`
+### `src/config/navigation.tsx` — `(270 lines)`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (3):**
-  - `DEFAULT_CATEGORIES` **[Const | L29-L68]**
-  - `ViewInfo` **[Type/Interface | L70-L76]**
-  - `VIEWS_INFO` **[Const | L78-L261]**
+  - `DEFAULT_CATEGORIES` **[Const | L30-L69]**
+  - `ViewInfo` **[Type/Interface | L71-L77]**
+  - `VIEWS_INFO` **[Const | L79-L269]**
 
-### `src/features/communication/PortableDispatchPortal.tsx` — `[⚠️ REVIEW_SIZE: 478 lines > 300]`
+### `src/features/communication/missedRecitationHelper.ts` — `[⚠️ REVIEW_SIZE: 506 lines > 300]`
+- **المسؤولية:** محرك مساعد نقي لتحديد الطلاب الذين لم يُتمّوا مقررهم اليومي (حفظ / تراكمي / مراجعة قديمة)
+- **الصادرات والدوال (8):**
+  - `MissedTrackKey` **[Type/Interface | L39-L39]**
+  - `MissedTrackItem` **[Type/Interface | L41-L47]**
+  - `StudentMissedRecitationAnalysis` **[Type/Interface | L49-L54]**
+  - `DEFAULT_MISSED_RECITATION_TEMPLATE` **[Const | L56-L60]**
+  - `MISSED_TRACK_LABELS` **[Const | L62-L66]**
+  - `AnalyzeMissedRecitationOptions` **[Type/Interface | L309-L316]**
+  - `analyzeStudentMissedRecitationForDate` **[Function | L322-L470]** · Inputs: `({
+  student,
+  selectedDate,
+  attendanceRecords,
+  globalCircleSettings,
+  circleTracks,
+  includeUnrecordedAttendance = false,
+}: AnalyzeMissedRecitationOptions)` $\rightarrow$ Output: `StudentMissedRecitationAnalysis | null` — يحلل حالة الطالب في تاريخ محدد ويعيد قائمة المسارات التي لم يُتمّها فقط مع نص مقررها الفعلي.
+  - `formatMissedRecitationMessage` **[Function | L475-L505]** · Inputs: `(params: { template?: string; studentName: string; dayName: string; selectedDate: string; circleNam)` $\rightarrow$ Output: `string` — يبني نص الرسالة المخصص للطالب بذكر المقررات التي لم ينجزها فقط مع مقدار/نص المقرر المطلوب عليه بذاك اليوم.
+
+### `src/features/communication/PortableDispatchPortal.tsx` — `[⚠️ REVIEW_SIZE: 481 lines > 300]`
 - **المسؤولية:** واجهة إرسال الرسائل المحمولة عبر المتصفح (?dispatch=<token>) بهوية Tahbeer Emerald.
 - **الصادرات والدوال (2):**
   - `PortableDispatchPortalProps` **[Type/Interface | L28-L30]**
-  - `PortableDispatchPortal` **[Component | L32-L477]** · Inputs: `({ token }: PortableDispatchPortalProps)` $\rightarrow$ Output: `auto`
+  - `PortableDispatchPortal` **[Component | L32-L480]** · Inputs: `({ token }: PortableDispatchPortalProps)` $\rightarrow$ Output: `auto`
 
-### `src/features/communication/portableSender.ts` — `[⚠️ REVIEW_SIZE: 914 lines > 300]`
+### `src/features/communication/portableSender.ts` — `[⚠️ REVIEW_SIZE: 915 lines > 300]`
 - **المسؤولية:** مولد ملفات وروابط الإرسال المحمولة (Self-Contained HTML & Web Dispatch Generator) بهوية Tahbeer Emerald.
 - **الصادرات والدوال (12):**
   - `PortableSenderItem` **[Type/Interface | L6-L14]**
@@ -675,9 +694,9 @@
   - `encodeDispatchPayloadToBase64` **[Function | L74-L108]** · Inputs: `(payload: PortableSenderPayload)` $\rightarrow$ Output: `string` — يشفر بيانات الدفعة بصيغة Base64 آمنة لـ UTF-8 لتضمينها في رابط سفاري المباشر (#data=...) دون الاعتماد على الخادم.
   - `decodeDispatchPayloadFromBase64` **[Function | L113-L149]** · Inputs: `(encoded: string)` $\rightarrow$ Output: `PortableSenderPayload | null` — يفك تشفير بيانات الدفعة من رابط سفاري المباشر (#data=...).
   - `buildStandaloneDispatchWebUrl` **[Function | L154-L163]** · Inputs: `(payload: PortableSenderPayload, baseOriginUrl: string)` $\rightarrow$ Output: `string` — يبني رابط ويب كامل يفتح مباشرة في سفاري أو كروم ويحتوي على البيانات مشفرة ذاتياً في الـ Hash (#data=...).
-  - `buildStandaloneDispatchHtml` **[Function | L178-L872]** · Inputs: `(payload: PortableSenderPayload)` $\rightarrow$ Output: `string` — يبني ملف HTML تفاعلي مستقل بذاته (Self-Contained HTML).
-  - `downloadStandaloneDispatchHtml` **[Function | L877-L889]** · Inputs: `(payload: PortableSenderPayload)` $\rightarrow$ Output: `void` — يحمّل ملف الإرسال التفاعلي بصيغة .html على جهاز المستخدم (جوال أو كمبيوتر).
-  - `shareStandaloneDispatchHtml` **[Function | L894-L913]** · Inputs: `(payload: PortableSenderPayload)` $\rightarrow$ Output: `Promise<boolean>` — يشارك ملف الإرسال التفاعلي عبر واجهة المشاركة الأصلية للجوال (Web Share API) إن كانت مدعومة.
+  - `buildStandaloneDispatchHtml` **[Function | L178-L873]** · Inputs: `(payload: PortableSenderPayload)` $\rightarrow$ Output: `string` — يبني ملف HTML تفاعلي مستقل بذاته (Self-Contained HTML).
+  - `downloadStandaloneDispatchHtml` **[Function | L878-L890]** · Inputs: `(payload: PortableSenderPayload)` $\rightarrow$ Output: `void` — يحمّل ملف الإرسال التفاعلي بصيغة .html على جهاز المستخدم (جوال أو كمبيوتر).
+  - `shareStandaloneDispatchHtml` **[Function | L895-L914]** · Inputs: `(payload: PortableSenderPayload)` $\rightarrow$ Output: `Promise<boolean>` — يشارك ملف الإرسال التفاعلي عبر واجهة المشاركة الأصلية للجوال (Web Share API) إن كانت مدعومة.
 
 ### `src/features/communication/PortableSenderModal.tsx` — `[⚠️ REVIEW_SIZE: 373 lines > 300]`
 - **المسؤولية:** نافذة رابط الإرسال المباشر لمتصفح الجوال (Safari / Chrome) مع باركود QR وتحميل ملف HTML.
@@ -1012,6 +1031,181 @@
   - `BehaviorChartEventPoint` **[Type/Interface | L124-L137]**
   - `StatisticsComputedDataset` **[Type/Interface | L139-L165]**
 
+### `src/features/supervision/components/MobileFilterSheet.tsx` — `(209 lines)`
+- **المسؤولية:** نافذة سفلية مدمجة للفلاتر على الجوال لتوفير ارتفاع الشاشة الأولى وإبقاء التصفح سلساً بيد واحدة.
+- **الصادرات والدوال (1):**
+  - `MobileFilterSheet` **[Component | L31-L208]** · Inputs: `({
+  isOpen,
+  onClose,
+  scope,
+  onChangeScope,
+  selectedDate,
+  onChangeDate,
+  selectedCircleId,
+  onChangeCircleId,
+  circles,
+  searchQuery,
+  onChangeSearchQuery,
+  unit,
+  onChangeUnit,
+  onReset,
+}: any)` $\rightarrow$ Output: `JSX.Element`
+
+### `src/features/supervision/components/StruggleCategoryFilter.tsx` — `(69 lines)`
+- **المسؤولية:** غلاف متخصص لتصفية أسباب التعثر يعتمد على المكون الموحد SupervisionCategoryFilter.
+- **الصادرات والدوال (2):**
+  - `STRUGGLE_CATEGORY_LABELS` **[Const | L13-L22]**
+  - `StruggleCategoryFilter` **[Component | L41-L68]** · Inputs: `({
+  category,
+  counts,
+  isDesktop,
+  onChange,
+}: any)` $\rightarrow$ Output: `JSX.Element`
+
+### `src/features/supervision/components/SupervisionCategoryFilter.tsx` — `[⚠️ REVIEW_SIZE: 340 lines > 300]`
+- **المسؤولية:** مكون تصفية موحّد لأقسام متابعة المشرف (التقدم والمتعثرون):
+- **الصادرات والدوال (2):**
+  - `SupervisionFilterOption` **[Type/Interface | L15-L20]**
+  - `SupervisionCategoryFilter` **[Component | L67-L339]** · Inputs: `({
+  value,
+  allOption,
+  options,
+  isDesktop,
+  tone,
+  triggerLabel,
+  sheetTitle,
+  sheetSubtitle,
+  activeGroupLabel,
+  unitLabel = 'طالب',
+  onChange,
+}: SupervisionCategoryFilterProps<T>)` $\rightarrow$ Output: `auto`
+
+### `src/features/supervision/components/SupervisorCirclesTab.tsx` — `(246 lines)`
+- **المسؤولية:** قسم "الحلقات والمعلمون":
+- **الصادرات والدوال (1):**
+  - `SupervisorCirclesTab` **[Component | L45-L245]** · Inputs: `({
+  rows,
+  scope,
+  isDesktop,
+  onInspectCircle,
+}: any)` $\rightarrow$ Output: `JSX.Element`
+
+### `src/features/supervision/components/SupervisorDetailOverlay.tsx` — `[⚠️ REVIEW_SIZE: 516 lines > 300]`
+- **المسؤولية:** لوحة التفاصيل الكاملة: تظهر كـ Side Drawer من اليسار على الكمبيوتر،
+- **الصادرات والدوال (2):**
+  - `SupervisorDetailTarget` **[Type/Interface | L28-L31]**
+  - `SupervisorDetailOverlay` **[Component | L87-L227]** · Inputs: `({
+  target,
+  isDesktop,
+  scope,
+  unit,
+  onClose,
+  onFilterByCircle,
+  onOpenStudentProfile,
+  onOpenStudentSheet,
+}: any)` $\rightarrow$ Output: `JSX.Element`
+
+### `src/features/supervision/components/SupervisorNotesTab.tsx` — `(201 lines)`
+- **المسؤولية:** قسم "ملاحظات المعلمين":
+- **الصادرات والدوال (1):**
+  - `SupervisorNotesTab` **[Component | L33-L200]** · Inputs: `({
+  notes,
+  isDesktop,
+  onOpenStudentNotes,
+  onMarkNoteHandled,
+}: any)` $\rightarrow$ Output: `JSX.Element`
+
+### `src/features/supervision/components/SupervisorPaginationBar.tsx` — `(72 lines)`
+- **المسؤولية:** وحدة برمجية ضمن منصة تحبير
+- **الصادرات والدوال (1):**
+  - `SupervisorPaginationBar` **[Component | L20-L71]** · Inputs: `({
+  currentPage,
+  totalPages,
+  totalItems,
+  pageSize,
+  itemLabel = 'عنصر',
+  onPageChange,
+}: any)` $\rightarrow$ Output: `JSX.Element`
+
+### `src/features/supervision/components/SupervisorProgressTab.tsx` — `[⚠️ REVIEW_SIZE: 396 lines > 300]`
+- **المسؤولية:** قسم "التقدم والأوجه":
+- **الصادرات والدوال (1):**
+  - `SupervisorProgressTab` **[Component | L113-L395]** · Inputs: `({
+  rows,
+  summary,
+  scope,
+  unit,
+  isDesktop,
+  onInspectStudent,
+}: any)` $\rightarrow$ Output: `JSX.Element`
+
+### `src/features/supervision/components/SupervisorStrugglingTab.tsx` — `(221 lines)`
+- **المسؤولية:** قسم "المتعثرون ومقدار التعثر":
+- **الصادرات والدوال (1):**
+  - `SupervisorStrugglingTab` **[Component | L43-L220]** · Inputs: `({
+  rows,
+  scope: _scope,
+  unit,
+  isDesktop,
+  onInspectStudent,
+}: any)` $\rightarrow$ Output: `JSX.Element`
+
+### `src/features/supervision/hooks/useIsDesktopViewport.ts` — `(39 lines)`
+- **المسؤولية:** خطاف خفيف لتمييز عرض الكمبيوتر (>= 768px) عن عرض الجوال (< 768px) لتقديم تجربتين مخصصتين.
+- **الصادرات والدوال (1):**
+  - `useIsDesktopViewport` **[Hook | L13-L38]** · Inputs: `()` $\rightarrow$ Output: `boolean`
+
+### `src/features/supervision/hooks/useSupervisorFollowupData.ts` — `[⚠️ REVIEW_SIZE: 808 lines > 300]`
+- **المسؤولية:** يجمع بيانات شاشة "متابعة المشرف" بالاعتماد الكامل على المحرك الموحد الموجود
+- **الصادرات والدوال (2):**
+  - `UseSupervisorFollowupDataParams` **[Type/Interface | L51-L70]**
+  - `useSupervisorFollowupData` **[Hook | L127-L807]** · Inputs: `(params: UseSupervisorFollowupDataParams)` $\rightarrow$ Output: `auto`
+
+### `src/features/supervision/index.ts` — `(25 lines)`
+- **المسؤولية:** وحدة برمجية ضمن منصة تحبير
+- **الصادرات (Exports):** *(ملف تنفيذي داخلي بدون صادرات مباشرة)*
+
+### `src/features/supervision/SupervisorFollowupView.tsx` — `[⚠️ REVIEW_SIZE: 894 lines > 300]`
+- **المسؤولية:** شاشة "متابعة المشرف" بتجربتين مخصصتين:
+- **الصادرات والدوال (3):**
+  - `SupervisorReturnSnapshot` **[Type/Interface | L54-L62]**
+  - `SupervisorFollowupViewProps` **[Type/Interface | L64-L84]**
+  - `SupervisorFollowupView` **[Component | L109-L893]** · Inputs: `({
+  students,
+  circles,
+  teachers,
+  attendanceRecords,
+  teacherRecords,
+  activeCycle,
+  activeCycleWeeks,
+  holidays = [],
+  trackingYear,
+  trackingMonth,
+  academicMonthStartDate,
+  manualTrackingEnabled,
+  onOpenStudentProfile,
+  onOpenStudentSheet,
+  onOpenStudentNotes,
+  onUpdateStudent,
+  initialReturnSnapshot,
+  onSaveReturnSnapshot,
+  onConsumeReturnSnapshot,
+}: any)` $\rightarrow$ Output: `JSX.Element`
+
+### `src/features/supervision/types.ts` — `(140 lines)`
+- **المسؤولية:** أنواع البيانات الخاصة بشاشة "متابعة المشرف" (مبنية مباشرة فوق مخرجات المحرك الموحد دون أي محرك حسابي جديد).
+- **الصادرات والدوال (10):**
+  - `SupervisionScope` **[Type/Interface | L21-L21]**
+  - `SupervisionTab` **[Type/Interface | L22-L22]**
+  - `DeficitDisplayUnit` **[Type/Interface | L23-L23]**
+  - `StudentDailyStatus` **[Type/Interface | L25-L31]**
+  - `StruggleCategory` **[Type/Interface | L33-L41]**
+  - `SupervisionNoteSource` **[Type/Interface | L43-L43]**
+  - `SupervisorCircleRow` **[Type/Interface | L45-L70]**
+  - `SupervisorStudentRow` **[Type/Interface | L72-L92]**
+  - `SupervisorNoteItem` **[Type/Interface | L94-L106]**
+  - `SupervisorPulseSummary` **[Type/Interface | L108-L139]**
+
 ### `src/features/tour/components/SpotlightCoachmarkLayer.tsx` — `[⚠️ REVIEW_SIZE: 1076 lines > 300]`
 - **المسؤولية:** CSS selectors in priority order (first visible matching element wins)
 - **الصادرات والدوال (4):**
@@ -1170,7 +1364,7 @@
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات (Exports):** *(ملف تنفيذي داخلي بدون صادرات مباشرة)*
 
-### `src/types.ts` — `[⚠️ REVIEW_SIZE: 782 lines > 300]`
+### `src/types.ts` — `[⚠️ REVIEW_SIZE: 786 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (15):**
   - `SidebarCategory` **[Type/Interface | L6-L10]**
@@ -1179,15 +1373,15 @@
   - `StudentModalProps` **[Type/Interface | L53-L58]**
   - `StudentCircleHistoryEntry` **[Type/Interface | L62-L73]**
   - `Student` **[Type/Interface | L75-L123]**
-  - `MushafNoteItem` **[Type/Interface | L128-L142]**
-  - `QuranBlock` **[Type/Interface | L148-L161]**
-  - `CurriculumSegment` **[Type/Interface | L163-L174]**
-  - `TrackDefinition` **[Type/Interface | L178-L193]**
-  - `CircleTracksConfig` **[Type/Interface | L195-L200]**
-  - `StudentSmartPlan` **[Type/Interface | L202-L267]**
-  - `CircleTrackingSettings` **[Type/Interface | L269-L279]**
-  - `VerseRangeRef` **[Type/Interface | L281-L291]**
-  - `UnifiedTrackSnapshot` **[Type/Interface | L293-L304]**
+  - `MushafNoteItem` **[Type/Interface | L128-L144]**
+  - `QuranBlock` **[Type/Interface | L150-L163]**
+  - `CurriculumSegment` **[Type/Interface | L165-L176]**
+  - `TrackDefinition` **[Type/Interface | L180-L195]**
+  - `CircleTracksConfig` **[Type/Interface | L197-L202]**
+  - `StudentSmartPlan` **[Type/Interface | L204-L269]**
+  - `CircleTrackingSettings` **[Type/Interface | L271-L281]**
+  - `VerseRangeRef` **[Type/Interface | L283-L293]**
+  - `UnifiedTrackSnapshot` **[Type/Interface | L295-L306]**
 
 ### `src/vite-env.d.ts` — `(11 lines)`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
@@ -1210,22 +1404,22 @@
   - `UseAppAcademicStateOptions` **[Type/Interface | L39-L87]**
   - `useAppAcademicState` **[Hook | L89-L841]** · Inputs: `(options: UseAppAcademicStateOptions)` $\rightarrow$ Output: `auto`
 
-### `src/app/hooks/useAppAuthAndGates.ts` — `(187 lines)`
+### `src/app/hooks/useAppAuthAndGates.ts` — `(194 lines)`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (2):**
-  - `UseAppAuthAndGatesOptions` **[Type/Interface | L6-L8]**
-  - `useAppAuthAndGates` **[Hook | L10-L186]** · Inputs: `({ onLogoutResetView }: UseAppAuthAndGatesOptions)` $\rightarrow$ Output: `auto`
+  - `UseAppAuthAndGatesOptions` **[Type/Interface | L7-L9]**
+  - `useAppAuthAndGates` **[Hook | L11-L193]** · Inputs: `({ onLogoutResetView }: UseAppAuthAndGatesOptions)` $\rightarrow$ Output: `auto`
 
 ### `src/app/hooks/useAppCloudSync.ts` — `(94 lines)`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (1):**
   - `useAppCloudSync` **[Hook | L4-L93]** · Inputs: `(isArchiveMode: any)` $\rightarrow$ Output: `auto`
 
-### `src/app/hooks/useAppNavigation.ts` — `[⚠️ REVIEW_SIZE: 516 lines > 300]`
+### `src/app/hooks/useAppNavigation.ts` — `[⚠️ REVIEW_SIZE: 540 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (2):**
-  - `UseAppNavigationOptions` **[Type/Interface | L19-L32]**
-  - `useAppNavigation` **[Hook | L34-L515]** · Inputs: `({
+  - `UseAppNavigationOptions` **[Type/Interface | L20-L33]**
+  - `useAppNavigation` **[Hook | L35-L539]** · Inputs: `({
   activeUser,
   permissions,
   hasFeature,
@@ -1268,11 +1462,11 @@
   - `AppAccessGateProps` **[Type/Interface | L18-L36]**
   - `renderAppAccessGate` **[Function | L38-L203]** · Inputs: `(props: AppAccessGateProps)` $\rightarrow$ Output: `React.ReactElement | null`
 
-### `src/app/layout/AppHeader.tsx` — `[⚠️ REVIEW_SIZE: 367 lines > 300]`
+### `src/app/layout/AppHeader.tsx` — `[⚠️ REVIEW_SIZE: 369 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (2):**
   - `AppHeaderProps` **[Type/Interface | L25-L55]**
-  - `AppHeader` **[Component | L57-L366]** · Inputs: `({
+  - `AppHeader` **[Component | L57-L368]** · Inputs: `({
   hideOnMobile,
   currentView,
   selectedCircle,
@@ -1360,24 +1554,24 @@
   - `StudentStatsOptions` **[Type/Interface | L44-L57]**
   - `resolveStudentStats` **[Function | L63-L676]** · Inputs: `(ctx: ResolveStudentStatsContext, student: Student, targetPeriod: 'daily' | 'week' | 'month' | 'year', options: StudentStatsOptions)` $\rightarrow$ Output: `auto` — محرك تجميع إحصاءات الطالب (يومي / أسبوعي / شهري / سنوي) مع التخزين المؤقت والبحث في الأرشيف.
 
-### `src/app/types.ts` — `(90 lines)`
+### `src/app/types.ts` — `(91 lines)`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (9):**
-  - `AppViewId` **[Type/Interface | L3-L30]**
-  - `CircleActiveTab` **[Type/Interface | L32-L32]**
-  - `CommCenterTab` **[Type/Interface | L34-L41]**
-  - `StudentDetailsTab` **[Type/Interface | L43-L43]**
-  - `ActiveUser` **[Type/Interface | L45-L51]**
-  - `DeleteConfirmState` **[Type/Interface | L53-L59]**
-  - `DownloadDataFields` **[Type/Interface | L61-L71]**
-  - `MobileNavViewItem` **[Type/Interface | L73-L80]**
-  - `CircleMobileItem` **[Type/Interface | L82-L89]**
+  - `AppViewId` **[Type/Interface | L3-L31]**
+  - `CircleActiveTab` **[Type/Interface | L33-L33]**
+  - `CommCenterTab` **[Type/Interface | L35-L42]**
+  - `StudentDetailsTab` **[Type/Interface | L44-L44]**
+  - `ActiveUser` **[Type/Interface | L46-L52]**
+  - `DeleteConfirmState` **[Type/Interface | L54-L60]**
+  - `DownloadDataFields` **[Type/Interface | L62-L72]**
+  - `MobileNavViewItem` **[Type/Interface | L74-L81]**
+  - `CircleMobileItem` **[Type/Interface | L83-L90]**
 
-### `src/app/views/AppViewRouter.tsx` — `[⚠️ REVIEW_SIZE: 836 lines > 300]`
+### `src/app/views/AppViewRouter.tsx` — `[⚠️ REVIEW_SIZE: 881 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (2):**
-  - `AppViewRouterProps` **[Type/Interface | L61-L212]**
-  - `AppViewRouter` **[Component | L214-L835]** · Inputs: `(props: AppViewRouterProps)` $\rightarrow$ Output: `auto`
+  - `AppViewRouterProps` **[Type/Interface | L62-L213]**
+  - `AppViewRouter` **[Component | L215-L880]** · Inputs: `(props: AppViewRouterProps)` $\rightarrow$ Output: `auto`
 
 ### `src/app/views/DashboardCirclesView.tsx` — `[⚠️ REVIEW_SIZE: 530 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
@@ -1667,10 +1861,10 @@
 }: { label: string; value: string; highlight?: string; copyable?: boolean; })` $\rightarrow$ Output: `auto`
   - `ViewSkeletonLoader` **[Component | L560-L614]** · Inputs: `({ title = "جاري تحميل البيانات..." }: { title?: string })` $\rightarrow$ Output: `auto`
 
-### `src/components/CommunicationCenter.tsx` — `[⚠️ REVIEW_SIZE: 2752 lines > 300]`
+### `src/components/CommunicationCenter.tsx` — `[⚠️ REVIEW_SIZE: 3342 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (1):**
-  - `CommunicationCenter` **[Component | L83-L1095]** · Inputs: `({
+  - `CommunicationCenter` **[Component | L93-L1137]** · Inputs: `({
   students,
   allStudents = [],
   teachers, 
@@ -1790,10 +1984,10 @@
 - **الصادرات والدوال (1):**
   - `LandingView` **[Component | L10-L233]** · Inputs: `({ onGoToLogin }: any)` $\rightarrow$ Output: `JSX.Element`
 
-### `src/components/LoginView.tsx` — `[⚠️ REVIEW_SIZE: 655 lines > 300]`
+### `src/components/LoginView.tsx` — `[⚠️ REVIEW_SIZE: 660 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (1):**
-  - `LoginView` **[Component | L106-L652]** · Inputs: `({
+  - `LoginView` **[Component | L107-L657]** · Inputs: `({
   onLogin,
   onSuccessLogin,
 }: { onLogin: (u: string, p: string) => void; onSuccessLogin?: (user: any) => void; })` $\rightarrow$ Output: `auto`
@@ -1889,10 +2083,10 @@
   showEdit = true,
 }: any)` $\rightarrow$ Output: `JSX.Element`
 
-### `src/components/PermissionsSettingsView.tsx` — `[⚠️ REVIEW_SIZE: 419 lines > 300]`
+### `src/components/PermissionsSettingsView.tsx` — `[⚠️ REVIEW_SIZE: 456 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (1):**
-  - `PermissionsSettingsView` **[Component | L15-L418]** · Inputs: `({ onBack }: any)` $\rightarrow$ Output: `JSX.Element`
+  - `PermissionsSettingsView` **[Component | L20-L455]** · Inputs: `({ onBack }: any)` $\rightarrow$ Output: `JSX.Element`
 
 ### `src/components/PrivacyComponents.tsx` — `(136 lines)`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
@@ -1979,11 +2173,11 @@
   selectedMonth,
 }: { students: any[]; archives?: any[]; selectedYear: number; selectedMonth: number; period?:)` $\rightarrow$ Output: `auto`
 
-### `src/components/StudentDetailFullView.tsx` — `[⚠️ REVIEW_SIZE: 1505 lines > 300]`
+### `src/components/StudentDetailFullView.tsx` — `[⚠️ REVIEW_SIZE: 1209 lines > 300]`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (2):**
-  - `StudentDetailTab` **[Type/Interface | L38-L46]**
-  - `StudentDetailFullView` **[Component | L78-L1504]** · Inputs: `({
+  - `StudentDetailTab` **[Type/Interface | L39-L47]**
+  - `StudentDetailFullView` **[Component | L80-L1208]** · Inputs: `({
   student,
   students,
   records,
@@ -1994,6 +2188,7 @@
   onUpdateMultipleStudents,
   onSelectStudent,
   onBack,
+  backLabel = "العودة إلى الحلقة",
   onEdit,
   hideEditBtn,
   archiveDate,
@@ -2953,6 +3148,19 @@
   isReadOnlyArchive = false,
 }: any)` $\rightarrow$ Output: `JSX.Element`
 
+### `src/features/students/components/StudentNotesTab.tsx` — `[⚠️ REVIEW_SIZE: 659 lines > 300]`
+- **المسؤولية:** تبويب "سجل السلوك والملاحظات" داخل ملف الطالب:
+- **الصادرات والدوال (3):**
+  - `StudentNotesFilter` **[Type/Interface | L30-L30]**
+  - `StudentNotesTabProps` **[Type/Interface | L32-L38]**
+  - `StudentNotesTab` **[Component | L56-L658]** · Inputs: `({
+  student,
+  onUpdateStudent,
+  activeTrackingYear,
+  activeTrackingMonth,
+  isReadOnlyArchive = false,
+}: any)` $\rightarrow$ Output: `JSX.Element`
+
 ### `src/features/students/components/UnconfiguredCurriculumCard.tsx` — `(74 lines)`
 - **المسؤولية:** بطاقة الحالة الفارغة عند عدم وجود مقرر مخصص للطالب بعد،
 - **الصادرات والدوال (2):**
@@ -3351,11 +3559,11 @@
 - **الصادرات والدوال (1):**
   - `useArchives` **[Hook | L5-L46]** · Inputs: `()` $\rightarrow$ Output: `auto`
 
-### `src/hooks/useAttendance.ts` — `(235 lines)`
+### `src/hooks/useAttendance.ts` — `(239 lines)`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (2):**
-  - `UseAttendanceOptions` **[Type/Interface | L13-L18]**
-  - `useAttendance` **[Hook | L20-L234]** · Inputs: `(options: UseAttendanceOptions)` $\rightarrow$ Output: `auto`
+  - `UseAttendanceOptions` **[Type/Interface | L14-L19]**
+  - `useAttendance` **[Hook | L21-L238]** · Inputs: `(options: UseAttendanceOptions)` $\rightarrow$ Output: `auto`
 
 ### `src/hooks/useChallenges.ts` — `(36 lines)`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
@@ -3390,11 +3598,11 @@
   - `LandingSettings` **[Type/Interface | L4-L18]**
   - `useLandingSettings` **[Hook | L20-L66]** · Inputs: `()` $\rightarrow$ Output: `auto`
 
-### `src/hooks/usePermissions.ts` — `(43 lines)`
+### `src/hooks/usePermissions.ts` — `(78 lines)`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
 - **الصادرات والدوال (2):**
-  - `PermissionsConfig` **[Type/Interface | L4-L7]**
-  - `usePermissions` **[Hook | L9-L42]** · Inputs: `()` $\rightarrow$ Output: `auto`
+  - `PermissionsConfig` **[Type/Interface | L8-L11]**
+  - `usePermissions` **[Hook | L13-L77]** · Inputs: `()` $\rightarrow$ Output: `auto`
 
 ### `src/hooks/usePrivacyMode.ts` — `(145 lines)`
 - **المسؤولية:** وحدة برمجية ضمن منصة تحبير
@@ -3506,6 +3714,15 @@
   - `syncPendingLocalToFirestore` **[Function | L201-L204]** · Inputs: `()` $\rightarrow$ Output: `Promise<{ success: boolean; pushedCount: number; count: number }>`
 
 ## النطاق: `Core/Engines & Utils`
+
+### `src/utils/adminPermissionsGuard.ts` — `(97 lines)`
+- **المسؤولية:** حارس صلاحيات المشرف العام (admin): يضمن أن حساب المشرف العام الرئيسي
+- **الصادرات والدوال (5):**
+  - `GuardedUserLike` **[Type/Interface | L8-L15]**
+  - `PermissionEntryLike` **[Type/Interface | L17-L21]**
+  - `isProtectedGeneralSupervisorId` **[Function | L33-L36]** · Inputs: `(id: string | null)` $\rightarrow$ Output: `boolean` — يتحقق مما إذا كان المعرف يخص حساب المشرف العام المحمي.
+  - `isProtectedGeneralSupervisor` **[Function | L42-L54]** · Inputs: `(user: GuardedUserLike | null)` $\rightarrow$ Output: `boolean` — يتحقق مما إذا كان الحساب يخص المشرف العام الرئيسي (`admin`) أو المالك/الأدمن الأعلى،
+  - `sanitizePermissionsForGeneralSupervisor` **[Function | L60-L96]** · Inputs: `(permissions: T[], knownUsers: GuardedUserLike[])` $\rightarrow$ Output: `{ sanitized: T[]; changed: boolean; removedIds: string[] }` — ينقّي مصفوفة الصلاحيات من أي تخصيص فردي يستهدف حساب المشرف العام المحمي
 
 ### `src/utils/api.ts` — `(120 lines)`
 - **المسؤولية:** 🔒 Safe Network Client wrapper to avoid altering read-only browser properties.

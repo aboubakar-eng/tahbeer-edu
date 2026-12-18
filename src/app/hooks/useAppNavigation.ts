@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { DEFAULT_CATEGORIES, VIEWS_INFO } from '../../config/navigation';
 import { Circle, SidebarCategory } from '../../types';
+import { isProtectedGeneralSupervisor } from '../../utils/adminPermissionsGuard';
 import { ActiveUser, AppViewId, CircleActiveTab, CircleMobileItem, MobileNavViewItem } from '../types';
 
 export interface UseAppNavigationOptions {
@@ -159,6 +160,21 @@ export function useAppNavigation({
             modified = true;
           }
         }
+        const hasSupervisorFollowup = parsed.some((cat: any) =>
+          cat.views.includes('supervisorFollowup'),
+        );
+        if (!hasSupervisorFollowup) {
+          const mainCat = parsed.find((cat: any) => cat.id === 'cat_main') || parsed[0];
+          if (mainCat && !mainCat.views.includes('supervisorFollowup')) {
+            const dashIdx = mainCat.views.indexOf('dashboard');
+            if (dashIdx >= 0) {
+              mainCat.views.splice(dashIdx + 1, 0, 'supervisorFollowup');
+            } else {
+              mainCat.views.unshift('supervisorFollowup');
+            }
+            modified = true;
+          }
+        }
         if (modified) {
           localStorage.setItem('sms_sidebar_categories', JSON.stringify(parsed));
         }
@@ -222,7 +238,7 @@ export function useAppNavigation({
           ? 'studentTracking'
           : viewId;
 
-      if (activeUser?.role === 'admin' || activeUser?.isSuperAdmin) return true;
+      if (isProtectedGeneralSupervisor(activeUser)) return true;
 
       const specificPerms = permissions?.find((p) => p.id === activeUser?.id);
       if (specificPerms) {
@@ -231,7 +247,15 @@ export function useAppNavigation({
 
       if (activeUser?.role === 'supervisor') {
         const supPerms = permissions?.find((p) => p.id === 'global_supervisor');
-        if (supPerms) return supPerms.views.includes(mappedViewId);
+        if (supPerms) {
+          if (mappedViewId === 'supervisorFollowup') {
+            return (
+              supPerms.views.includes('supervisorFollowup') ||
+              supPerms.views.includes('statistics')
+            );
+          }
+          return supPerms.views.includes(mappedViewId);
+        }
       } else if (activeUser?.role === 'teacher') {
         const teacherPerms = permissions?.find((p) => p.id === 'global_teacher');
         if (teacherPerms) return teacherPerms.views.includes(mappedViewId);
